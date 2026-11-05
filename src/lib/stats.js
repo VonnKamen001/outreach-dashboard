@@ -14,6 +14,15 @@ const t = (iso) => (iso ? new Date(iso).getTime() : 0);
 
 const normStage = (s) => (s === "Opened" ? "Sent" : STAGES.includes(s) ? s : null);
 
+// "…Your Path at LR Tullius" → "LR Tullius". Used when the email domain isn't a known firm.
+const FIRM_IN_SUBJECT = /\b(?:at|join|joining)\s+((?:[A-Z][\w&.'’-]*)(?:\s+(?:[A-Z][\w&.'’-]*|&|of|and))*)/;
+export function firmFromSubject(subject = "") {
+  const m = subject.replace(/^(re|fwd?):\s*/i, "").match(FIRM_IN_SUBJECT);
+  if (!m) return "";
+  const name = m[1].replace(/[.,!?]+$/, "").trim();
+  return /^(UCSD|UC|San|The|Your|My)$/i.test(name) || name.length < 2 ? "" : name;
+}
+
 /* ─────────────── contacts ─────────────── */
 
 export function deriveContacts(emails = [], overrides = {}) {
@@ -46,7 +55,8 @@ export function deriveContacts(emails = [], overrides = {}) {
     const stageSince = o.stage ? manualSince || o.updatedAt : stage === "Replied" ? firstReply.repliedAt : last.sentAt;
     const reached = new Set([stage, auto, ...history.map((h) => h.stage)]);
     const known = knownFirm(c.email);
-    const firm = o.firm || c.typedFirm || known?.name || c.guessFirm || "";
+    const fromSubject = c.emails.map((e) => firmFromSubject(e.subject)).find(Boolean) || "";
+    const firm = o.firm || c.typedFirm || known?.name || fromSubject || c.guessFirm || "";
     const relationship = o.relationship || (c.templates.some((x) => /alumni/i.test(x)) ? "Alumni" : "");
 
     return {
