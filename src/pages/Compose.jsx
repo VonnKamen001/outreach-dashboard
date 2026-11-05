@@ -1,0 +1,205 @@
+import { useEffect, useMemo, useState } from "react";
+import { Link } from "react-router-dom";
+import { AnimatePresence, motion } from "framer-motion";
+import { AlertTriangle, Check, Loader2, Mail, RefreshCw, Send } from "lucide-react";
+import { Chip, StatusPill } from "../components/Card.jsx";
+import { api } from "../lib/api.js";
+import { useOutreach } from "../lib/data.jsx";
+import { FIELDS, TEMPLATES, fill, missingFields } from "../lib/templates.js";
+
+const LABELS = { first_name: "First name", firm: "Firm", role: "Role", school: "School" };
+const blank = { to: "", first_name: "", firm: "", role: "", school: "UC San Diego" };
+
+export default function Compose() {
+  const [gmail, setGmail] = useState(null);
+  const [tpl, setTpl] = useState(TEMPLATES[0].name);
+  const [subject, setSubject] = useState(TEMPLATES[0].subject);
+  const [body, setBody] = useState(TEMPLATES[0].body);
+  const [v, setV] = useState(() => {
+    const p = new URLSearchParams(window.location.search);
+    const pre = Object.fromEntries(["to", ...FIELDS].map((k) => [k, p.get(k) || ""]).filter(([, x]) => x));
+    return { ...blank, ...pre };
+  });
+  const { emails: log, reload } = useOutreach();
+  const [phase, setPhase] = useState("edit"); // edit | confirm | sending | sent
+  const [error, setError] = useState("");
+  const [syncing, setSyncing] = useState(false);
+
+  useEffect(() => {
+    api.gmailStatus().then(setGmail).catch(() => setGmail({ connected: false }));
+  }, []);
+
+  const pick = (t) => { setTpl(t.name); setSubject(t.subject); setBody(t.body); setPhase("edit"); };
+  const set = (k) => (e) => { setV({ ...v, [k]: e.target.value }); setPhase("edit"); setError(""); };
+
+  const preview = useMemo(() => ({ subject: fill(subject, v), body: fill(body, v) }), [subject, body, v]);
+  const missing = missingFields(subject + body, v);
+  const validTo = /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(v.to.trim());
+  const ready = gmail?.connected && validTo && !missing.length && preview.subject.trim() && preview.body.trim();
+
+  const send = async () => {
+    setPhase("sending");
+    setError("");
+    try {
+      const { email } = await api.send({
+        to: v.to.trim(), subject: preview.subject, body: preview.body, template: tpl,
+        fields: { first_name: v.first_name, firm: v.firm, role: v.role, school: v.school },
+      });
+      void email;
+      reload();
+      setPhase("sent");
+    } catch (err) {
+      setError(err.message);
+      setPhase("edit");
+    }
+  };
+
+  const next = () => { setV({ ...blank, school: v.school }); setPhase("edit"); };
+
+  const sync = async () => {
+    setSyncing(true);
+    try { await api.syncReplies(); await reload(); } catch (err) { setError(err.message); }
+    setSyncing(false);
+  };
+
+  return (
+    <div className="flex flex-col gap-4">
+      <header className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h1 className="display text-[28px] leading-tight sm:text-[32px]">Compose</h1>
+          <p className="muted text-[12px]">Pick a template, fill in the person, check the preview, send from your Gmail</p>
+        </div>
+        {gmail?.connected && (
+          <span className="tile flex items-center gap-2 rounded-full px-3 py-1.5 text-[11px]">
+            <i className="h-1.5 w-1.5 rounded-full bg-[var(--good)]" /> Sending as {gmail.email}
+          </span>
+        )}
+      </header>
+
+      {gmail && !gmail.connected && (
+        <div className="tile flex flex-wrap items-center justify-between gap-3 rounded-[18px] p-4">
+          <p className="flex items-center gap-2 text-[13px]"><AlertTriangle size={15} className="text-[var(--warn)]" /> Gmail isn't connected yet, so emails can't be sent.</p>
+          <Link to="/settings" className="rounded-full bg-accent px-3.5 py-1.5 text-[12px] font-medium text-white">Connect Gmail</Link>
+        </div>
+      )}
+
+      <div className="flex flex-wrap gap-1">
+        {TEMPLATES.map((t) => <Chip key={t.name} active={tpl === t.name} onClick={() => pick(t)}>{t.name}</Chip>)}
+      </div>
+
+      <div className="grid gap-4 lg:grid-cols-2">
+        {/* Editor */}
+        <section className="tile flex min-w-0 flex-col gap-3 rounded-[20px] p-4">
+          <Field id="to" label="To" value={v.to} onChange={set("to")} placeholder="name@firm.com" type="email" invalid={v.to && !validTo} />
+          <div className="grid grid-cols-2 gap-3">
+            {FIELDS.map((f) => (
+              <Field key={f} id={f} label={LABELS[f]} value={v[f]} onChange={set(f)} placeholder={`{${f}}`} invalid={missing.includes(f)} />
+            ))}
+          </div>
+          <Field id="subject" label="Subject" value={subject} onChange={(e) => { setSubject(e.target.value); setPhase("edit"); }} />
+          <label htmlFor="body" className="flex flex-col gap-1.5">
+            <span className="faint text-[11px]">Message · merge fields like {"{first_name}"} fill in automatically</span>
+            <textarea
+              id="body" value={body} onChange={(e) => { setBody(e.target.value); setPhase("edit"); }} rows={12}
+              className="tile resize-y rounded-2xl px-3.5 py-3 text-[13px] leading-relaxed outline-none"
+            />
+          </label>
+        </section>
+
+        {/* Preview + send */}
+        <section className="panel flex min-w-0 flex-col rounded-[20px] p-4">
+          <div className="flex items-center justify-between">
+            <h2 className="text-[13px] font-medium">Preview</h2>
+            <Mail size={14} className="faint" />
+          </div>
+          <dl className="mt-3 grid grid-cols-[52px_1fr] gap-y-1.5 border-b border-[var(--edge)] pb-3 text-[12px]">
+            <dt className="faint">From</dt><dd className="truncate">{gmail?.email || "your Gmail"}</dd>
+            <dt className="faint">To</dt><dd className="truncate">{v.to || "—"}</dd>
+            <dt className="faint">Subject</dt><dd className="font-medium">{highlight(preview.subject)}</dd>
+          </dl>
+          <div className="mt-3 flex-1 whitespace-pre-wrap text-[13px] leading-relaxed">{highlight(preview.body)}</div>
+
+          {missing.length > 0 && (
+            <p className="mt-3 text-[12px] text-[var(--warn)]">Still empty: {missing.map((m) => LABELS[m]).join(", ")}</p>
+          )}
+          {error && <p role="alert" className="mt-3 text-[12px] text-[var(--warn)]">{error}</p>}
+
+          <div className="mt-4">
+            <AnimatePresence mode="wait">
+              {phase === "edit" && (
+                <motion.button key="a" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+                  disabled={!ready} onClick={() => setPhase("confirm")}
+                  className="flex w-full items-center justify-center gap-2 rounded-full bg-accent py-2.5 text-[13px] font-medium text-white transition hover:brightness-110 disabled:opacity-40">
+                  <Send size={14} /> Review and send
+                </motion.button>
+              )}
+              {phase === "confirm" && (
+                <motion.div key="b" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="flex flex-col gap-2">
+                  <p className="text-center text-[12px]">Send this to <b>{v.to}</b> from <b>{gmail?.email}</b>?</p>
+                  <div className="grid grid-cols-2 gap-2">
+                    <button onClick={() => setPhase("edit")} className="tile rounded-full py-2.5 text-[13px] font-medium">Keep editing</button>
+                    <button onClick={send} className="rounded-full bg-accent py-2.5 text-[13px] font-medium text-white">Send now</button>
+                  </div>
+                </motion.div>
+              )}
+              {phase === "sending" && (
+                <motion.p key="c" className="flex items-center justify-center gap-2 py-2.5 text-[13px]"><Loader2 size={14} className="animate-spin" /> Sending…</motion.p>
+              )}
+              {phase === "sent" && (
+                <motion.div key="d" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className="flex flex-col items-center gap-2">
+                  <p className="flex items-center gap-2 text-[13px]"><Check size={15} className="text-[var(--good)]" /> Sent to {v.to}. It's in your Gmail Sent folder.</p>
+                  <button onClick={next} className="tile rounded-full px-4 py-2 text-[12px] font-medium">Write the next one</button>
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
+        </section>
+      </div>
+
+      {/* Sent log */}
+      <section className="tile rounded-[20px] p-4">
+        <div className="mb-2 flex items-center justify-between">
+          <h2 className="text-[13px] font-medium">Recent emails</h2>
+          <button onClick={sync} disabled={syncing || !gmail?.connected} className="tile flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-medium disabled:opacity-40">
+            <RefreshCw size={12} className={syncing ? "animate-spin" : ""} /> Check for replies
+          </button>
+        </div>
+        {log.length === 0 ? (
+          <p className="faint py-6 text-center text-[12px]">Nothing sent yet. Your first email will show up here, and replies are checked every hour.</p>
+        ) : (
+          <ul className="divide-y divide-[var(--edge)]">
+            {log.slice(0, 12).map((e) => (
+              <li key={e.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2.5 text-[12px]">
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate font-medium">{e.subject}</span>
+                  <span className="faint block truncate text-[11px]">{e.to} · {e.template}</span>
+                </span>
+                <span className="faint tabular text-[11px]">{new Date(e.sentAt).toLocaleDateString(undefined, { month: "short", day: "numeric" })}</span>
+                <StatusPill status={e.bounced ? "Bounced" : e.status} />
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+    </div>
+  );
+}
+
+function Field({ id, label, invalid, ...props }) {
+  return (
+    <label htmlFor={id} className="flex flex-col gap-1.5">
+      <span className="faint text-[11px]">{label}</span>
+      <input id={id} {...props}
+        className={`tile rounded-full px-3.5 py-2 text-[13px] outline-none placeholder:text-[var(--ink-faint)] ${invalid ? "ring-1 ring-[var(--warn)]" : ""}`} />
+    </label>
+  );
+}
+
+// Shows unfilled merge fields as highlighted chips in the preview.
+function highlight(text) {
+  return text.split(/(\{(?:first_name|firm|role|school)\})/g).map((part, i) =>
+    /^\{\w+\}$/.test(part)
+      ? <mark key={i} className="rounded bg-[var(--warn)]/25 px-1 text-[var(--ink)]">{part}</mark>
+      : part
+  );
+}

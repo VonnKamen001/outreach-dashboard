@@ -1,0 +1,63 @@
+// Starter templates. Merge fields: {first_name}, {firm}, {role}, {school}
+export const FIELDS = ["first_name", "firm", "role", "school"];
+
+export const TEMPLATES = [
+  {
+    name: "Alumni coffee chat",
+    subject: "{school} student — quick chat about {firm}?",
+    body: `Hi {first_name},
+
+I'm Vonn Kamen, a first-year at UC San Diego studying Business Economics and Mathematics. I saw that you went to {school} and are now a {role} at {firm}, and I'd love to hear how you made that jump.
+
+Would you have 15 minutes for a call in the next couple of weeks? I'm happy to work around your schedule.
+
+Thank you,
+Vonn Kamen
+UC San Diego '30 · Business Economics & Mathematics`,
+  },
+  {
+    name: "Recruiter intro",
+    subject: "UCSD student interested in {firm}'s internship programs",
+    body: `Hi {first_name},
+
+My name is Vonn Kamen, and I'm a first-year at UC San Diego studying Business Economics and Mathematics. I'm very interested in {firm} and wanted to introduce myself ahead of recruiting.
+
+Are there any early-insight programs, events, or roles for underclassmen I should keep an eye on? I'd be grateful for any guidance.
+
+Best,
+Vonn Kamen
+UC San Diego '30`,
+  },
+  {
+    name: "Analyst cold email",
+    subject: "Question about your path to {firm}",
+    body: `Hi {first_name},
+
+I'm Vonn Kamen, a first-year at UC San Diego. I came across your profile while researching {firm} and was impressed by your path to becoming a {role}.
+
+I'm working toward a career in investment banking and would really value 10–15 minutes of your perspective on the role and how you prepared for it.
+
+Thanks so much for considering it,
+Vonn Kamen
+UC San Diego '30`,
+  },
+  {
+    name: "Post-event follow-up",
+    subject: "Great meeting you — thank you, {first_name}",
+    body: `Hi {first_name},
+
+Thank you for taking the time to talk with me. I really enjoyed hearing about your work as a {role} at {firm}.
+
+If you're open to it, I'd love to stay in touch and possibly set up a short call to learn more.
+
+Best regards,
+Vonn Kamen
+UC San Diego '30`,
+  },
+];
+
+export const fill = (text, values) =>
+  text.replace(/\{(first_name|firm|role|school)\}/g, (m, key) => (values[key]?.trim() ? values[key].trim() : m));
+
+export const missingFields = (text, values) =>
+  FIELDS.filter((f) => text.includes(`{${f}}`) && !values[f]?.trim());

@@ -1,0 +1,104 @@
+import { useEffect, useState } from "react";
+import { useLocation } from "react-router-dom";
+import { motion } from "framer-motion";
+import { Link } from "react-router-dom";
+import { AlertTriangle, Check, Copy, Download, Loader2, Mail, ShieldCheck } from "lucide-react";
+import { api } from "../lib/api.js";
+
+const REASONS = {
+  state: "The sign-in took too long or was opened in another tab. Try again.",
+  access_denied: "You cancelled on Google's screen, so nothing was connected.",
+  no_refresh_token: "Google didn't hand over lasting access. Remove the app at myaccount.google.com/permissions, then connect again.",
+  token_error: "Google rejected the setup. Check GMAIL_CLIENT_ID, GMAIL_CLIENT_SECRET and the redirect URI.",
+};
+
+export default function Settings() {
+  const { search } = useLocation();
+  const [s, setS] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const params = new URLSearchParams(typeof search === "string" ? search : window.location.search);
+  const result = params.get("gmail");
+  const reason = params.get("reason");
+
+  useEffect(() => { api.gmailStatus().then(setS).catch((e) => setS({ error: e.message })); }, []);
+
+  const disconnect = async () => { setBusy(true); try { setS(await api.gmailDisconnect()); } finally { setBusy(false); } };
+  const copy = async () => {
+    try { await navigator.clipboard.writeText(s.redirectUri); setCopied(true); setTimeout(() => setCopied(false), 1500); } catch {}
+  };
+
+  return (
+    <div className="flex flex-col gap-4">
+      <header>
+        <h1 className="display text-[28px] leading-tight sm:text-[32px]">Settings</h1>
+        <p className="muted text-[12px]">Connections and preferences</p>
+      </header>
+
+      {result === "connected" && (
+        <motion.p initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} className="tile flex items-center gap-2 rounded-[16px] p-3 text-[13px]">
+          <Check size={15} className="text-[var(--good)]" /> Gmail connected. <Link to="/import" className="underline">Import your past outreach</Link> or send from Compose.
+        </motion.p>
+      )}
+      {result === "error" && (
+        <p role="alert" className="tile flex items-start gap-2 rounded-[16px] p-3 text-[13px]">
+          <AlertTriangle size={15} className="mt-0.5 shrink-0 text-[var(--warn)]" /> {REASONS[reason] || "Connecting Gmail didn't finish. Try again."}
+        </p>
+      )}
+
+      <section className="tile flex flex-col gap-4 rounded-[20px] p-5">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <span className="grid h-10 w-10 place-items-center rounded-full bg-white text-[#ea4335]"><Mail size={18} /></span>
+            <div>
+              <h2 className="text-[14px] font-medium">Gmail</h2>
+              <p className="muted text-[12px]">
+                {!s ? "Checking…" : s.connected ? <>Connected as <b>{s.email}</b></> : s.configured ? "Ready to connect" : "Needs setup in Google Cloud and Netlify first"}
+              </p>
+            </div>
+          </div>
+          {s?.connected ? (
+            <div className="flex gap-2">
+              <button onClick={api.connectGmail} className="tile rounded-full px-3.5 py-1.5 text-[12px] font-medium">Reconnect</button>
+              <button onClick={disconnect} disabled={busy} className="tile rounded-full px-3.5 py-1.5 text-[12px] font-medium">
+                {busy ? <Loader2 size={13} className="animate-spin" /> : "Disconnect"}
+              </button>
+            </div>
+          ) : (
+            <button onClick={api.connectGmail} disabled={!s?.configured} className="rounded-full bg-accent px-4 py-2 text-[12px] font-medium text-white transition hover:brightness-110 disabled:opacity-40">
+              Connect Gmail
+            </button>
+          )}
+        </div>
+
+        <ul className="muted grid gap-2 text-[12px] sm:grid-cols-2">
+          <li className="flex gap-2"><ShieldCheck size={14} className="mt-0.5 shrink-0" /> Can send email as you and read your threads to spot replies. It can't delete anything.</li>
+          <li className="flex gap-2"><ShieldCheck size={14} className="mt-0.5 shrink-0" /> The access key is encrypted and stored only in your Netlify project.</li>
+        </ul>
+
+        {s && !s.configured && s.redirectUri && (
+          <div className="rounded-2xl border border-dashed border-[var(--edge)] p-3 text-[12px]">
+            <p className="mb-2">When you create the Google OAuth client, use this redirect URI:</p>
+            <div className="flex items-center gap-2">
+              <code className="tile min-w-0 flex-1 truncate rounded-lg px-2.5 py-1.5 text-[11px]">{s.redirectUri}</code>
+              <button onClick={copy} className="tile flex items-center gap-1 rounded-full px-2.5 py-1.5 text-[11px]">
+                {copied ? <Check size={12} /> : <Copy size={12} />} {copied ? "Copied" : "Copy"}
+              </button>
+            </div>
+          </div>
+        )}
+      </section>
+
+      <section className="tile flex flex-wrap items-center justify-between gap-3 rounded-[20px] p-5">
+        <div className="flex items-center gap-3">
+          <span className="tile grid h-10 w-10 place-items-center rounded-full"><Download size={16} /></span>
+          <div>
+            <h2 className="text-[14px] font-medium">Past outreach</h2>
+            <p className="muted text-[12px]">Pull networking emails you've already sent from Gmail into the dashboard.</p>
+          </div>
+        </div>
+        <Link to="/import" className={`rounded-full px-4 py-2 text-[12px] font-medium ${s?.connected ? "bg-accent text-white" : "tile pointer-events-none opacity-40"}`}>Import from Gmail</Link>
+      </section>
+    </div>
+  );
+}

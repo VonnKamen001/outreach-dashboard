@@ -1,0 +1,34 @@
+// All server calls go through here. The browser never sees a secret or a token.
+async function request(path, options = {}) {
+  const res = await fetch(path, {
+    credentials: "same-origin",
+    headers: { "content-type": "application/json" },
+    ...options,
+  });
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) throw Object.assign(new Error(body.error || res.statusText), { status: res.status, code: body.code });
+  return body;
+}
+
+const post = (path, body) => request(path, { method: "POST", body: JSON.stringify(body) });
+
+export const api = {
+  me: () => request("/api/auth/me"),
+  login: (password) => post("/api/auth/login", { password }),
+  logout: () => post("/api/auth/logout", {}),
+
+  data: () => request("/api/data"),
+  setContact: (email, changes) => post("/api/contacts", { email, ...changes }),
+
+  gmailStatus: () => request("/api/gmail/status"),
+  gmailDisconnect: () => post("/api/gmail/status", { action: "disconnect" }),
+  connectGmail: () => { window.location.href = "/api/gmail/connect"; },
+
+  send: (payload) => post("/api/send", payload),
+  syncReplies: () => request("/api/emails", { method: "POST" }),
+
+  importScan: (range, pageToken = "") =>
+    request(`/api/import/scan?range=${encodeURIComponent(range)}&pageToken=${encodeURIComponent(pageToken)}`),
+  importSave: (threadIds) => post("/api/import/save", { threadIds }),
+  importClear: () => post("/api/import/save", { action: "clear" }),
+};

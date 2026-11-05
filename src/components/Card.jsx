@@ -1,0 +1,70 @@
+import { motion } from "framer-motion";
+import { ArrowUpRight, ArrowDownRight, GripVertical } from "lucide-react";
+
+export function Tile({ title, right, className = "", children, lift = true }) {
+  return (
+    <motion.section
+      whileHover={lift ? { y: -3 } : undefined}
+      transition={{ type: "spring", stiffness: 300, damping: 24 }}
+      className={`tile flex flex-col rounded-[20px] p-4 ${className}`}
+    >
+      {(title || right) && (
+        <div className="mb-3 flex items-center justify-between gap-3">
+          {title && <h2 className="text-[13px] font-medium">{title}</h2>}
+          {right ?? <GripVertical size={14} className="faint" />}
+        </div>
+      )}
+      {children}
+    </motion.section>
+  );
+}
+
+export function Delta({ value, className = "" }) {
+  const down = String(value).trim().startsWith("-");
+  const Icon = down ? ArrowDownRight : ArrowUpRight;
+  return (
+    <span className={`tabular inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.5 text-[10px] font-semibold ${down ? "bg-white/10 text-[var(--warn)]" : "bg-accent/20 text-[var(--ink)]"} ${className}`}>
+      <Icon size={10} strokeWidth={2.5} />{String(value).replace(/^[-+]/, "")}
+    </span>
+  );
+}
+
+export function Chip({ children, onClick, active }) {
+  return (
+    <button onClick={onClick} className={`flex items-center gap-1 rounded-full px-3 py-1 text-[11px] font-medium transition ${active ? "tile" : "muted hover:text-[var(--ink)]"}`}>
+      {children}
+    </button>
+  );
+}
+
+const STATUS = {
+  Sent: { dot: "bg-[var(--ink-faint)]", label: "Sent" },
+  Opened: { dot: "bg-accent", label: "Opened" },
+  Replied: { dot: "bg-[var(--warn)]", label: "Replied" },
+  "Call Scheduled": { dot: "bg-[var(--good)]", label: "Call set" },
+  Closed: { dot: "bg-[var(--ink-soft)]", label: "Closed" },
+  Bounced: { dot: "bg-[#f87171]", label: "Bounced" },
+};
+
+export function StatusPill({ status }) {
+  const s = STATUS[status] || STATUS.Sent;
+  return (
+    <span className="tile inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[11px] font-medium">
+      <i className={`h-1.5 w-1.5 rounded-full ${s.dot}`} />{s.label}
+    </span>
+  );
+}
+
+export function Avatar({ name, size = 30 }) {
+  const hues = [204, 152, 28, 340, 262, 12, 186];
+  const h = hues[[...name].reduce((a, c) => a + c.charCodeAt(0), 0) % hues.length];
+  return (
+    <span
+      className="grid shrink-0 place-items-center rounded-full text-[10px] font-semibold text-white"
+      style={{ width: size, height: size, background: `hsl(${h} 55% 52%)` }}
+      aria-hidden
+    >
+      {name.split(" ").map((p) => p[0]).join("")}
+    </span>
+  );
+}

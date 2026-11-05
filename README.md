@@ -1,0 +1,125 @@
+# Outreach Dashboard
+
+A private, single-user dashboard for internship and networking outreach: compose and send
+personalized emails, get an AI breakdown of each one, track opens and replies, and work a
+pipeline from Sent to Closed.
+
+**Status — step 1 of 2:** project scaffold, login gate, glass UI, dashboard and pipeline on mock
+data. Step 2 wires up Gmail sending, CSV import, the AI explainer, open tracking and real analytics.
+
+---
+
+## Stack decisions
+
+| Need | Choice | Why |
+|---|---|---|
+| Frontend | React + Vite + Tailwind v4 + Recharts + Framer Motion | As requested; Framer powers the hover lift and page transitions. |
+| Backend | Netlify Functions (v2, `/api/*` paths) | Every secret lives server-side. |
+| Database | **Netlify Blobs** | Zero extra accounts, no keys to manage (functions get credentials automatically), free tier is plenty for one person's contacts and email log. Supabase is better for many users or SQL-heavy analytics; you'd only need that if this became a product. |
+| Email | **Gmail API** (one-time OAuth refresh token) | Emails come from your real Gmail, land in your Sent folder, and replies arrive in your normal inbox, which also lets the app detect replies by reading the thread. Resend needs you to verify a domain you own before it will send to recruiters, and replies would not thread with your Gmail. |
+| AI explainer | Anthropic API from a Netlify Function | Key stays in an env var. |
+
+## Privacy and access
+
+- **App-level login.** One password (`APP_PASSWORD`). A successful login sets an HMAC-signed
+  cookie (`HttpOnly`, `Secure`, `SameSite=Strict`, expires after `SESSION_DAYS`). Every data
+  function calls `requireSession(req)` and returns 401 without a valid cookie
+  (see `netlify/functions/_lib/session.mjs`, and `stats.mjs` for the pattern).
+  The JavaScript bundle is public like any static site, but it holds no data or keys.
+- **No indexing.** `<meta name="robots" content="noindex">`, `public/robots.txt` disallows all
+  crawlers, and `netlify.toml` adds an `X-Robots-Tag` header to every response.
+- **Netlify-level protection (optional extra layer):**
+  - *Pro plan:* Project configuration → General → Visitor access → Password Protection →
+    Configure → Basic password protection → scope **All deploys** → Save.
+    (On credit-based Pro the same thing lives under Visitor access → **Project visibility** →
+    Edit visibility → Password.)
+  - *Free / Personal plans* can set **Project visibility → Private**, which requires your Netlify
+    login to open the site at all.
+  - **Catch:** either option also blocks the open-tracking pixel, because a recruiter's email
+    client can't log in. If you turn one on, set it to protect **previews only**, or host the
+    pixel function on a second, public Netlify project. The app-level login already keeps the
+    production site private, so this layer is optional.
+
+---
+
+## Run it locally
+
+```bash
+npm install
+cp .env.example .env        # fill in APP_PASSWORD and SESSION_SECRET at minimum
+npx netlify dev             # serves the app + functions at http://localhost:8888
+```
+
+`npm run dev:ui` runs Vite alone, but the login won't work without the functions.
+
+## Deploy to Netlify
+
+1. **Push to GitHub.** Create a **private** repo and push this folder
+   (`git init && git add . && git commit -m "Initial scaffold" && git push`).
+2. **Create the project.** app.netlify.com → **Add new project** → **Import an existing project**
+   → GitHub → pick the repo.
+3. **Build settings** are read from `netlify.toml` (build `npm run build`, publish `dist`,
+   functions `netlify/functions`). Leave the fields as detected.
+4. **Environment variables.** Before the first deploy, open **Project configuration →
+   Environment variables → Add a variable** and add, for now:
+   - `APP_PASSWORD` — 16+ random characters
+   - `SESSION_SECRET` — output of `openssl rand -hex 32`
+   - `SESSION_DAYS` — `7`
+   Mark the first two as **secret** values. The rest of `.env.example` gets added in step 2.
+5. **Deploy.** Click **Deploy**. When it finishes, open the URL, enter your password.
+6. **Check privacy.** Visit `/robots.txt` (should show `Disallow: /`) and `/api/stats` in a
+   private window (should return `{"error":"unauthorized"}`).
+7. *(Optional)* Rename the project under Project configuration → General → **Change project
+   name** to get a nicer `*.netlify.app` URL, then set `PUBLIC_BASE_URL` to it.
+
+## Connect Gmail
+
+You do this once. It takes about 10 minutes.
+
+**A. Google Cloud (console.cloud.google.com), signed in as the Gmail you send from**
+1. Create a project (top bar → project picker → **New project**, e.g. "Outreach Dashboard").
+2. **APIs & Services → Library →** search **Gmail API → Enable**.
+3. Open **Google Auth Platform** (left menu, or search for it) and click **Get started**:
+   app name "Outreach Dashboard", your email as support and contact email, audience **External**.
+4. **Data access → Add or remove scopes →** add `.../auth/gmail.send` and `.../auth/gmail.readonly` → Save.
+5. **Audience → Publish app → Confirm.** This matters: while the app is in "Testing",
+   Google cuts off access every 7 days. Published-but-unverified is fine for your own account.
+6. **Clients → Create client →** type **Web application**. Under **Authorized redirect URIs** add
+   `https://outreach-dashboard-mxno.netlify.app/api/gmail/callback` (Settings in the app shows
+   the exact value). Create, then copy the **Client ID** and **Client secret**.
+
+**B. Netlify (app.netlify.com → outreach-dashboard-mxno → Project configuration → Environment variables)**
+- `GMAIL_CLIENT_ID` = the Client ID
+- `GMAIL_CLIENT_SECRET` = the Client secret (mark it secret)
+- `GMAIL_SENDER_NAME` = `Vonn Kamen`
+
+Then redeploy (Deploys → Trigger deploy → Deploy project), or run the deploy command again.
+
+**C. In the app:** Settings → **Connect Gmail** → pick your account. Google warns that the app
+isn't verified because you built it yourself: click **Advanced → Go to Outreach Dashboard (unsafe)**
+→ allow both permissions. You land back on Settings with "Gmail connected."
+
+What it can do: send as you, and read your threads to notice replies (checked hourly, or with
+"Check for replies" in Compose). It can't delete mail. Disconnect any time in Settings, or at
+myaccount.google.com/permissions.
+
+## Project layout
+
+```
+netlify/functions/
+  _lib/session.mjs   signed-cookie helpers + requireSession()
+  auth-login.mjs     POST /api/auth/login
+  auth-logout.mjs    POST /api/auth/logout
+  auth-me.mjs        GET  /api/auth/me
+  stats.mjs          GET  /api/stats (protected example)
+  gmail-connect.mjs  GET  /api/gmail/connect   → Google consent screen
+  gmail-callback.mjs GET  /api/gmail/callback  → stores encrypted token in Blobs
+  gmail-status.mjs   GET/POST /api/gmail/status (status, disconnect)
+  send.mjs           POST /api/send
+  emails.mjs         GET  /api/emails · POST checks for replies
+  sync-replies.mjs   hourly scheduled reply check
+src/
+  components/        Shell (pill nav, theme toggle), Card, Pill
+  pages/             Login, Dashboard, Pipeline, Placeholder
+  lib/               api client, theme hook, mock data
+```
