@@ -103,6 +103,17 @@ What it can do: send as you, and read your threads to notice replies (checked ho
 "Check for replies" in Compose). It can't delete mail. Disconnect any time in Settings, or at
 myaccount.google.com/permissions.
 
+## Pages
+
+Today (what needs you), Replies, Compose, Contacts (click anyone for the detail drawer),
+Firms, Pipeline (drag and drop), Analytics, Templates (with A/B tests), Calendar, Import, Settings.
+⌘K searches people, firms and pages from anywhere.
+
+## AI email breakdowns
+
+Add `ANTHROPIC_API_KEY` (from console.anthropic.com, marked secret) in Netlify's environment
+variables. Each breakdown is generated once and saved on the email.
+
 ## Project layout
 
 ```

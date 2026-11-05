@@ -1,17 +1,21 @@
-// One shared copy of your outreach data for every page. Call reload() after changes.
+// One shared copy of your outreach data for every page, plus the helpers that change it.
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { api } from "./api.js";
-import { computeStats, deriveContacts } from "./stats.js";
+import { calendarEvents, computeStats, deriveContacts, deriveFirms } from "./stats.js";
 
 const Ctx = createContext(null);
+const EMPTY = { emails: [], overrides: {}, meta: {}, gmail: null, firms: {}, events: [], templates: [], settings: { weeklyGoal: 15, followUpDays: 5 }, ai: false };
 
 export function OutreachProvider({ children }) {
-  const [state, setState] = useState({ loading: true, error: null, emails: [], overrides: {}, meta: {}, gmail: null });
+  const [state, setState] = useState({ loading: true, error: null, ...EMPTY });
+  const [drawer, setDrawer] = useState(null);     // email of the contact shown in the side drawer
+  const [palette, setPalette] = useState(false);  // ⌘K search open
+  const [toast, setToast] = useState(null);
 
   const reload = useCallback(async () => {
     try {
       const d = await api.data();
-      setState({ loading: false, error: null, ...d });
+      setState({ loading: false, error: null, ...EMPTY, ...d });
     } catch (err) {
       setState((s) => ({ ...s, loading: false, error: err.message }));
     }
@@ -19,10 +23,37 @@ export function OutreachProvider({ children }) {
 
   useEffect(() => { reload(); }, [reload]);
 
+  // Save something, refresh, and show a short confirmation (or the error).
+  const save = useCallback(async (kind, payload, message) => {
+    try {
+      const r = await api.save(kind, payload);
+      await reload();
+      if (message) setToast({ text: message });
+      return r;
+    } catch (err) {
+      setToast({ text: err.message, error: true });
+      throw err;
+    }
+  }, [reload]);
+
+  useEffect(() => {
+    if (!toast) return;
+    const id = setTimeout(() => setToast(null), 3200);
+    return () => clearTimeout(id);
+  }, [toast]);
+
   const value = useMemo(() => {
     const contacts = deriveContacts(state.emails, state.overrides);
-    return { ...state, contacts, stats: computeStats(state.emails, contacts), reload };
-  }, [state, reload]);
+    const firms = deriveFirms(contacts, state.firms);
+    const calendar = calendarEvents(state.events, firms, contacts);
+    const stats = computeStats(state.emails, contacts, { settings: state.settings, calendar, firms });
+    return {
+      ...state, contacts, firmList: firms, calendar, stats,
+      reload, save,
+      drawer, openContact: setDrawer, closeContact: () => setDrawer(null),
+      palette, setPalette, toast, setToast,
+    };
+  }, [state, reload, save, drawer, palette, toast]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

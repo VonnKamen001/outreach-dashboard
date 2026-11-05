@@ -9,7 +9,7 @@ const EMAIL = /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/;
 
 export default protect(async (req) => {
   if (req.method !== "POST") return json({ error: "method not allowed" }, 405);
-  const { to, subject, body, template = "Custom", fields = {} } = await req.json().catch(() => ({}));
+  const { to, subject, body, template = "Custom", templateId = null, variant = null, explanation = null, fields = {} } = await req.json().catch(() => ({}));
 
   if (!EMAIL.test(to || "")) return json({ error: "That recipient address doesn't look right." }, 400);
   if (!subject?.trim() || !body?.trim()) return json({ error: "Add a subject and a message before sending." }, 400);
@@ -29,7 +29,10 @@ export default protect(async (req) => {
 
   const entry = {
     id, ...sent,
-    to: to.trim(), subject: subject.trim(), body, template, fields,
+    to: to.trim(), subject: subject.trim(), body, template, templateId,
+    variant: variant === "A" || variant === "B" ? variant : null,
+    explanation: explanation && typeof explanation === "object" ? explanation : null,
+    fields, source: "dashboard", lastFromMe: true, lastAt: new Date().toISOString(), messageCount: 1,
     sentAt: new Date().toISOString(), status: "Sent", repliedAt: null,
   };
   await recordSend(entry);

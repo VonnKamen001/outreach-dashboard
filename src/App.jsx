@@ -3,14 +3,18 @@ import { Navigate, Route, Routes } from "react-router-dom";
 import { api } from "./lib/api.js";
 import Shell from "./components/Shell.jsx";
 import Login from "./pages/Login.jsx";
-import Dashboard from "./pages/Dashboard.jsx";
+import Today from "./pages/Today.jsx";
+import Replies from "./pages/Replies.jsx";
+import Firms from "./pages/Firms.jsx";
+import Analytics from "./pages/Analytics.jsx";
+import Templates from "./pages/Templates.jsx";
+import Calendar from "./pages/Calendar.jsx";
 import Pipeline from "./pages/Pipeline.jsx";
 import Contacts from "./pages/Contacts.jsx";
 import Compose from "./pages/Compose.jsx";
 import Settings from "./pages/Settings.jsx";
 import Import from "./pages/Import.jsx";
 import { OutreachProvider } from "./lib/data.jsx";
-import Placeholder from "./pages/Placeholder.jsx";
 
 export default function App() {
   // null = checking, false = locked, true = unlocked
@@ -37,11 +41,15 @@ export default function App() {
         <OutreachProvider>
         <Shell onLogout={noLogin ? null : logout}>
           <Routes>
-            <Route path="/" element={<Dashboard />} />
+            <Route path="/" element={<Today />} />
+            <Route path="/replies" element={<Replies />} />
+            <Route path="/firms" element={<Firms />} />
+            <Route path="/templates" element={<Templates />} />
+            <Route path="/calendar" element={<Calendar />} />
             <Route path="/compose" element={<Compose />} />
             <Route path="/contacts" element={<Contacts />} />
             <Route path="/pipeline" element={<Pipeline />} />
-            <Route path="/analytics" element={<Placeholder title="Analytics" note="Opens, replies, response time, by template, firm and industry." />} />
+            <Route path="/analytics" element={<Analytics />} />
             <Route path="/settings" element={<Settings />} />
             <Route path="/import" element={<Import />} />
             <Route path="*" element={<Navigate to="/" replace />} />

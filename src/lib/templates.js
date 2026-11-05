@@ -3,6 +3,7 @@ export const FIELDS = ["first_name", "firm", "role", "school"];
 
 export const TEMPLATES = [
   {
+    id: "alumni-coffee",
     name: "Alumni coffee chat",
     subject: "{school} student — quick chat about {firm}?",
     body: `Hi {first_name},
@@ -16,6 +17,7 @@ Vonn Kamen
 UC San Diego '30 · Business Economics & Mathematics`,
   },
   {
+    id: "recruiter-intro",
     name: "Recruiter intro",
     subject: "UCSD student interested in {firm}'s internship programs",
     body: `Hi {first_name},
@@ -29,6 +31,7 @@ Vonn Kamen
 UC San Diego '30`,
   },
   {
+    id: "analyst-cold",
     name: "Analyst cold email",
     subject: "Question about your path to {firm}",
     body: `Hi {first_name},
@@ -42,6 +45,7 @@ Vonn Kamen
 UC San Diego '30`,
   },
   {
+    id: "post-event",
     name: "Post-event follow-up",
     subject: "Great meeting you — thank you, {first_name}",
     body: `Hi {first_name},

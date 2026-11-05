@@ -4,6 +4,7 @@ import { motion } from "framer-motion";
 import { Link } from "react-router-dom";
 import { AlertTriangle, Check, Copy, Download, Loader2, Mail, ShieldCheck } from "lucide-react";
 import { api } from "../lib/api.js";
+import { useOutreach } from "../lib/data.jsx";
 
 const REASONS = {
   state: "The sign-in took too long or was opened in another tab. Try again.",
@@ -89,6 +90,8 @@ export default function Settings() {
         )}
       </section>
 
+      <Preferences />
+
       <section className="tile flex flex-wrap items-center justify-between gap-3 rounded-[20px] p-5">
         <div className="flex items-center gap-3">
           <span className="tile grid h-10 w-10 place-items-center rounded-full"><Download size={16} /></span>
@@ -100,5 +103,33 @@ export default function Settings() {
         <Link to="/import" className={`rounded-full px-4 py-2 text-[12px] font-medium ${s?.connected ? "bg-accent text-white" : "tile pointer-events-none opacity-40"}`}>Import from Gmail</Link>
       </section>
     </div>
+  );
+}
+
+function Preferences() {
+  const { settings, save, ai } = useOutreach();
+  const [goal, setGoal] = useState(settings.weeklyGoal);
+  const [days, setDays] = useState(settings.followUpDays);
+  useEffect(() => { setGoal(settings.weeklyGoal); setDays(settings.followUpDays); }, [settings.weeklyGoal, settings.followUpDays]);
+  const dirty = Number(goal) !== settings.weeklyGoal || Number(days) !== settings.followUpDays;
+  return (
+    <section className="tile flex flex-col gap-4 rounded-[20px] p-5">
+      <h2 className="text-[14px] font-medium">Outreach preferences</h2>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <label htmlFor="goal" className="flex flex-col gap-1">
+          <span className="faint text-[11px]">Weekly goal (emails)</span>
+          <input id="goal" type="number" min="1" max="200" value={goal} onChange={(e) => setGoal(e.target.value)} className="tile rounded-xl px-3 py-2 text-[13px] outline-none" />
+        </label>
+        <label htmlFor="fudays" className="flex flex-col gap-1">
+          <span className="faint text-[11px]">Follow up after this many days without a reply</span>
+          <input id="fudays" type="number" min="1" max="30" value={days} onChange={(e) => setDays(e.target.value)} className="tile rounded-xl px-3 py-2 text-[13px] outline-none" />
+        </label>
+      </div>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="faint text-[12px]">AI email breakdowns: {ai ? "on" : "off. Add ANTHROPIC_API_KEY in Netlify's environment variables to turn them on."}</p>
+        <button disabled={!dirty} onClick={() => save("settings", { settings: { weeklyGoal: goal, followUpDays: days } }, "Preferences saved").catch(() => {})}
+          className="rounded-full bg-accent px-4 py-1.5 text-[12px] font-medium text-white disabled:opacity-40">Save</button>
+      </div>
+    </section>
   );
 }

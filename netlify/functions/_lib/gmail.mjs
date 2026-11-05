@@ -195,21 +195,57 @@ export async function listSentPage({ after, pageToken, max = 40 }) {
 
 const BOUNCE = /mailer-daemon|postmaster/i;
 
-// Looks at a whole thread: your first message in it, the first reply after it, and bounces.
-export async function threadSummary(threadId, myEmail) {
+const fromHeader = (m) => header(m, "From");
+const nameOf = (from) => (from.match(/^\s*"?([^"<]*?)"?\s*</)?.[1] || from.split("@")[0]).trim();
+const decode = (s = "") =>
+  s.replace(/&#(\d+);/g, (_, n) => String.fromCharCode(Number(n)))
+    .replace(/&quot;/g, '"').replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
+
+async function loadThread(threadId) {
   const fields = ["From", "To", "Subject"].map((h) => `metadataHeaders=${h}`).join("&");
   const t = await gmailFetch(`/threads/${threadId}?format=metadata&${fields}`);
+  return (t.messages || []).slice().sort((a, b) => Number(a.internalDate) - Number(b.internalDate));
+}
+
+// Your first message in a thread, the first reply after it, bounces, and who spoke last.
+export async function threadSummary(threadId, myEmail) {
   const me = myEmail.toLowerCase();
-  const msgs = (t.messages || []).slice().sort((a, b) => Number(a.internalDate) - Number(b.internalDate));
-  const isMine = (m) => header(m, "From").toLowerCase().includes(me);
+  const msgs = await loadThread(threadId);
+  const isMine = (m) => fromHeader(m).toLowerCase().includes(me);
   const firstMine = msgs.find(isMine);
   if (!firstMine) return null;
   const later = msgs.filter((m) => Number(m.internalDate) > Number(firstMine.internalDate) && !isMine(m));
-  const reply = later.find((m) => !BOUNCE.test(header(m, "From")));
+  const reply = later.find((m) => !BOUNCE.test(fromHeader(m)));
+  const human = msgs.filter((m) => !BOUNCE.test(fromHeader(m)));
+  const last = human[human.length - 1] || firstMine;
   return {
     firstMine,
     startedByMe: msgs[0] === firstMine,
     replyAt: reply ? new Date(Number(reply.internalDate)).toISOString() : null,
-    bounced: later.some((m) => BOUNCE.test(header(m, "From"))),
+    bounced: later.some((m) => BOUNCE.test(fromHeader(m))),
+    messageCount: human.length,
+    last: {
+      fromMe: isMine(last),
+      at: new Date(Number(last.internalDate)).toISOString(),
+      snippet: decode(last.snippet || "").slice(0, 280),
+    },
   };
+}
+
+// Every message in a thread, for the contact timeline.
+export async function threadMessages(threadId, myEmail) {
+  const me = myEmail.toLowerCase();
+  const msgs = await loadThread(threadId);
+  return msgs.map((m) => {
+    const from = fromHeader(m);
+    return {
+      id: m.id,
+      fromMe: from.toLowerCase().includes(me),
+      bounce: BOUNCE.test(from),
+      from: nameOf(from),
+      subject: decode(header(m, "Subject")),
+      at: new Date(Number(m.internalDate)).toISOString(),
+      snippet: decode(m.snippet || ""),
+    };
+  });
 }

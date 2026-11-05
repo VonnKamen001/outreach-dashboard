@@ -1,35 +1,52 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
-import { AlertTriangle, Check, Loader2, Mail, RefreshCw, Send } from "lucide-react";
+import { AlertTriangle, Check, FlaskConical, Loader2, Mail, RefreshCw, Send } from "lucide-react";
 import { Chip, StatusPill } from "../components/Card.jsx";
+import Explainer from "../components/Explainer.jsx";
 import { api } from "../lib/api.js";
 import { useOutreach } from "../lib/data.jsx";
-import { FIELDS, TEMPLATES, fill, missingFields } from "../lib/templates.js";
+import { FIELDS, fill, missingFields } from "../lib/templates.js";
 
 const LABELS = { first_name: "First name", firm: "Firm", role: "Role", school: "School" };
 const blank = { to: "", first_name: "", firm: "", role: "", school: "UC San Diego" };
 
 export default function Compose() {
-  const [gmail, setGmail] = useState(null);
-  const [tpl, setTpl] = useState(TEMPLATES[0].name);
-  const [subject, setSubject] = useState(TEMPLATES[0].subject);
-  const [body, setBody] = useState(TEMPLATES[0].body);
+  const { emails: log, reload, templates, gmail, ai } = useOutreach();
+  const [tplId, setTplId] = useState(null);
+  const [variant, setVariant] = useState(null);
+  const [subject, setSubject] = useState("");
+  const [body, setBody] = useState("");
+  const [explanation, setExplanation] = useState(null);
   const [v, setV] = useState(() => {
     const p = new URLSearchParams(window.location.search);
     const pre = Object.fromEntries(["to", ...FIELDS].map((k) => [k, p.get(k) || ""]).filter(([, x]) => x));
     return { ...blank, ...pre };
   });
-  const { emails: log, reload } = useOutreach();
   const [phase, setPhase] = useState("edit"); // edit | confirm | sending | sent
   const [error, setError] = useState("");
   const [syncing, setSyncing] = useState(false);
+  const tpl = templates.find((t) => t.id === tplId);
 
+  // For A/B templates, use whichever version has been sent less so far.
+  const pickVariant = (t) => {
+    if (!t.abTest || !t.b?.subject) return "A";
+    const mine = log.filter((e) => e.templateId === t.id);
+    return mine.filter((e) => e.variant === "B").length < mine.filter((e) => e.variant !== "B").length ? "B" : "A";
+  };
+  const load = (t, which) => {
+    const w = which || pickVariant(t);
+    setTplId(t.id); setVariant(t.abTest ? w : null);
+    setSubject(w === "B" ? t.b.subject : t.subject); setBody(w === "B" ? t.b.body : t.body);
+    setExplanation(null); setPhase("edit");
+  };
   useEffect(() => {
-    api.gmailStatus().then(setGmail).catch(() => setGmail({ connected: false }));
-  }, []);
+    if (tplId || !templates.length) return;
+    const want = new URLSearchParams(window.location.search).get("template");
+    load(templates.find((t) => t.id === want) || templates[0]);
+  }, [templates]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const pick = (t) => { setTpl(t.name); setSubject(t.subject); setBody(t.body); setPhase("edit"); };
+  const pick = (t) => load(t);
   const set = (k) => (e) => { setV({ ...v, [k]: e.target.value }); setPhase("edit"); setError(""); };
 
   const preview = useMemo(() => ({ subject: fill(subject, v), body: fill(body, v) }), [subject, body, v]);
@@ -42,10 +59,12 @@ export default function Compose() {
     setError("");
     try {
       const { email } = await api.send({
-        to: v.to.trim(), subject: preview.subject, body: preview.body, template: tpl,
+        to: v.to.trim(), subject: preview.subject, body: preview.body,
+        template: tpl?.name || "Custom", templateId: tpl?.id || null, variant, explanation,
         fields: { first_name: v.first_name, firm: v.firm, role: v.role, school: v.school },
       });
       void email;
+      setExplanation(null);
       reload();
       setPhase("sent");
     } catch (err) {
@@ -84,8 +103,15 @@ export default function Compose() {
       )}
 
       <div className="flex flex-wrap gap-1">
-        {TEMPLATES.map((t) => <Chip key={t.name} active={tpl === t.name} onClick={() => pick(t)}>{t.name}</Chip>)}
+        {templates.map((t) => <Chip key={t.id} active={tplId === t.id} onClick={() => pick(t)}>{t.name}</Chip>)}
+        <Link to="/templates" className="faint px-2 py-1 text-[11px] hover:text-[var(--ink)]">Edit templates</Link>
       </div>
+      {tpl?.abTest && tpl.b?.subject && (
+        <p className="flex flex-wrap items-center gap-2 text-[11px]">
+          <FlaskConical size={12} className="text-accent" /> A/B test: using version <b>{variant}</b>
+          <button onClick={() => load(tpl, variant === "A" ? "B" : "A")} className="tile rounded-full px-2 py-0.5">Switch to {variant === "A" ? "B" : "A"}</button>
+        </p>
+      )}
 
       <div className="grid gap-4 lg:grid-cols-2">
         {/* Editor */}
@@ -96,11 +122,11 @@ export default function Compose() {
               <Field key={f} id={f} label={LABELS[f]} value={v[f]} onChange={set(f)} placeholder={`{${f}}`} invalid={missing.includes(f)} />
             ))}
           </div>
-          <Field id="subject" label="Subject" value={subject} onChange={(e) => { setSubject(e.target.value); setPhase("edit"); }} />
+          <Field id="subject" label="Subject" value={subject} onChange={(e) => { setSubject(e.target.value); setExplanation(null); setPhase("edit"); }} />
           <label htmlFor="body" className="flex flex-col gap-1.5">
             <span className="faint text-[11px]">Message · merge fields like {"{first_name}"} fill in automatically</span>
             <textarea
-              id="body" value={body} onChange={(e) => { setBody(e.target.value); setPhase("edit"); }} rows={12}
+              id="body" value={body} onChange={(e) => { setBody(e.target.value); setExplanation(null); setPhase("edit"); }} rows={12}
               className="tile resize-y rounded-2xl px-3.5 py-3 text-[13px] leading-relaxed outline-none"
             />
           </label>
@@ -118,6 +144,14 @@ export default function Compose() {
             <dt className="faint">Subject</dt><dd className="font-medium">{highlight(preview.subject)}</dd>
           </dl>
           <div className="mt-3 flex-1 whitespace-pre-wrap text-[13px] leading-relaxed">{highlight(preview.body)}</div>
+
+          <div className="mt-3 border-t border-[var(--edge)] pt-3">
+            {ai || explanation ? (
+              <Explainer key={`${preview.subject}|${preview.body.length}|${explanation ? 1 : 0}`} subject={preview.subject} body={preview.body} initial={explanation} onResult={setExplanation} compact />
+            ) : (
+              <p className="faint text-[11px]">Add an Anthropic API key in Netlify to get an AI breakdown of each email before you send it.</p>
+            )}
+          </div>
 
           {missing.length > 0 && (
             <p className="mt-3 text-[12px] text-[var(--warn)]">Still empty: {missing.map((m) => LABELS[m]).join(", ")}</p>

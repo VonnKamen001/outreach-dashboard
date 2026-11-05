@@ -1,4 +1,5 @@
 // Helpers for turning email addresses into people/firms, and spotting likely outreach.
+import { knownFirm } from "../../../src/lib/firms.js";
 
 export const PERSONAL_DOMAINS = new Set([
   "gmail.com", "googlemail.com", "yahoo.com", "icloud.com", "me.com", "mac.com", "hotmail.com",
@@ -37,6 +38,8 @@ export function domainOf(email) {
 }
 
 export function firmFromEmail(email) {
+  const known = knownFirm(email);
+  if (known) return known.name;
   const domain = domainOf(email);
   if (!domain || PERSONAL_DOMAINS.has(domain)) return "";
   const labels = domain.split(".");

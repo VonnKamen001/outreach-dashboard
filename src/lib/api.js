@@ -18,7 +18,9 @@ export const api = {
   logout: () => post("/api/auth/logout", {}),
 
   data: () => request("/api/data"),
-  setContact: (email, changes) => post("/api/contacts", { email, ...changes }),
+  save: (kind, payload) => post("/api/save", { kind, ...payload }),
+  thread: (id) => request(`/api/thread?id=${encodeURIComponent(id)}`),
+  explain: (payload) => post("/api/explain", payload),
 
   gmailStatus: () => request("/api/gmail/status"),
   gmailDisconnect: () => post("/api/gmail/status", { action: "disconnect" }),

@@ -39,17 +39,21 @@ export function Chip({ children, onClick, active }) {
 
 const STATUS = {
   Sent: { dot: "bg-[var(--ink-faint)]", label: "Sent" },
-  Opened: { dot: "bg-accent", label: "Opened" },
+  Opened: { dot: "bg-[var(--ink-faint)]", label: "Sent" },
   Replied: { dot: "bg-[var(--warn)]", label: "Replied" },
-  "Call Scheduled": { dot: "bg-[var(--good)]", label: "Call set" },
+  "Call Scheduled": { dot: "bg-accent", label: "Call set" },
+  "Call Done": { dot: "bg-[#7dd3c0]", label: "Call done" },
+  Referral: { dot: "bg-[var(--good)]", label: "Referral / Interview" },
   Closed: { dot: "bg-[var(--ink-soft)]", label: "Closed" },
   Bounced: { dot: "bg-[#f87171]", label: "Bounced" },
+  Owe: { dot: "bg-[#f87171]", label: "You owe a reply" },
+  Waiting: { dot: "bg-[var(--ink-faint)]", label: "Waiting on them" },
 };
 
 export function StatusPill({ status }) {
   const s = STATUS[status] || STATUS.Sent;
   return (
-    <span className="tile inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[11px] font-medium">
+    <span className="tile inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-medium">
       <i className={`h-1.5 w-1.5 rounded-full ${s.dot}`} />{s.label}
     </span>
   );

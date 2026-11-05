@@ -7,20 +7,20 @@ import Empty from "../components/Empty.jsx";
 import { useOutreach } from "../lib/data.jsx";
 import { fmtHours, timeAgo } from "../lib/stats.js";
 
-const FILTERS = ["All", "Sent", "Replied", "Call Scheduled", "Closed", "Follow up"];
+import { composeLink } from "../components/ContactDrawer.jsx";
+import { STAGE_LABEL } from "../lib/stats.js";
 
-export const composeLink = (c) =>
-  `/compose?${new URLSearchParams({ to: c.email, first_name: c.first_name || "", firm: c.firm || "", role: c.role || "" })}`;
+const FILTERS = ["All", "Owe reply", "Follow up", "Sent", "Replied", "Call Scheduled", "Call Done", "Referral", "Closed"];
 
 export default function Contacts() {
-  const { contacts, stats, loading } = useOutreach();
+  const { contacts, stats, loading, openContact } = useOutreach();
   const [filter, setFilter] = useState("All");
   const [q, setQ] = useState("");
 
   const due = useMemo(() => new Set(stats.followUps.map((c) => c.email)), [stats.followUps]);
   const rows = useMemo(() => contacts.filter((c) =>
-    (filter === "All" || (filter === "Follow up" ? due.has(c.email) : c.stage === filter)) &&
-    `${c.name} ${c.email} ${c.firm} ${c.role}`.toLowerCase().includes(q.toLowerCase())
+    (filter === "All" || (filter === "Follow up" ? due.has(c.email) : filter === "Owe reply" ? c.owe : c.stage === filter)) &&
+    `${c.name} ${c.email} ${c.firm} ${c.role} ${c.tags.join(" ")}`.toLowerCase().includes(q.toLowerCase())
   ), [contacts, filter, q, due]);
 
   const tiles = [
@@ -62,7 +62,7 @@ export default function Contacts() {
             <div className="flex flex-wrap gap-1">
               {FILTERS.map((f) => (
                 <Chip key={f} active={filter === f} onClick={() => setFilter(f)}>
-                  {f === "Call Scheduled" ? "Call set" : f}
+                  {STAGE_LABEL[f] || f}
                   {f === "Follow up" && due.size > 0 && <span className="ml-1 rounded-full bg-accent px-1.5 text-[10px] text-white">{due.size}</span>}
                 </Chip>
               ))}
@@ -84,20 +84,20 @@ export default function Contacts() {
                   <motion.tr key={c.email} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: Math.min(i, 20) * 0.02 }}
                     className="border-t border-[var(--edge)] transition-colors hover:bg-[var(--tile)]">
                     <td className="py-2.5 pl-4 pr-3">
-                      <div className="flex items-center gap-2.5">
+                      <button onClick={() => openContact(c.email)} className="flex items-center gap-2.5 text-left">
                         <Avatar name={c.name} />
                         <div className="min-w-0">
                           <p className="truncate font-medium">{c.name}</p>
                           <p className="faint truncate text-[11px]">{[c.firm, c.email].filter(Boolean).join(" · ")}</p>
                         </div>
-                      </div>
+                      </button>
                     </td>
                     <td className="max-w-[220px] px-3">
                       <p className="truncate">{c.lastSubject}</p>
                       <p className="faint tabular text-[11px]">{timeAgo(c.lastSentAt)}</p>
                     </td>
                     <td className="tabular px-3">{c.count}</td>
-                    <td className="px-3"><StatusPill status={c.bounced ? "Bounced" : c.stage} /></td>
+                    <td className="px-3"><span className="flex flex-col items-start gap-1"><StatusPill status={c.bounced ? "Bounced" : c.stage} />{c.owe && <StatusPill status="Owe" />}</span></td>
                     <td className="tabular muted px-3">{fmtHours(c.responseHours)}</td>
                     <td className="faint px-3">{c.source}</td>
                     <td className="px-3 pr-4 text-right">

@@ -19,6 +19,10 @@ export async function recordSend(entry) {
 }
 
 function applySummary(e, s) {
+  e.messageCount = s.messageCount;
+  e.lastFromMe = s.last.fromMe;
+  e.lastAt = s.last.at;
+  e.lastSnippet = s.last.snippet;
   if (s.bounced && !s.replyAt) {
     e.bounced = true;
     e.status = "Bounced";
@@ -36,9 +40,14 @@ export async function syncReplies() {
   if (!saved) return { checked: 0, newReplies: 0, skipped: "not_connected" };
 
   const emails = await listEmails();
-  const cutoff = Date.now() - 120 * 864e5;
+  const now = Date.now();
+  const recent = (iso, days) => iso && now - new Date(iso) < days * 864e5;
+  // Unanswered emails from the last 120 days, plus active conversations (to see who spoke last).
   const open = emails
-    .filter((e) => e.threadId && !e.repliedAt && !e.bounced && new Date(e.sentAt) > cutoff)
+    .filter((e) => e.threadId && !e.bounced && (
+      (!e.repliedAt && recent(e.sentAt, 120)) ||
+      (e.repliedAt && (recent(e.lastAt, 45) || recent(e.repliedAt, 60) || e.lastFromMe === undefined))
+    ))
     .slice(0, 120);
 
   let newReplies = 0;
