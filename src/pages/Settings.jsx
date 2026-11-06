@@ -2,10 +2,11 @@ import { useEffect, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { motion } from "framer-motion";
 import { Link } from "react-router-dom";
-import { AlertTriangle, Check, Copy, Download, Loader2, Mail, ShieldCheck } from "lucide-react";
+import { AlertTriangle, Check, Download, Loader2, Mail, ShieldCheck } from "lucide-react";
 import { api } from "../lib/api.js";
 import { useOutreach } from "../lib/data.jsx";
 import { BACKGROUNDS, applyBackground, thumbOf } from "../lib/backgrounds.js";
+import GoogleSetup from "../components/GoogleSetup.jsx";
 
 const REASONS = {
   state: "The sign-in took too long or was opened in another tab. Try again.",
@@ -18,7 +19,6 @@ export default function Settings() {
   const { search } = useLocation();
   const [s, setS] = useState(null);
   const [busy, setBusy] = useState(false);
-  const [copied, setCopied] = useState(false);
   const params = new URLSearchParams(typeof search === "string" ? search : window.location.search);
   const result = params.get("gmail");
   const reason = params.get("reason");
@@ -26,9 +26,6 @@ export default function Settings() {
   useEffect(() => { api.gmailStatus().then(setS).catch((e) => setS({ error: e.message })); }, []);
 
   const disconnect = async () => { setBusy(true); try { setS(await api.gmailDisconnect()); } finally { setBusy(false); } };
-  const copy = async () => {
-    try { await navigator.clipboard.writeText(s.redirectUri); setCopied(true); setTimeout(() => setCopied(false), 1500); } catch {}
-  };
 
   return (
     <div className="flex flex-col gap-4">
@@ -55,19 +52,19 @@ export default function Settings() {
             <div>
               <h2 className="text-[14px] font-medium">Gmail</h2>
               <p className="muted text-[12px]">
-                {!s ? "Checking…" : s.connected ? <>Connected as <b>{s.email}</b></> : s.configured ? "Ready to connect" : "Needs setup in Google Cloud and Netlify first"}
+                {!s ? "Checking…" : s.connected ? <>Connected as <b>{s.email}</b></> : s.configured ? "Keys saved. Connect to finish." : "Needs Google keys first (steps below)"}
               </p>
             </div>
           </div>
           {s?.connected ? (
             <div className="flex gap-2">
-              <button onClick={api.connectGmail} className="tile rounded-full px-3.5 py-1.5 text-[12px] font-medium">Reconnect</button>
+              <button onClick={() => api.connectGmail()} className="tile rounded-full px-3.5 py-1.5 text-[12px] font-medium">Reconnect</button>
               <button onClick={disconnect} disabled={busy} className="tile rounded-full px-3.5 py-1.5 text-[12px] font-medium">
                 {busy ? <Loader2 size={13} className="animate-spin" /> : "Disconnect"}
               </button>
             </div>
           ) : (
-            <button onClick={api.connectGmail} disabled={!s?.configured} className="rounded-full bg-accent px-4 py-2 text-[12px] font-medium text-white transition hover:brightness-110 disabled:opacity-40">
+            <button onClick={() => api.connectGmail()} disabled={!s?.configured} className="rounded-full bg-accent px-4 py-2 text-[12px] font-medium text-white transition hover:brightness-110 disabled:opacity-40">
               Connect Gmail
             </button>
           )}
@@ -79,15 +76,7 @@ export default function Settings() {
         </ul>
 
         {s && !s.configured && s.redirectUri && (
-          <div className="rounded-2xl border border-dashed border-[var(--edge)] p-3 text-[12px]">
-            <p className="mb-2">When you create the Google OAuth client, use this redirect URI:</p>
-            <div className="flex items-center gap-2">
-              <code className="tile min-w-0 flex-1 truncate rounded-lg px-2.5 py-1.5 text-[11px]">{s.redirectUri}</code>
-              <button onClick={copy} className="tile flex items-center gap-1 rounded-full px-2.5 py-1.5 text-[11px]">
-                {copied ? <Check size={12} /> : <Copy size={12} />} {copied ? "Copied" : "Copy"}
-              </button>
-            </div>
-          </div>
+          <GoogleSetup redirectUri={s.redirectUri} onSaved={() => api.gmailStatus().then(setS)} />
         )}
       </section>
 

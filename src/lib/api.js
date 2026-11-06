@@ -27,6 +27,7 @@ export const api = {
   connectGmail: (from = "settings") => { window.location.href = `/api/gmail/connect${from === "setup" ? "?return=setup" : ""}`; },
 
   connections: () => request("/api/connections"),
+  connectGoogle: (clientId, clientSecret) => post("/api/connections", { service: "google", clientId, clientSecret }),
   connectKey: (service, key) => post("/api/connections", { service, action: "connect", key }),
   disconnectKey: (service) => post("/api/connections", { service, action: "disconnect" }),
   findEmail: (person) => post("/api/apollo/find", person),

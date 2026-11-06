@@ -2,6 +2,7 @@
 // Uses plain fetch against Google's REST endpoints, so there is no googleapis dependency.
 import { getJSON, remove, setJSON } from "./store.mjs";
 import { seal, unseal } from "./seal.mjs";
+import { getKey, removeKey, saveKey } from "./keys.mjs";
 
 export const SCOPES = [
   "https://www.googleapis.com/auth/gmail.send",     // send as you
@@ -21,16 +22,54 @@ export class GmailError extends Error {
   }
 }
 
-export const isConfigured = () => Boolean(process.env.GMAIL_CLIENT_ID && process.env.GMAIL_CLIENT_SECRET);
+/* ───────────── Google keys: from Netlify settings, or pasted in during setup ───────────── */
+
+export async function googleCreds() {
+  if (process.env.GMAIL_CLIENT_ID && process.env.GMAIL_CLIENT_SECRET) {
+    return { id: process.env.GMAIL_CLIENT_ID, secret: process.env.GMAIL_CLIENT_SECRET, viaSettings: true };
+  }
+  const stored = await getKey("google");
+  if (!stored) return null;
+  try { const { id, secret } = JSON.parse(stored); return id && secret ? { id, secret } : null; } catch { return null; }
+}
+export const isConfigured = async () => Boolean(await googleCreds());
+
+async function creds() {
+  const c = await googleCreds();
+  if (!c) throw new GmailError("Google sign-in isn't set up yet. Add your Google keys in Settings.", "not_configured", 409);
+  return c;
+}
+
+// Checks a pasted Client ID + secret with Google before saving them.
+// A made-up code gets "invalid_grant" for real keys and "invalid_client" for wrong ones.
+export async function saveGoogleCreds(req, id, secret) {
+  const res = await fetch(TOKEN, {
+    method: "POST",
+    headers: { "content-type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({ client_id: id, client_secret: secret, code: "setup-check", grant_type: "authorization_code", redirect_uri: redirectUri(req) }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (data.error === "invalid_client" || data.error === "unauthorized_client") {
+    throw new GmailError("Google didn't accept that Client ID and secret. Copy both again from the client you created.", "bad_client", 400);
+  }
+  const before = await googleCreds();
+  if (before && !before.viaSettings && before.id !== id) await disconnect(); // old Gmail access belongs to the old keys
+  await saveKey("google", JSON.stringify({ id, secret }));
+}
+export async function removeGoogleCreds() {
+  await disconnect();
+  await removeKey("google");
+}
 
 export function redirectUri(req) {
   const base = process.env.PUBLIC_BASE_URL || new URL(req.url).origin;
   return `${base.replace(/\/$/, "")}/api/gmail/callback`;
 }
 
-export function authUrl(req, state) {
+export async function authUrl(req, state) {
+  const { id } = await creds();
   const p = new URLSearchParams({
-    client_id: process.env.GMAIL_CLIENT_ID,
+    client_id: id,
     redirect_uri: redirectUri(req),
     response_type: "code",
     scope: SCOPES.join(" "),
@@ -43,12 +82,13 @@ export function authUrl(req, state) {
 }
 
 async function tokenRequest(params) {
+  const { id, secret } = await creds();
   const res = await fetch(TOKEN, {
     method: "POST",
     headers: { "content-type": "application/x-www-form-urlencoded" },
     body: new URLSearchParams({
-      client_id: process.env.GMAIL_CLIENT_ID,
-      client_secret: process.env.GMAIL_CLIENT_SECRET,
+      client_id: id,
+      client_secret: secret,
       ...params,
     }),
   });
@@ -71,7 +111,7 @@ export async function exchangeCode(req, code) {
   }
   const profile = await gmailFetch("/profile", {}, data.access_token);
   await setJSON(TOKEN_KEY, {
-    refresh: seal(data.refresh_token),
+    refresh: seal(data.refresh_token, (await creds()).secret),
     email: profile.emailAddress,
     scope: data.scope,
     connectedAt: new Date().toISOString(),
@@ -86,9 +126,10 @@ export async function connection() {
 
 export async function disconnect() {
   const saved = await connection();
-  if (saved) {
+  const c = await googleCreds();
+  if (saved && c) {
     try {
-      await fetch(`https://oauth2.googleapis.com/revoke?token=${encodeURIComponent(unseal(saved.refresh))}`, { method: "POST" });
+      await fetch(`https://oauth2.googleapis.com/revoke?token=${encodeURIComponent(unseal(saved.refresh, c.secret))}`, { method: "POST" });
     } catch {}
   }
   await remove(TOKEN_KEY);
@@ -101,7 +142,7 @@ async function accessToken() {
   if (cached && cached.exp > Date.now()) return cached.token;
   const saved = await connection();
   if (!saved) throw new GmailError("Gmail isn't connected yet. Connect it in Settings.", "not_connected", 409);
-  const data = await tokenRequest({ refresh_token: unseal(saved.refresh), grant_type: "refresh_token" });
+  const data = await tokenRequest({ refresh_token: unseal(saved.refresh, (await creds()).secret), grant_type: "refresh_token" });
   cached = { token: data.access_token, exp: Date.now() + (data.expires_in - 60) * 1000 };
   return cached.token;
 }

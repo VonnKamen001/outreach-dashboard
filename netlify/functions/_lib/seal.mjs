@@ -3,22 +3,21 @@
 import { createCipheriv, createDecipheriv, createHash, randomBytes } from "node:crypto";
 import { getJSON as _get, setJSON as _set } from "./store.mjs";
 
-const key = () => {
-  const secret = process.env.GMAIL_CLIENT_SECRET;
+const key = (secret = process.env.GMAIL_CLIENT_SECRET) => {
   if (!secret) throw new Error("GMAIL_CLIENT_SECRET is not set");
   return createHash("sha256").update(`${secret}:outreach-gmail-token`).digest();
 };
 
-export function seal(text) {
+export function seal(text, secret) {
   const iv = randomBytes(12);
-  const cipher = createCipheriv("aes-256-gcm", key(), iv);
+  const cipher = createCipheriv("aes-256-gcm", key(secret), iv);
   const body = Buffer.concat([cipher.update(text, "utf8"), cipher.final()]);
   return [iv, cipher.getAuthTag(), body].map((b) => b.toString("base64url")).join(".");
 }
 
-export function unseal(sealed) {
+export function unseal(sealed, secret) {
   const [iv, tag, body] = sealed.split(".").map((p) => Buffer.from(p, "base64url"));
-  const decipher = createDecipheriv("aes-256-gcm", key(), iv);
+  const decipher = createDecipheriv("aes-256-gcm", key(secret), iv);
   decipher.setAuthTag(tag);
   return Buffer.concat([decipher.update(body), decipher.final()]).toString("utf8");
 }

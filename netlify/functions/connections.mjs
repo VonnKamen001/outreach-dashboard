@@ -1,7 +1,7 @@
 // GET  /api/connections → what's connected (Gmail, Outlook, Apollo, AI).
 // POST /api/connections {service:"apollo"|"anthropic", action:"connect", key} → checks the key, then saves it encrypted.
 // POST /api/connections {service, action:"disconnect"}
-import { connection, isConfigured, redirectUri } from "./_lib/gmail.mjs";
+import { connection, googleCreds, redirectUri, removeGoogleCreds, saveGoogleCreds } from "./_lib/gmail.mjs";
 import { keyInfo, removeKey, saveKey } from "./_lib/keys.mjs";
 import { protect } from "./_lib/http.mjs";
 import { json } from "./_lib/session.mjs";
@@ -24,10 +24,15 @@ async function checkAnthropic(key) {
 const CHECKS = { apollo: checkApollo, anthropic: checkAnthropic };
 
 async function status(req) {
-  const saved = isConfigured() ? await connection() : null;
+  const google = await googleCreds();
+  const saved = google ? await connection() : null;
   const [apollo, anthropic] = await Promise.all([keyInfo("apollo"), keyInfo("anthropic")]);
   return {
-    gmail: { configured: isConfigured(), connected: Boolean(saved), email: saved?.email || null, redirectUri: redirectUri(req) },
+    gmail: {
+      configured: Boolean(google), viaSettings: Boolean(google?.viaSettings),
+      clientIdEnd: google ? google.id.split(".")[0].slice(-6) : null,
+      connected: Boolean(saved), email: saved?.email || null, redirectUri: redirectUri(req),
+    },
     outlook: { available: false },
     apollo,
     anthropic: process.env.ANTHROPIC_API_KEY ? { connected: true, viaSettings: true } : anthropic,
@@ -36,7 +41,17 @@ async function status(req) {
 
 export default protect(async (req) => {
   if (req.method === "POST") {
-    const { service, action, key = "" } = await req.json().catch(() => ({}));
+    const { service, action, key = "", clientId = "", clientSecret = "" } = await req.json().catch(() => ({}));
+    if (service === "google") {
+      if (action === "disconnect") await removeGoogleCreds();
+      else {
+        const id = String(clientId).trim(), secret = String(clientSecret).trim();
+        if (!/^[\w-]+\.apps\.googleusercontent\.com$/.test(id)) return json({ error: "The Client ID should end in .apps.googleusercontent.com" }, 400);
+        if (secret.length < 10 || /\s/.test(secret)) return json({ error: "Paste the whole Client secret (it usually starts with GOCSPX-)." }, 400);
+        try { await saveGoogleCreds(req, id, secret); } catch (e) { return json({ error: e.message }, e.status || 400); }
+      }
+      return json(await status(req));
+    }
     if (!CHECKS[service]) return json({ error: "That service can't be connected with a key." }, 400);
     if (action === "disconnect") {
       await removeKey(service);

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { ArrowRight, Check, ExternalLink, Loader2, Mail, Search, Sparkles } from "lucide-react";
 import { api } from "../lib/api.js";
 import { BACKGROUNDS, applyBackground, thumbOf } from "../lib/backgrounds.js";
+import GoogleSetup from "../components/GoogleSetup.jsx";
 
 const STEPS = ["intro", "name", "connections", "background", "engage"];
 const RESUME_KEY = "setupStep";
@@ -114,9 +115,9 @@ function KeyField({ service, placeholder, help, href, onConnected }) {
   );
 }
 
-function Row({ icon, name, detail, children, status }) {
+function Row({ icon, name, detail, children, status, wide }) {
   return (
-    <div className="tile rounded-[18px] p-4">
+    <div className={`tile rounded-[18px] p-4 ${wide ? "sm:col-span-2" : ""}`}>
       <div className="flex items-center gap-3">
         <span className="grid h-10 w-10 shrink-0 place-items-center rounded-[12px] bg-white/10">{icon}</span>
         <div className="min-w-0 flex-1">
@@ -163,10 +164,12 @@ function ConnectionsStep({ gmailResult, onNext }) {
         <div className="muted mt-8 flex items-center gap-2 text-[13px]"><Loader2 size={14} className="animate-spin" /> Checking what's connected…</div>
       ) : c ? (
         <div className="mt-6 grid gap-3 sm:grid-cols-2">
-          <Row icon={<Mail size={18} />} name="Gmail"
-            detail={gmail.connected ? gmail.email : gmail.configured ? "Send emails and track replies" : "Google sign-in isn't set up on this site yet"}
-            status={gmail.connected ? <Connected /> : gmail.configured ? <SmallButton onClick={connectGmail}>Connect</SmallButton> : <span className="faint text-[12px]">Needs setup</span>}>
-            {!gmail.configured && <p className="faint mt-3 text-[12px]">Add Google keys to this site first. The README walks through it in about 10 minutes.</p>}
+          <Row icon={<Mail size={18} />} name="Gmail" wide={!gmail.configured && open === "gmail"}
+            detail={gmail.connected ? gmail.email : gmail.configured ? "Keys saved. Sign in with Google to finish." : "Send emails and track replies"}
+            status={gmail.connected ? <Connected /> : gmail.configured ? <SmallButton onClick={connectGmail}>Connect</SmallButton> : open !== "gmail" && <SmallButton onClick={() => setOpen("gmail")}>Set up</SmallButton>}>
+            {!gmail.configured && open === "gmail" && (
+              <GoogleSetup redirectUri={gmail.redirectUri} onSaved={(next) => { setC(next); setOpen(null); }} />
+            )}
           </Row>
 
           <Row icon={<Mail size={18} />} name="Outlook" detail="Microsoft 365 and Outlook.com"

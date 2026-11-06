@@ -8,9 +8,10 @@ export default protect(async (req) => {
     const { action } = await req.json().catch(() => ({}));
     if (action === "disconnect") await disconnect();
   }
-  const saved = isConfigured() ? await connection() : null;
+  const configured = await isConfigured();
+  const saved = configured ? await connection() : null;
   return json({
-    configured: isConfigured(),
+    configured,
     connected: Boolean(saved),
     email: saved?.email || null,
     connectedAt: saved?.connectedAt || null,

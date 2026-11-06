@@ -9,7 +9,7 @@ import { anthropicKey } from "./_lib/keys.mjs";
 
 export default protect(async () => {
   const [emails, overrides, meta, gmail, firms, events, templates, settings, aiKey] = await Promise.all([
-    listEmails(), getOverrides(), getMeta(), isConfigured() ? connection() : null,
+    listEmails(), getOverrides(), getMeta(), isConfigured().then((ok) => (ok ? connection() : null)),
     getJSON("firm-overrides", {}), getJSON("events", []), getJSON("templates", null), getJSON("settings", {}), anthropicKey(),
   ]);
   return json({
