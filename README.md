@@ -147,3 +147,14 @@ Netlify Blobs. They never reach the browser again.
 **Test site.** A second Netlify project built from the same repo with
 `VITE_ONBOARDING_ALWAYS=true` shows setup on every visit. Keep it private
 (Project configuration → Access & security → Visitor access → Netlify team login).
+
+## Automation
+
+**Automation** sends your approved email to new people every chosen day:
+
+1. Finds people by job title near your location with Apollo's people search, then looks up each email (one Apollo credit each).
+2. If Apollo is out of credits or not connected, it uses Brave web search (add a key on the Automation page): public LinkedIn profiles via search results, then the person's email, a format you've had delivered at that firm, or the firm's published email format.
+3. Queues the emails 4 minutes apart from your send time (max 30/day). Nobody is emailed twice.
+4. Pauses itself if more than a quarter of recent automated emails bounce.
+
+Runs every 15 minutes on Netlify's scheduler (`automation-run`); queued emails go out through the scheduled-send runner.

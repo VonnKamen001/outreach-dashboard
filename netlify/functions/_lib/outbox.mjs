@@ -34,7 +34,7 @@ export async function deliver(e) {
   const now = new Date().toISOString();
   const entry = {
     id: randomUUID(), ...sent, ...e, linkedin: undefined,
-    source: "dashboard", lastFromMe: true, lastAt: now, messageCount: 1, sentAt: now, status: "Sent", repliedAt: null,
+    source: e.source || "dashboard", lastFromMe: true, lastAt: now, messageCount: 1, sentAt: now, status: "Sent", repliedAt: null,
   };
   await recordSend(entry);
   if (e.linkedin) {

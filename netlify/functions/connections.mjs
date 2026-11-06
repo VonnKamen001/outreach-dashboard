@@ -21,12 +21,20 @@ async function checkAnthropic(key) {
   return null;
 }
 
-const CHECKS = { apollo: checkApollo, anthropic: checkAnthropic };
+async function checkBrave(key) {
+  const res = await fetch("https://api.search.brave.com/res/v1/web/search?q=investment%20banking&count=1", { headers: { accept: "application/json", "X-Subscription-Token": key } });
+  if (res.status === 401 || res.status === 403 || res.status === 422) return "Brave didn't accept that key. Copy it from api-dashboard.search.brave.com → API keys.";
+  if (res.status === 429) return null; // valid key, just rate limited
+  if (!res.ok) return `Brave couldn't be reached (error ${res.status}). Try again in a minute.`;
+  return null;
+}
+
+const CHECKS = { apollo: checkApollo, anthropic: checkAnthropic, brave: checkBrave };
 
 async function status(req) {
   const google = await googleCreds();
   const saved = google ? await connection() : null;
-  const [apollo, anthropic] = await Promise.all([keyInfo("apollo"), keyInfo("anthropic")]);
+  const [apollo, anthropic, brave] = await Promise.all([keyInfo("apollo"), keyInfo("anthropic"), keyInfo("brave")]);
   return {
     gmail: {
       configured: Boolean(google), viaSettings: Boolean(google?.viaSettings),
@@ -34,7 +42,7 @@ async function status(req) {
       connected: Boolean(saved), email: saved?.email || null, redirectUri: redirectUri(req),
       calendar: hasScope(saved, SCOPE.calendar), drafts: hasScope(saved, SCOPE.drafts),
     },
-    apollo,
+    apollo, brave,
     anthropic: process.env.ANTHROPIC_API_KEY ? { connected: true, viaSettings: true } : anthropic,
   };
 }

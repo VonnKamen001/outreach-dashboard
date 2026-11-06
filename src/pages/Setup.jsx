@@ -79,7 +79,7 @@ function NameStep({ initial, onNext }) {
         <p className="muted mt-2 text-[14px]">It goes on your dashboard and on the emails you send.</p>
         <input ref={ref} value={name} onChange={(e) => setName(e.target.value)} maxLength={60} autoComplete="name"
           placeholder="First and last name"
-          className="tile mt-6 w-full rounded-[16px] px-4 py-3.5 text-[17px] outline-none placeholder:text-[var(--ink-faint)] focus:border-[var(--accent)]" />
+          className="tile mt-6 w-full rounded-[16px] px-4 py-3.5 text-[17px] outline-none placeholder:text-[var(--ink-faint)] focus:border-[var(--color-accent)]" />
         {error && <p className="mt-3 text-[13px] text-red-300">{error}</p>}
         <div className="mt-6 flex justify-end">
           <Primary disabled={!name.trim()} busy={busy} onClick={submit}>Continue <ArrowRight size={15} /></Primary>

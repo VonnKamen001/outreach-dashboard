@@ -38,6 +38,9 @@ export const api = {
   busy: (days = 7) => request(`/api/calendar?${new URLSearchParams({ busy: "1", days: String(days), tz: localZone() })}`),
   bookCall: (call) => post("/api/calendar", { ...call, tz: localZone() }),
 
+  automation: () => request("/api/automation"),
+  automationAction: (action, extra = {}) => post("/api/automation", { action, ...extra }),
+
   scheduled: () => request("/api/scheduled"),
   scheduledAction: (action, id) => post("/api/scheduled", { action, id }),
 

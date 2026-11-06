@@ -14,6 +14,7 @@ import Contacts from "./pages/Contacts.jsx";
 import Compose from "./pages/Compose.jsx";
 import Settings from "./pages/Settings.jsx";
 import Import from "./pages/Import.jsx";
+import Automation from "./pages/Automation.jsx";
 import Setup from "./pages/Setup.jsx";
 import { OutreachProvider, useOutreach } from "./lib/data.jsx";
 import { applyBackground } from "./lib/backgrounds.js";
@@ -78,6 +79,7 @@ export default function App() {
             <Route path="/analytics" element={<Analytics />} />
             <Route path="/settings" element={<Settings />} />
             <Route path="/import" element={<Import />} />
+            <Route path="/automation" element={<Automation />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </Shell>

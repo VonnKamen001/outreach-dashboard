@@ -57,3 +57,14 @@ const byName = new Map([...KNOWN.values()].map((f) => [f.name.toLowerCase(), f.t
 export function guessTier(firmName = "") {
   return byName.get(firmName.toLowerCase()) || "";
 }
+
+// The email domain for a firm name we know, e.g. "Houlihan Lokey" → "hl.com".
+export function domainForFirm(firmName = "") {
+  const want = firmName.toLowerCase().replace(/[^a-z0-9]/g, "");
+  if (!want) return null;
+  for (const [domain, f] of KNOWN) {
+    const have = f.name.toLowerCase().replace(/[^a-z0-9]/g, "");
+    if (have === want || (want.length > 4 && (have.startsWith(want) || want.startsWith(have)))) return domain;
+  }
+  return null;
+}

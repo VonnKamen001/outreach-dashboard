@@ -1,5 +1,5 @@
 import {
-  BarChart3, Building2, CalendarDays, Columns3, Download, FileText, Inbox, PenLine, Settings, Sunrise, Users,
+  BarChart3, Building2, CalendarDays, Columns3, Download, FileText, Inbox, PenLine, Settings, Sunrise, Users, Zap,
 } from "lucide-react";
 
 export const NAV_GROUPS = [
@@ -7,6 +7,7 @@ export const NAV_GROUPS = [
     { to: "/", label: "Today", icon: Sunrise, badge: "today" },
     { to: "/replies", label: "Replies", icon: Inbox, badge: "owe" },
     { to: "/compose", label: "Compose", icon: PenLine },
+    { to: "/automation", label: "Automation", icon: Zap },
   ] },
   { label: "People", items: [
     { to: "/contacts", label: "Contacts", icon: Users },
