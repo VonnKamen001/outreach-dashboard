@@ -8,6 +8,7 @@ import { useOutreach } from "../lib/data.jsx";
 import WidgetRail from "./WidgetRail.jsx";
 import CommandPalette from "./CommandPalette.jsx";
 import ContactDrawer from "./ContactDrawer.jsx";
+import ReplyDraft from "./ReplyDraft.jsx";
 
 const ALL = NAV_GROUPS.flatMap((g) => g.items);
 
@@ -111,6 +112,7 @@ export default function Shell({ children, onLogout }) {
       <WidgetRail route={pathname} />
       <CommandPalette />
       <ContactDrawer />
+      <ReplyDraft />
 
       <AnimatePresence>
         {toast && (

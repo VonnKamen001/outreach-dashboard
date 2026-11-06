@@ -1,6 +1,7 @@
 // GET /api/data → everything the pages need in one request.
 import { getMeta, getOverrides, listEmails } from "./_lib/emails.mjs";
-import { connection, isConfigured } from "./_lib/gmail.mjs";
+import { SCOPE, connection, hasScope, isConfigured } from "./_lib/gmail.mjs";
+import { listScheduled } from "./_lib/outbox.mjs";
 import { getJSON } from "./_lib/store.mjs";
 import { protect } from "./_lib/http.mjs";
 import { json } from "./_lib/session.mjs";
@@ -16,7 +17,8 @@ export default protect(async () => {
     emails, overrides, meta, firms, events,
     templates: templates ?? TEMPLATES,
     settings: { weeklyGoal: 15, followUpDays: 5, name: "", background: "la-jolla", onboardedAt: null, ...settings },
-    gmail: { connected: Boolean(gmail), email: gmail?.email || null },
+    gmail: { connected: Boolean(gmail), email: gmail?.email || null, calendar: hasScope(gmail, SCOPE.calendar), drafts: hasScope(gmail, SCOPE.drafts) },
+    scheduled: (await listScheduled()).filter((x) => x.status !== "sent"),
     ai: Boolean(aiKey),
   });
 });

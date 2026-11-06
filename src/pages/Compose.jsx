@@ -1,18 +1,22 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
-import { AlertTriangle, Check, FlaskConical, Loader2, Mail, RefreshCw, Search, Send } from "lucide-react";
+import { AlertTriangle, CalendarDays, Check, Clock, FlaskConical, Loader2, Mail, RefreshCw, Search, Send, X } from "lucide-react";
 import { Chip, StatusPill } from "../components/Card.jsx";
 import Explainer from "../components/Explainer.jsx";
 import { api } from "../lib/api.js";
 import { useOutreach } from "../lib/data.jsx";
 import { FIELDS, fill, missingFields } from "../lib/templates.js";
+import { openSlots, slotsText } from "../lib/slots.js";
 
 const LABELS = { first_name: "First name", firm: "Firm", role: "Role", school: "School" };
 const blank = { to: "", first_name: "", firm: "", role: "", school: "UC San Diego" };
 
 export default function Compose() {
-  const { emails: log, reload, templates, gmail, ai } = useOutreach();
+  const { emails: log, reload, templates, gmail, ai, scheduled = [] } = useOutreach();
+  const [linkedin, setLinkedin] = useState("");
+  const [sendAt, setSendAt] = useState(null); // when it was scheduled for, after scheduling
+  const [timesBusy, setTimesBusy] = useState(false);
   const [tplId, setTplId] = useState(null);
   const [variant, setVariant] = useState(null);
   const [subject, setSubject] = useState("");
@@ -54,17 +58,18 @@ export default function Compose() {
   const validTo = /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(v.to.trim());
   const ready = gmail?.connected && validTo && !missing.length && preview.subject.trim() && preview.body.trim();
 
-  const send = async () => {
+  const send = async (at = null) => {
     setPhase("sending");
     setError("");
     try {
-      const { email } = await api.send({
+      await api.send({
         to: v.to.trim(), subject: preview.subject, body: preview.body,
         template: tpl?.name || "Custom", templateId: tpl?.id || null, variant, explanation,
         fields: { first_name: v.first_name, firm: v.firm, role: v.role, school: v.school },
+        linkedin, ...(at ? { sendAt: at.toISOString() } : {}),
       });
-      void email;
       setExplanation(null);
+      setSendAt(at);
       reload();
       setPhase("sent");
     } catch (err) {
@@ -73,7 +78,20 @@ export default function Compose() {
     }
   };
 
-  const next = () => { setV({ ...blank, school: v.school }); setPhase("edit"); };
+  const next = () => { setV({ ...blank, school: v.school }); setLinkedin(""); setSendAt(null); setPhase("edit"); };
+
+  // Adds a few open times from your Google Calendar to the end of the message.
+  const addTimes = async () => {
+    setTimesBusy(true); setError("");
+    try {
+      const { busy } = await api.busy(10);
+      const slots = openSlots(busy, { days: 10 });
+      if (!slots.length) { setError("No open weekday times in the next 10 days."); return; }
+      setBody((b) => `${b.replace(/\s+$/, "")}\n\nWould any of these times work for a quick call?\n${slotsText(slots)}\n`);
+      setPhase("edit");
+    } catch (e) { setError(e.message); }
+    finally { setTimesBusy(false); }
+  };
 
   const sync = async () => {
     setSyncing(true);
@@ -122,10 +140,17 @@ export default function Compose() {
               <Field key={f} id={f} label={LABELS[f]} value={v[f]} onChange={set(f)} placeholder={`{${f}}`} invalid={missing.includes(f)} />
             ))}
           </div>
-          <FindEmail first={v.first_name} firm={v.firm} onFound={(r) => { setV((cur) => ({ ...cur, to: r.email, first_name: cur.first_name || r.first_name, firm: cur.firm || r.firm, role: cur.role || r.title })); setPhase("edit"); }} />
+          <FindEmail first={v.first_name} firm={v.firm} onFound={(r) => { setLinkedin(r.linkedin || ""); setV((cur) => ({ ...cur, to: r.email, first_name: cur.first_name || r.first_name, firm: cur.firm || r.firm, role: cur.role || r.title })); setPhase("edit"); }} />
           <Field id="subject" label="Subject" value={subject} onChange={(e) => { setSubject(e.target.value); setExplanation(null); setPhase("edit"); }} />
           <label htmlFor="body" className="flex flex-col gap-1.5">
-            <span className="faint text-[11px]">Message · merge fields like {"{first_name}"} fill in automatically</span>
+            <span className="faint flex items-center justify-between gap-2 text-[11px]">
+              <span>Message · merge fields like {"{first_name}"} fill in automatically</span>
+              {gmail?.calendar && (
+                <button type="button" onClick={addTimes} disabled={timesBusy} className="tile inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-medium text-[var(--ink)]">
+                  {timesBusy ? <Loader2 size={12} className="animate-spin" /> : <CalendarDays size={12} />} Add my open times
+                </button>
+              )}
+            </span>
             <textarea
               id="body" value={body} onChange={(e) => { setBody(e.target.value); setExplanation(null); setPhase("edit"); }} rows={12}
               className="tile resize-y rounded-2xl px-3.5 py-3 text-[13px] leading-relaxed outline-none"
@@ -173,8 +198,9 @@ export default function Compose() {
                   <p className="text-center text-[12px]">Send this to <b>{v.to}</b> from <b>{gmail?.email}</b>?</p>
                   <div className="grid grid-cols-2 gap-2">
                     <button onClick={() => setPhase("edit")} className="tile rounded-full py-2.5 text-[13px] font-medium">Keep editing</button>
-                    <button onClick={send} className="rounded-full bg-accent py-2.5 text-[13px] font-medium text-white">Send now</button>
+                    <button onClick={() => send()} className="rounded-full bg-accent py-2.5 text-[13px] font-medium text-white">Send now</button>
                   </div>
+                  <SchedulePicker onPick={send} />
                 </motion.div>
               )}
               {phase === "sending" && (
@@ -182,7 +208,9 @@ export default function Compose() {
               )}
               {phase === "sent" && (
                 <motion.div key="d" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className="flex flex-col items-center gap-2">
-                  <p className="flex items-center gap-2 text-[13px]"><Check size={15} className="text-[var(--good)]" /> Sent to {v.to}. It's in your Gmail Sent folder.</p>
+                  <p className="flex items-center gap-2 text-center text-[13px]"><Check size={15} className="shrink-0 text-[var(--good)]" />
+                    {sendAt ? <>Scheduled for {whenLabel(sendAt)}. It'll send from Gmail then, even with this page closed.</> : <>Sent to {v.to}. It's in your Gmail Sent folder.</>}
+                  </p>
                   <button onClick={next} className="tile rounded-full px-4 py-2 text-[12px] font-medium">Write the next one</button>
                 </motion.div>
               )}
@@ -190,6 +218,8 @@ export default function Compose() {
           </div>
         </section>
       </div>
+
+      {scheduled.length > 0 && <ScheduledList items={scheduled} reload={reload} />}
 
       {/* Sent log */}
       <section className="tile rounded-[20px] p-4">
@@ -217,6 +247,78 @@ export default function Compose() {
         )}
       </section>
     </div>
+  );
+}
+
+/* ───────────── scheduled send ───────────── */
+
+const at8 = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate(), 8, 0);
+const whenLabel = (d) => new Date(d).toLocaleString("en-US", { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+const localInput = (d) => { const p = (n) => String(n).padStart(2, "0"); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`; };
+
+// Morning emails get read: offer tomorrow 8am and the next weekday 8am, or any time you pick.
+function presets(now = new Date()) {
+  const out = [];
+  const tomorrow = at8(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1));
+  out.push({ label: `Tomorrow, 8 AM`, at: tomorrow });
+  const wk = new Date(tomorrow);
+  while (wk.getDay() === 0 || wk.getDay() === 6 || +wk === +tomorrow) wk.setDate(wk.getDate() + 1);
+  out.push({ label: `${wk.toLocaleDateString("en-US", { weekday: "long" })}, 8 AM`, at: wk });
+  return out;
+}
+
+function SchedulePicker({ onPick }) {
+  const [custom, setCustom] = useState(false);
+  const [value, setValue] = useState(() => localInput(at8(new Date(Date.now() + 864e5))));
+  return (
+    <div className="flex flex-col items-center gap-2 pt-1">
+      <span className="faint flex items-center gap-1 text-[11px]"><Clock size={12} /> Or schedule it</span>
+      <div className="flex flex-wrap justify-center gap-1.5">
+        {presets().map((p) => (
+          <button key={p.label} onClick={() => onPick(p.at)} className="tile rounded-full px-3 py-1.5 text-[12px] font-medium">{p.label}</button>
+        ))}
+        <button onClick={() => setCustom(!custom)} className={`rounded-full px-3 py-1.5 text-[12px] font-medium ${custom ? "bg-accent/25" : "tile"}`}>Pick a time</button>
+      </div>
+      {custom && (
+        <div className="flex items-center gap-2">
+          <input type="datetime-local" aria-label="Send at" value={value} min={localInput(new Date())} onChange={(e) => setValue(e.target.value)}
+            className="tile rounded-full px-3 py-1.5 text-[12px] outline-none" />
+          <button onClick={() => onPick(new Date(value))} disabled={!value || new Date(value) < new Date(Date.now() + 60e3)}
+            className="rounded-full bg-accent px-3.5 py-1.5 text-[12px] font-medium text-white disabled:opacity-40">Schedule</button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function ScheduledList({ items, reload }) {
+  const [busy, setBusy] = useState("");
+  const [error, setError] = useState("");
+  const act = async (action, id) => {
+    setBusy(id + action); setError("");
+    try { await api.scheduledAction(action, id); } catch (e) { setError(e.message); }
+    await reload(); setBusy("");
+  };
+  return (
+    <section className="tile rounded-[20px] p-4">
+      <h2 className="mb-2 flex items-center gap-1.5 text-[13px] font-medium"><Clock size={13} /> Scheduled · {items.length}</h2>
+      <ul className="divide-y divide-[var(--edge)]">
+        {items.map((x) => (
+          <li key={x.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2.5 text-[12px]">
+            <span className="min-w-0 flex-1">
+              <span className="block truncate font-medium">{x.email.subject}</span>
+              <span className="faint block truncate text-[11px]">{x.email.to} · {x.status === "failed" ? <span className="text-[var(--warn)]">Didn't send: {x.error}</span> : whenLabel(x.sendAt)}</span>
+            </span>
+            {x.status === "failed" && <button onClick={() => act("retry", x.id)} disabled={!!busy} className="tile rounded-full px-2.5 py-1 text-[11px]">Try again</button>}
+            <button onClick={() => act("sendNow", x.id)} disabled={!!busy} className="tile inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px]">
+              {busy === x.id + "sendNow" ? <Loader2 size={11} className="animate-spin" /> : <Send size={11} />} Send now
+            </button>
+            <button onClick={() => act("cancel", x.id)} disabled={!!busy} aria-label={`Cancel email to ${x.email.to}`} className="tile inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px]"><X size={11} /> Cancel</button>
+          </li>
+        ))}
+      </ul>
+      {error && <p className="mt-2 text-[12px] text-[var(--warn)]">{error}</p>}
+    </section>
   );
 }
 

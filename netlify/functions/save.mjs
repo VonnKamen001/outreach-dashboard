@@ -1,5 +1,5 @@
 // POST /api/save {kind, ...} → saves edits you make in the dashboard.
-//   kind "contact":  {email, changes:{stage, firm, role, relationship, school, group, tags, notes, nextStep:{label,at}}}
+//   kind "contact":  {email, changes:{stage, firm, role, relationship, school, group, tags, notes, linkedin, nextStep:{label,at}}}
 //   kind "firm":     {name, changes:{tier, offices, deadline, notes}}
 //   kind "event":    {action:"upsert"|"delete", event:{id, title, date, time, type, firm, notes}}
 //   kind "template": {action:"upsert"|"delete", template:{id, name, subject, body, abTest, b:{subject, body}}}
@@ -32,6 +32,11 @@ async function saveContact({ email, changes = {} }) {
   }
   for (const k of ["firm", "role", "school", "group"]) if (k in changes) c[k] = str(changes[k], 80);
   if ("notes" in changes) c.notes = str(changes.notes, 4000);
+  if ("linkedin" in changes) {
+    const url = str(changes.linkedin, 300);
+    if (url && !/^https:\/\/([a-z]{2,3}\.)?(www\.)?linkedin\.com\/in\/[^\s]+$/i.test(url)) return bad("Paste a LinkedIn profile link, like https://www.linkedin.com/in/name");
+    c.linkedin = url || null;
+  }
   if ("tags" in changes) c.tags = list(changes.tags);
   if ("relationship" in changes) {
     if (!RELATIONSHIPS.includes(changes.relationship)) return bad("Unknown relationship.");

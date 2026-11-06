@@ -7,7 +7,7 @@ import Empty from "../components/Empty.jsx";
 import { useOutreach } from "../lib/data.jsx";
 import { fmtHours, timeAgo } from "../lib/stats.js";
 
-import { composeLink } from "../components/ContactDrawer.jsx";
+import { LinkedInMark, composeLink } from "../components/ContactDrawer.jsx";
 import { STAGE_LABEL } from "../lib/stats.js";
 
 const FILTERS = ["All", "Owe reply", "Follow up", "Sent", "Replied", "Call Scheduled", "Call Done", "Referral", "Closed"];
@@ -84,6 +84,7 @@ export default function Contacts() {
                   <motion.tr key={c.email} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: Math.min(i, 20) * 0.02 }}
                     className="border-t border-[var(--edge)] transition-colors hover:bg-[var(--tile)]">
                     <td className="py-2.5 pl-4 pr-3">
+                      <span className="flex items-center gap-2">
                       <button onClick={() => openContact(c.email)} className="flex items-center gap-2.5 text-left">
                         <Avatar name={c.name} />
                         <div className="min-w-0">
@@ -91,6 +92,8 @@ export default function Contacts() {
                           <p className="faint truncate text-[11px]">{[c.firm, c.email].filter(Boolean).join(" · ")}</p>
                         </div>
                       </button>
+                      {c.linkedin && <a href={c.linkedin} target="_blank" rel="noreferrer" aria-label={`${c.name} on LinkedIn`} className="opacity-80 hover:opacity-100"><LinkedInMark size={15} /></a>}
+                      </span>
                     </td>
                     <td className="max-w-[220px] px-3">
                       <p className="truncate">{c.lastSubject}</p>

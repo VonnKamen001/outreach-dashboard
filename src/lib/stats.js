@@ -71,6 +71,7 @@ export function deriveContacts(emails = [], overrides = {}) {
       notes: o.notes || "",
       relationship,
       nextStep: o.nextStep || null,
+      linkedin: o.linkedin || null,
       emails: c.emails,
       count: c.emails.length,
       firstSentAt: first.sentAt,
@@ -131,10 +132,16 @@ export function deriveFirms(contacts = [], firmOverrides = {}) {
 
 /* ─────────────── calendar ─────────────── */
 
-export function calendarEvents(events = [], firms = [], contacts = []) {
+export function calendarEvents(events = [], firms = [], contacts = [], google = []) {
   const out = events.map((e) => ({ ...e, source: "event" }));
+  const onGoogle = new Set(google.map((g) => g.googleId));
+  const byEmail = new Map(contacts.map((c) => [c.email, c]));
+  for (const g of google) {
+    const who = g.attendees?.find((a) => byEmail.has(a));
+    out.push({ ...g, type: "Google", contact: who || undefined, firm: who ? byEmail.get(who).firm : "" });
+  }
   for (const f of firms) if (f.deadline) out.push({ id: `deadline-${f.name}`, title: `${f.name} application deadline`, date: f.deadline, time: "", type: "Deadline", firm: f.name, source: "firm" });
-  for (const c of contacts) if (c.nextStep?.at) out.push({ id: `next-${c.email}`, title: c.nextStep.label, date: c.nextStep.at, time: c.nextStep.time || "", type: "Call", firm: c.firm, contact: c.email, source: "contact" });
+  for (const c of contacts) if (c.nextStep?.at && !onGoogle.has(c.nextStep.eventId)) out.push({ id: `next-${c.email}`, title: c.nextStep.label, date: c.nextStep.at, time: c.nextStep.time || "", type: "Call", firm: c.firm, contact: c.email, source: "contact" });
   return out.sort((a, b) => `${a.date}${a.time}`.localeCompare(`${b.date}${b.time}`));
 }
 

@@ -2,13 +2,15 @@ import { useMemo, useState } from "react";
 import { ChevronLeft, ChevronRight, ExternalLink, Plus, Trash2 } from "lucide-react";
 import { useOutreach } from "../lib/data.jsx";
 import { fmtDate, googleCalendarUrl, todayYMD } from "../lib/stats.js";
+import { api } from "../lib/api.js";
 
 const TYPES = ["Deadline", "Info session", "Superday", "Interview", "Call", "Other"];
-const DOT = { Deadline: "bg-[#f87171]", "Info session": "bg-[#7dd3c0]", Superday: "bg-[var(--warn)]", Interview: "bg-[var(--good)]", Call: "bg-accent", Other: "bg-[var(--ink-soft)]" };
+const LEGEND = [...TYPES, "Google"];
+const DOT = { Deadline: "bg-[#f87171]", "Info session": "bg-[#7dd3c0]", Superday: "bg-[var(--warn)]", Interview: "bg-[var(--good)]", Call: "bg-accent", Other: "bg-[var(--ink-soft)]", Google: "bg-[#c4b5fd]" };
 const pad = (n) => String(n).padStart(2, "0");
 
 export default function Calendar() {
-  const { calendar, firmList, save, openContact } = useOutreach();
+  const { calendar, firmList, save, openContact, gmail } = useOutreach();
   const now = new Date();
   const [month, setMonth] = useState({ y: now.getFullYear(), m: now.getMonth() });
   const [selectedDay, setSelectedDay] = useState(todayYMD());
@@ -46,8 +48,14 @@ export default function Calendar() {
     <div className="flex flex-col gap-4">
       <header>
         <h1 className="display text-[28px] leading-tight sm:text-[32px]">Recruiting calendar</h1>
-        <p className="muted text-[12px]">Deadlines, info sessions, superdays and calls. Firm deadlines and contact next steps show up here automatically.</p>
+        <p className="muted text-[12px]">Deadlines, info sessions, superdays and calls. Firm deadlines, contact next steps{gmail?.calendar ? " and your Google Calendar" : ""} show up here automatically.</p>
       </header>
+      {gmail?.connected && !gmail.calendar && (
+        <div className="tile flex flex-wrap items-center justify-between gap-3 rounded-[16px] px-4 py-3 text-[12px]">
+          <span>See your Google Calendar here and send invites when you book calls.</span>
+          <button onClick={() => api.connectGmail()} className="rounded-full bg-accent px-3.5 py-1.5 text-[12px] font-medium text-white">Reconnect Google</button>
+        </div>
+      )}
 
       <div className="grid gap-4 xl:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
         <section className="tile min-w-0 rounded-[20px] p-4">
@@ -72,7 +80,7 @@ export default function Calendar() {
             })}
           </div>
           <div className="mt-3 flex flex-wrap gap-3 text-[10px]">
-            {TYPES.map((t) => <span key={t} className="faint flex items-center gap-1"><i className={`h-1.5 w-1.5 rounded-full ${DOT[t]}`} />{t}</span>)}
+            {(gmail?.calendar ? LEGEND : TYPES).map((t) => <span key={t} className="faint flex items-center gap-1"><i className={`h-1.5 w-1.5 rounded-full ${DOT[t]}`} />{t === "Google" ? "Google Calendar" : t}</span>)}
           </div>
 
           <div className="mt-4 border-t border-[var(--edge)] pt-3">
@@ -119,9 +127,13 @@ function EventList({ events, showDate, confirm, setConfirm, remove, openContact 
           <i className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${DOT[e.type] || DOT.Other}`} />
           <span className="min-w-0 flex-1">
             {e.contact ? <button onClick={() => openContact(e.contact)} className="block truncate text-left font-medium hover:underline">{e.title}</button> : <span className="block truncate font-medium">{e.title}</span>}
-            <span className="faint block truncate text-[11px]">{[showDate && fmtDate(e.date), e.time, e.type, e.firm].filter(Boolean).join(" · ")}{e.source !== "event" ? " · automatic" : ""}</span>
+            <span className="faint block truncate text-[11px]">{[showDate && fmtDate(e.date), e.time, e.source === "google" ? "Google Calendar" : e.type, e.firm].filter(Boolean).join(" · ")}{e.source === "firm" || e.source === "contact" ? " · automatic" : ""}</span>
           </span>
-          <a href={googleCalendarUrl(e)} target="_blank" rel="noreferrer" aria-label="Add to Google Calendar" title="Add to Google Calendar" className="faint shrink-0 hover:text-[var(--ink)]"><ExternalLink size={13} /></a>
+          {e.source === "google" ? (
+            e.link && <a href={e.link} target="_blank" rel="noreferrer" aria-label="Open in Google Calendar" title="Open in Google Calendar" className="faint shrink-0 hover:text-[var(--ink)]"><ExternalLink size={13} /></a>
+          ) : (
+            <a href={googleCalendarUrl(e)} target="_blank" rel="noreferrer" aria-label="Add to Google Calendar" title="Add to Google Calendar" className="faint shrink-0 hover:text-[var(--ink)]"><ExternalLink size={13} /></a>
+          )}
           {e.source === "event" && (confirm === e.id ? (
             <span className="flex shrink-0 gap-1">
               <button onClick={() => remove(e)} className="rounded-full bg-[#f87171] px-2 text-[10px] text-white">Remove</button>

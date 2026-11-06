@@ -45,8 +45,8 @@ export default function GoogleSetup({ redirectUri, email, onSaved }) {
       body: <>Open <Ext href="https://console.cloud.google.com/projectcreate">Google Cloud → New project</Ext>, name it anything (like "Outreach"), and click <b>Create</b>. Make sure the new project is selected at the top of the page.</>,
     },
     {
-      title: "Turn on the Gmail API",
-      body: <>Open <Ext href="https://console.cloud.google.com/apis/library/gmail.googleapis.com">Gmail API</Ext> and click <b>Enable</b>.</>,
+      title: "Turn on Gmail and Calendar",
+      body: <>Open <Ext href="https://console.cloud.google.com/apis/library/gmail.googleapis.com">Gmail API</Ext> and click <b>Enable</b>. Then open <Ext href="https://console.cloud.google.com/apis/library/calendar-json.googleapis.com">Google Calendar API</Ext> and click <b>Enable</b> too.</>,
     },
     {
       title: "Set up the sign-in screen",

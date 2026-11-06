@@ -16,6 +16,7 @@ const REASONS = {
 };
 
 export default function Settings() {
+  const { gmail } = useOutreach();
   const { search } = useLocation();
   const [s, setS] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -74,6 +75,13 @@ export default function Settings() {
           <li className="flex gap-2"><ShieldCheck size={14} className="mt-0.5 shrink-0" /> Can send email as you and read your threads to spot replies. It can't delete anything.</li>
           <li className="flex gap-2"><ShieldCheck size={14} className="mt-0.5 shrink-0" /> The access key is encrypted and stored only in your Netlify project.</li>
         </ul>
+
+        {s?.connected && gmail && (!gmail.calendar || !gmail.drafts) && (
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-dashed border-[var(--edge)] p-3 text-[12px]">
+            <span>New: Google Calendar and Gmail reply drafts. Reconnect once to allow them.</span>
+            <button onClick={() => api.connectGmail()} className="rounded-full bg-accent px-3.5 py-1.5 text-[12px] font-medium text-white">Reconnect Google</button>
+          </div>
+        )}
 
         {s && !s.configured && s.redirectUri && (
           <GoogleSetup redirectUri={s.redirectUri} onSaved={() => api.gmailStatus().then(setS)} />

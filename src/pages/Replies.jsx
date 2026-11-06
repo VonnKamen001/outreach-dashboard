@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { motion } from "framer-motion";
-import { ExternalLink } from "lucide-react";
+import { ExternalLink, PenLine } from "lucide-react";
 import { Avatar, Chip, StatusPill } from "../components/Card.jsx";
 import Empty from "../components/Empty.jsx";
 import { useOutreach } from "../lib/data.jsx";
@@ -13,7 +13,7 @@ const OUTCOMES = [
 ];
 
 export default function Replies() {
-  const { contacts, loading, gmail, save, openContact } = useOutreach();
+  const { contacts, loading, gmail, save, openContact, openDraft } = useOutreach();
   const [view, setView] = useState("owe");
 
   const replied = useMemo(() => contacts.filter((c) => c.repliedAt)
@@ -70,6 +70,11 @@ export default function Replies() {
                       className={`flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-medium ${c.owe ? "bg-accent text-white" : "tile"}`}>
                       <ExternalLink size={12} /> {c.owe ? "Reply in Gmail" : "Open in Gmail"}
                     </a>
+                  )}
+                  {c.lastThread?.threadId && (
+                    <button onClick={() => openDraft(c.email)} className={`flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-medium ${c.owe ? "bg-white/90 text-black" : "tile"}`}>
+                      <PenLine size={12} /> Draft reply
+                    </button>
                   )}
                   <span className="faint text-[11px]">Outcome:</span>
                   {OUTCOMES.map((o) => (

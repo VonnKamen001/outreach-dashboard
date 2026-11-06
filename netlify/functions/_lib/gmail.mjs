@@ -7,7 +7,12 @@ import { getKey, removeKey, saveKey } from "./keys.mjs";
 export const SCOPES = [
   "https://www.googleapis.com/auth/gmail.send",     // send as you
   "https://www.googleapis.com/auth/gmail.readonly", // see replies in your threads
+  "https://www.googleapis.com/auth/gmail.compose",  // save reply drafts in your threads
+  "https://www.googleapis.com/auth/calendar.events", // read your calendar, add calls you book
 ];
+export const SCOPE = { calendar: SCOPES[3], drafts: SCOPES[2] };
+// Older connections were made before Calendar and drafts existed; they need one reconnect.
+export const hasScope = (saved, scope) => Boolean(saved?.scope?.split(" ").includes(scope));
 
 const TOKEN_KEY = "gmail/token";
 const AUTH = "https://accounts.google.com/o/oauth2/v2/auth";
@@ -147,13 +152,23 @@ async function accessToken() {
   return cached.token;
 }
 
-export async function gmailFetch(path, options = {}, token) {
-  const res = await fetch(`${API}${path}`, {
+export const gmailFetch = (path, options = {}, token) => googleFetch(`${API}${path}`, options, token);
+
+// Any Google API (Gmail, Calendar) with your saved access.
+export async function googleFetch(url, options = {}, token) {
+  const res = await fetch(url, {
     ...options,
     headers: { authorization: `Bearer ${token || (await accessToken())}`, "content-type": "application/json", ...options.headers },
   });
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new GmailError(data.error?.message || `Gmail API error ${res.status}`, "api_error", res.status === 401 ? 401 : 502);
+  if (res.status === 403 && /insufficient|scope/i.test(data.error?.message || "")) {
+    throw new GmailError("Reconnect Google in Settings to allow Calendar and drafts.", "needs_scope", 403);
+  }
+  if (res.status === 403 && /has not been used|is disabled/i.test(data.error?.message || "")) {
+    const which = /calendar/i.test(url) ? "Google Calendar API" : "Gmail API";
+    throw new GmailError(`Turn on the ${which} in your Google Cloud project (APIs & Services → Library), then try again.`, "api_disabled", 403);
+  }
+  if (!res.ok) throw new GmailError(data.error?.message || `Google API error ${res.status}`, "api_error", res.status === 401 ? 401 : 502);
   return data;
 }
 
@@ -289,4 +304,57 @@ export async function threadMessages(threadId, myEmail) {
       snippet: decode(m.snippet || ""),
     };
   });
+}
+
+/* ───────────── reply drafts ───────────── */
+
+const b64 = (s = "") => Buffer.from(s.replace(/-/g, "+").replace(/_/g, "/"), "base64").toString("utf8");
+function plainText(part) {
+  if (!part) return "";
+  if (part.mimeType === "text/plain" && part.body?.data) return b64(part.body.data);
+  for (const p of part.parts || []) { const t = plainText(p); if (t) return t; }
+  if (part.mimeType === "text/html" && part.body?.data) return b64(part.body.data).replace(/<br\s*\/?>/gi, "\n").replace(/<[^>]+>/g, "");
+  return "";
+}
+// Drop the quoted history ("On Tue, ... wrote:") so only the new message is kept.
+const trimQuoted = (t) => t.split(/\n(?:On .{5,200}wrote:|-{2,} ?Original Message|From: .+\nSent: )/)[0].replace(/\n>.*$/gm, "").trim();
+
+// The latest message from the other person in a thread, with what's needed to reply in-thread.
+export async function lastIncoming(threadId, myEmail) {
+  const me = myEmail.toLowerCase();
+  const t = await gmailFetch(`/threads/${threadId}?format=full`);
+  const msgs = (t.messages || []).slice().sort((a, b) => Number(a.internalDate) - Number(b.internalDate));
+  const theirs = msgs.filter((m) => !header(m, "From").toLowerCase().includes(me) && !BOUNCE.test(header(m, "From")));
+  const last = theirs[theirs.length - 1] || msgs[msgs.length - 1];
+  if (!last) return null;
+  const from = header(last, "From");
+  return {
+    from, fromName: nameOf(from), fromEmail: (from.match(/<([^>]+)>/)?.[1] || from).trim(),
+    subject: header(last, "Subject") || header(msgs[0], "Subject"),
+    messageId: header(last, "Message-ID") || header(last, "Message-Id"),
+    references: header(last, "References"),
+    text: trimQuoted(plainText(last.payload)).slice(0, 5000),
+    mine: msgs.filter((m) => header(m, "From").toLowerCase().includes(me)).map((m) => trimQuoted(plainText(m.payload)).slice(0, 2000)).slice(-2),
+  };
+}
+
+export async function createDraft({ threadId, to, subject, text, inReplyTo, references }) {
+  const saved = await connection();
+  if (!saved) throw new GmailError("Gmail isn't connected yet. Connect it in Settings.", "not_connected", 409);
+  if (!hasScope(saved, SCOPE.drafts)) throw new GmailError("Reconnect Google in Settings to allow reply drafts.", "needs_scope", 403);
+  const subj = /^re:/i.test(subject) ? subject : `Re: ${subject}`;
+  const lines = [
+    `From: ${formatAddress(process.env.GMAIL_SENDER_NAME || (await getJSON("settings", {})).name || "", saved.email)}`,
+    `To: ${to}`,
+    `Subject: ${encodeWord(subj)}`,
+    ...(inReplyTo ? [`In-Reply-To: ${inReplyTo}`, `References: ${[references, inReplyTo].filter(Boolean).join(" ")}`] : []),
+    "MIME-Version: 1.0",
+    'Content-Type: text/plain; charset="UTF-8"',
+    "Content-Transfer-Encoding: base64",
+    "",
+    Buffer.from(text).toString("base64"),
+  ];
+  const raw = Buffer.from(lines.join("\r\n")).toString("base64url");
+  const d = await gmailFetch("/drafts", { method: "POST", body: JSON.stringify({ message: { raw, threadId } }) });
+  return { draftId: d.id, messageId: d.message?.id };
 }

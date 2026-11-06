@@ -10,6 +10,8 @@ async function request(path, options = {}) {
   return body;
 }
 
+export const localZone = () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone; } catch { return "UTC"; } };
+
 const post = (path, body) => request(path, { method: "POST", body: JSON.stringify(body) });
 
 export const api = {
@@ -31,6 +33,16 @@ export const api = {
   connectKey: (service, key) => post("/api/connections", { service, action: "connect", key }),
   disconnectKey: (service) => post("/api/connections", { service, action: "disconnect" }),
   findEmail: (person) => post("/api/apollo/find", person),
+
+  calendar: (from, to) => request(`/api/calendar?${new URLSearchParams({ from, to, tz: localZone() })}`),
+  busy: (days = 7) => request(`/api/calendar?${new URLSearchParams({ busy: "1", days: String(days), tz: localZone() })}`),
+  bookCall: (call) => post("/api/calendar", { ...call, tz: localZone() }),
+
+  scheduled: () => request("/api/scheduled"),
+  scheduledAction: (action, id) => post("/api/scheduled", { action, id }),
+
+  writeReply: (threadId, times) => post("/api/reply-draft", { threadId, action: "write", times }),
+  saveReplyDraft: (threadId, text) => post("/api/reply-draft", { threadId, action: "save", text }),
 
   send: (payload) => post("/api/send", payload),
   syncReplies: () => request("/api/emails", { method: "POST" }),
