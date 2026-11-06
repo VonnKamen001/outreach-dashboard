@@ -14,7 +14,32 @@ import Contacts from "./pages/Contacts.jsx";
 import Compose from "./pages/Compose.jsx";
 import Settings from "./pages/Settings.jsx";
 import Import from "./pages/Import.jsx";
-import { OutreachProvider } from "./lib/data.jsx";
+import Setup from "./pages/Setup.jsx";
+import { OutreachProvider, useOutreach } from "./lib/data.jsx";
+import { applyBackground } from "./lib/backgrounds.js";
+
+// The test site sets this so setup plays on every visit.
+const ALWAYS_SETUP = import.meta.env?.VITE_ONBOARDING_ALWAYS === "true";
+
+// Shows first-run setup until it has been finished once, then the dashboard.
+function Gate({ children }) {
+  const { loading, error, settings, reload } = useOutreach();
+  const [setup, setSetup] = useState(null); // null = deciding
+  const [entered, setEntered] = useState(false);
+
+  useEffect(() => {
+    if (loading || setup !== null) return;
+    const forced = new URLSearchParams(window.location.search).has("gmail") && sessionStorage.getItem("setupStep");
+    setSetup(!error && (ALWAYS_SETUP || !settings.onboardedAt || Boolean(forced)));
+  }, [loading, error, settings, setup]);
+
+  // Use the background saved on the server (so it follows you between devices).
+  useEffect(() => { if (!loading && settings.background && !setup) applyBackground(settings.background); }, [loading, settings.background, setup]);
+
+  if (setup === null) return <div className="grid min-h-screen place-items-center muted">Loading…</div>;
+  if (setup) return <Setup settings={settings} onDone={async () => { await reload(); setEntered(true); setSetup(false); }} />;
+  return <div className={entered ? "dash-in" : undefined}>{children}</div>;
+}
 
 export default function App() {
   // null = checking, false = locked, true = unlocked
@@ -39,6 +64,7 @@ export default function App() {
         <Login onSuccess={() => setAuthed(true)} />
       ) : (
         <OutreachProvider>
+        <Gate>
         <Shell onLogout={noLogin ? null : logout}>
           <Routes>
             <Route path="/" element={<Today />} />
@@ -55,6 +81,7 @@ export default function App() {
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </Shell>
+        </Gate>
         </OutreachProvider>
       )}
     </>

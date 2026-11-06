@@ -5,18 +5,19 @@ import { getJSON } from "./_lib/store.mjs";
 import { protect } from "./_lib/http.mjs";
 import { json } from "./_lib/session.mjs";
 import { TEMPLATES } from "../../src/lib/templates.js";
+import { anthropicKey } from "./_lib/keys.mjs";
 
 export default protect(async () => {
-  const [emails, overrides, meta, gmail, firms, events, templates, settings] = await Promise.all([
+  const [emails, overrides, meta, gmail, firms, events, templates, settings, aiKey] = await Promise.all([
     listEmails(), getOverrides(), getMeta(), isConfigured() ? connection() : null,
-    getJSON("firm-overrides", {}), getJSON("events", []), getJSON("templates", null), getJSON("settings", {}),
+    getJSON("firm-overrides", {}), getJSON("events", []), getJSON("templates", null), getJSON("settings", {}), anthropicKey(),
   ]);
   return json({
     emails, overrides, meta, firms, events,
     templates: templates ?? TEMPLATES,
-    settings: { weeklyGoal: 15, followUpDays: 5, ...settings },
+    settings: { weeklyGoal: 15, followUpDays: 5, name: "", background: "la-jolla", onboardedAt: null, ...settings },
     gmail: { connected: Boolean(gmail), email: gmail?.email || null },
-    ai: Boolean(process.env.ANTHROPIC_API_KEY),
+    ai: Boolean(aiKey),
   });
 });
 

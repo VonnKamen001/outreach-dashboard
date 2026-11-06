@@ -24,7 +24,12 @@ export const api = {
 
   gmailStatus: () => request("/api/gmail/status"),
   gmailDisconnect: () => post("/api/gmail/status", { action: "disconnect" }),
-  connectGmail: () => { window.location.href = "/api/gmail/connect"; },
+  connectGmail: (from = "settings") => { window.location.href = `/api/gmail/connect${from === "setup" ? "?return=setup" : ""}`; },
+
+  connections: () => request("/api/connections"),
+  connectKey: (service, key) => post("/api/connections", { service, action: "connect", key }),
+  disconnectKey: (service) => post("/api/connections", { service, action: "disconnect" }),
+  findEmail: (person) => post("/api/apollo/find", person),
 
   send: (payload) => post("/api/send", payload),
   syncReplies: () => request("/api/emails", { method: "POST" }),

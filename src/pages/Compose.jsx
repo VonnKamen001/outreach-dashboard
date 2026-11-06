@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
-import { AlertTriangle, Check, FlaskConical, Loader2, Mail, RefreshCw, Send } from "lucide-react";
+import { AlertTriangle, Check, FlaskConical, Loader2, Mail, RefreshCw, Search, Send } from "lucide-react";
 import { Chip, StatusPill } from "../components/Card.jsx";
 import Explainer from "../components/Explainer.jsx";
 import { api } from "../lib/api.js";
@@ -122,6 +122,7 @@ export default function Compose() {
               <Field key={f} id={f} label={LABELS[f]} value={v[f]} onChange={set(f)} placeholder={`{${f}}`} invalid={missing.includes(f)} />
             ))}
           </div>
+          <FindEmail first={v.first_name} firm={v.firm} onFound={(r) => { setV((cur) => ({ ...cur, to: r.email, first_name: cur.first_name || r.first_name, firm: cur.firm || r.firm, role: cur.role || r.title })); setPhase("edit"); }} />
           <Field id="subject" label="Subject" value={subject} onChange={(e) => { setSubject(e.target.value); setExplanation(null); setPhase("edit"); }} />
           <label htmlFor="body" className="flex flex-col gap-1.5">
             <span className="faint text-[11px]">Message · merge fields like {"{first_name}"} fill in automatically</span>
@@ -149,7 +150,7 @@ export default function Compose() {
             {ai || explanation ? (
               <Explainer key={`${preview.subject}|${preview.body.length}|${explanation ? 1 : 0}`} subject={preview.subject} body={preview.body} initial={explanation} onResult={setExplanation} compact />
             ) : (
-              <p className="faint text-[11px]">Add an Anthropic API key in Netlify to get an AI breakdown of each email before you send it.</p>
+              <p className="faint text-[11px]">Connect an AI key in Settings to get a plain-language breakdown of each email before you send it.</p>
             )}
           </div>
 
@@ -215,6 +216,40 @@ export default function Compose() {
           </ul>
         )}
       </section>
+    </div>
+  );
+}
+
+// Looks up a work email with Apollo from the first name and firm above.
+function FindEmail({ first, firm, onFound }) {
+  const [last, setLast] = useState("");
+  const [state, setState] = useState({ busy: false, msg: "", link: false });
+  const find = async () => {
+    setState({ busy: true, msg: "", link: false });
+    try {
+      const r = await api.findEmail({ first_name: first, last_name: last, firm });
+      if (r.found) { onFound(r); setState({ busy: false, msg: `Found ${r.name}${r.title ? `, ${r.title}` : ""}${r.emailStatus === "verified" ? " (verified)" : ""}.`, link: false }); }
+      else setState({ busy: false, msg: r.message, link: false });
+    } catch (e) {
+      setState({ busy: false, msg: e.message, link: e.code === "not_connected" || e.code === "reconnect" });
+    }
+  };
+  return (
+    <div className="flex flex-col gap-1.5">
+      <div className="flex flex-wrap items-end gap-2">
+        <label htmlFor="last_name" className="flex min-w-[140px] flex-1 flex-col gap-1.5">
+          <span className="faint text-[11px]">Last name (helps Apollo find them)</span>
+          <input id="last_name" value={last} onChange={(e) => setLast(e.target.value)} placeholder="Optional"
+            className="tile rounded-full px-3.5 py-2 text-[13px] outline-none placeholder:text-[var(--ink-faint)]" />
+        </label>
+        <button type="button" onClick={find} disabled={state.busy || !first.trim() || !firm.trim()}
+          className="tile inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-[12px] font-medium disabled:opacity-40">
+          {state.busy ? <Loader2 size={13} className="animate-spin" /> : <Search size={13} />} Find email with Apollo
+        </button>
+      </div>
+      {state.msg && (
+        <p className="faint text-[11px]">{state.msg} {state.link && <Link to="/settings" className="underline">Open Settings</Link>}</p>
+      )}
     </div>
   );
 }

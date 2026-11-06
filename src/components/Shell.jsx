@@ -31,7 +31,10 @@ function NavItem({ to, label, icon: Icon, count, compact }) {
 export default function Shell({ children, onLogout }) {
   const [light, toggle] = useTheme();
   const { pathname } = useLocation();
-  const { stats, setPalette, toast } = useOutreach();
+  const { stats, setPalette, toast, settings } = useOutreach();
+  const parts = (settings?.name || "").trim().split(/\s+/).filter(Boolean);
+  const first = parts[0] || "";
+  const initials = parts.length ? (parts[0][0] + (parts.length > 1 ? parts[parts.length - 1][0] : "")).toUpperCase() : "·";
   const counts = { today: stats.owe.length + stats.followUps.length, owe: stats.owe.length };
 
   useEffect(() => {
@@ -47,9 +50,9 @@ export default function Shell({ children, onLogout }) {
       {/* Sidebar (desktop) */}
       <aside className="panel sticky top-6 hidden max-h-[calc(100vh-3rem)] w-56 shrink-0 flex-col overflow-y-auto rounded-[26px] p-3 lg:flex">
         <div className="flex items-center gap-3 px-2 pb-4 pt-2">
-          <span className="grid h-9 w-9 place-items-center rounded-full bg-accent text-sm font-semibold text-white">VK</span>
+          <span className="grid h-9 w-9 place-items-center rounded-full bg-accent text-sm font-semibold text-white">{initials}</span>
           <div className="leading-tight">
-            <p className="text-[13px] font-semibold">Vonn's Outreach</p>
+            <p className="text-[13px] font-semibold">{first ? `${first}'s Outreach` : "Your Outreach"}</p>
             <p className="faint text-[11px]">Internship season</p>
           </div>
         </div>

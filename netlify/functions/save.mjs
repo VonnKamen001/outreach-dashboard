@@ -10,6 +10,7 @@ import { date, list, str, time } from "./_lib/clean.mjs";
 import { protect } from "./_lib/http.mjs";
 import { json } from "./_lib/session.mjs";
 import { TEMPLATES } from "../../src/lib/templates.js";
+import { BACKGROUNDS } from "../../src/lib/backgrounds.js";
 
 export const STAGES = ["Sent", "Replied", "Call Scheduled", "Call Done", "Referral", "Closed"];
 const RELATIONSHIPS = ["", "Alumni", "Cold", "Referral", "Met at event", "Recruiter"];
@@ -115,7 +116,12 @@ async function saveSettings({ settings = {} }) {
     ...current,
     ...(Number.isFinite(goal) && goal >= 1 && goal <= 200 ? { weeklyGoal: Math.round(goal) } : {}),
     ...(Number.isFinite(days) && days >= 1 && days <= 30 ? { followUpDays: Math.round(days) } : {}),
+    ...("name" in settings ? { name: str(settings.name, 60) } : {}),
+    ...(BACKGROUNDS.some((b) => b.id === settings.background) ? { background: settings.background } : {}),
+    ...(settings.onboarded === true ? { onboardedAt: new Date().toISOString() } : {}),
+    ...(settings.onboarded === false ? { onboardedAt: null } : {}),
   };
+  if ("name" in settings && !next.name) return bad("Please enter your name.");
   await setJSON("settings", next);
   return json({ ok: true, settings: next });
 }

@@ -18,7 +18,7 @@ function greeting() {
 const plural = (n, word) => `${n} ${n === 1 ? word : word === "reply" ? "replies" : `${word}s`}`;
 
 export default function Today() {
-  const { stats, contacts, meta, gmail, loading, error, reload } = useOutreach();
+  const { stats, contacts, meta, gmail, loading, error, reload, settings } = useOutreach();
   const [syncing, setSyncing] = useState(false);
 
   const sync = async () => {
@@ -37,7 +37,7 @@ export default function Today() {
     <div className="flex flex-col gap-4">
       <motion.header {...rise(0)} className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="display text-[28px] leading-tight sm:text-[32px]">{greeting()}, Vonn</h1>
+          <h1 className="display text-[28px] leading-tight sm:text-[32px]">{greeting()}{settings?.name ? `, ${settings.name.trim().split(/\s+/)[0]}` : ""}</h1>
           <p className="muted text-[13px]">{loading ? "Loading…" : parts.length ? parts.join(" · ") : contacts.length ? "You're all caught up." : "Let's get your outreach going."}</p>
         </div>
         {gmail?.connected && (

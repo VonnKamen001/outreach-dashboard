@@ -156,7 +156,7 @@ export async function sendEmail({ to, toName, subject, text, pixelUrl }) {
   if (!saved) throw new GmailError("Gmail isn't connected yet. Connect it in Settings.", "not_connected", 409);
   const raw = buildMime({
     from: saved.email,
-    fromName: process.env.GMAIL_SENDER_NAME || "",
+    fromName: process.env.GMAIL_SENDER_NAME || (await getJSON("settings", {})).name || "",
     to, toName, subject, text, pixelUrl,
   });
   const sent = await gmailFetch("/messages/send", { method: "POST", body: JSON.stringify({ raw }) });

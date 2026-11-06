@@ -5,6 +5,7 @@ import { Link } from "react-router-dom";
 import { AlertTriangle, Check, Copy, Download, Loader2, Mail, ShieldCheck } from "lucide-react";
 import { api } from "../lib/api.js";
 import { useOutreach } from "../lib/data.jsx";
+import { BACKGROUNDS, applyBackground, thumbOf } from "../lib/backgrounds.js";
 
 const REASONS = {
   state: "The sign-in took too long or was opened in another tab. Try again.",
@@ -90,6 +91,10 @@ export default function Settings() {
         )}
       </section>
 
+      <Profile />
+
+      <OtherConnections />
+
       <Preferences />
 
       <section className="tile flex flex-wrap items-center justify-between gap-3 rounded-[20px] p-5">
@@ -126,10 +131,103 @@ function Preferences() {
         </label>
       </div>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="faint text-[12px]">AI email breakdowns: {ai ? "on" : "off. Add ANTHROPIC_API_KEY in Netlify's environment variables to turn them on."}</p>
+        <p className="faint text-[12px]">AI email breakdowns: {ai ? "on" : "off. Connect an AI key above to turn them on."}</p>
         <button disabled={!dirty} onClick={() => save("settings", { settings: { weeklyGoal: goal, followUpDays: days } }, "Preferences saved").catch(() => {})}
           className="rounded-full bg-accent px-4 py-1.5 text-[12px] font-medium text-white disabled:opacity-40">Save</button>
       </div>
+    </section>
+  );
+}
+
+function Profile() {
+  const { settings, save } = useOutreach();
+  const [name, setName] = useState(settings.name || "");
+  useEffect(() => setName(settings.name || ""), [settings.name]);
+  const pickBackground = (id) => { applyBackground(id); save("settings", { settings: { background: id } }, "Background changed").catch(() => {}); };
+  const rerun = async () => {
+    await save("settings", { settings: { onboarded: false } }).catch(() => {});
+    try { sessionStorage.removeItem("setupStep"); } catch {}
+    window.location.assign("/");
+  };
+  return (
+    <section className="tile flex flex-col gap-4 rounded-[20px] p-5">
+      <h2 className="text-[14px] font-medium">You and your look</h2>
+      <label htmlFor="pname" className="flex flex-col gap-1">
+        <span className="faint text-[11px]">Your name (shown on the dashboard and on emails you send)</span>
+        <div className="flex gap-2">
+          <input id="pname" value={name} maxLength={60} onChange={(e) => setName(e.target.value)} className="tile min-w-0 flex-1 rounded-xl px-3 py-2 text-[13px] outline-none" />
+          <button disabled={!name.trim() || name.trim() === settings.name} onClick={() => save("settings", { settings: { name: name.trim() } }, "Name saved").catch(() => {})}
+            className="rounded-full bg-accent px-4 py-1.5 text-[12px] font-medium text-white disabled:opacity-40">Save</button>
+        </div>
+      </label>
+      <div className="flex flex-col gap-2">
+        <span className="faint text-[11px]">Background</span>
+        <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
+          {BACKGROUNDS.map((b) => (
+            <button key={b.id} type="button" onClick={() => pickBackground(b.id)} aria-pressed={settings.background === b.id} title={b.name}
+              className={`overflow-hidden rounded-[12px] border-2 transition ${settings.background === b.id ? "border-white" : "border-transparent hover:border-white/40"}`}>
+              <img src={thumbOf(b)} alt={b.name} className="aspect-[16/10] w-full object-cover" />
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className="flex justify-end">
+        <button onClick={rerun} className="tile rounded-full px-4 py-1.5 text-[12px] font-medium">Run setup again</button>
+      </div>
+    </section>
+  );
+}
+
+const KEY_SERVICES = [
+  { id: "apollo", name: "Apollo", what: "Finds work emails in Compose. Each lookup uses Apollo credits.", href: "https://app.apollo.io/#/settings/integrations/api", where: "Apollo → Settings → Integrations → API" },
+  { id: "anthropic", name: "AI email breakdowns", what: "Plain-language summary of each email you write.", href: "https://console.anthropic.com/settings/keys", where: "console.anthropic.com → API keys" },
+];
+
+function OtherConnections() {
+  const { reload } = useOutreach();
+  const [c, setC] = useState(null);
+  const [keys, setKeys] = useState({});
+  const [busy, setBusy] = useState("");
+  const [err, setErr] = useState({});
+  useEffect(() => { api.connections().then(setC).catch(() => setC(null)); }, []);
+  const act = async (id, fn) => {
+    setBusy(id); setErr((e) => ({ ...e, [id]: "" }));
+    try { setC(await fn()); setKeys((k) => ({ ...k, [id]: "" })); reload(); }
+    catch (e) { setErr((x) => ({ ...x, [id]: e.message })); }
+    finally { setBusy(""); }
+  };
+  return (
+    <section className="tile flex flex-col gap-3 rounded-[20px] p-5">
+      <h2 className="text-[14px] font-medium">Other connections</h2>
+      <div className="flex items-center justify-between gap-3">
+        <div><p className="text-[13px] font-medium">Outlook</p><p className="muted text-[12px]">Microsoft 365 and Outlook.com</p></div>
+        <span className="faint rounded-full border border-[var(--edge)] px-3 py-1 text-[11px]">Coming soon</span>
+      </div>
+      {KEY_SERVICES.map((svc) => {
+        const info = c?.[svc.id];
+        return (
+          <div key={svc.id} className="flex flex-col gap-2 border-t border-[var(--edge)] pt-3">
+            <div className="flex items-center justify-between gap-3">
+              <div className="min-w-0">
+                <p className="text-[13px] font-medium">{svc.name}</p>
+                <p className="muted text-[12px]">{info?.connected ? (info.viaSettings ? "On (set in Netlify)" : `Connected, key ending ${info.last4}`) : svc.what}</p>
+              </div>
+              {info?.connected && !info.viaSettings && (
+                <button disabled={busy === svc.id} onClick={() => act(svc.id, () => api.disconnectKey(svc.id))} className="tile rounded-full px-3 py-1 text-[11px]">Disconnect</button>
+              )}
+            </div>
+            {c && !info?.connected && (
+              <div className="flex gap-2">
+                <input type="password" autoComplete="off" value={keys[svc.id] || ""} onChange={(e) => setKeys((k) => ({ ...k, [svc.id]: e.target.value }))}
+                  placeholder={`Paste key from ${svc.where}`} className="tile min-w-0 flex-1 rounded-xl px-3 py-2 text-[12px] outline-none" />
+                <button disabled={!keys[svc.id]?.trim() || busy === svc.id} onClick={() => act(svc.id, () => api.connectKey(svc.id, keys[svc.id]))}
+                  className="rounded-full bg-accent px-4 py-1.5 text-[12px] font-medium text-white disabled:opacity-40">{busy === svc.id ? "Checking…" : "Connect"}</button>
+              </div>
+            )}
+            {err[svc.id] && <p className="text-[12px] text-red-300">{err[svc.id]}</p>}
+          </div>
+        );
+      })}
     </section>
   );
 }

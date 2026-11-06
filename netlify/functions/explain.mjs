@@ -4,6 +4,7 @@
 import { listEmails, saveEmails } from "./_lib/emails.mjs";
 import { protect } from "./_lib/http.mjs";
 import { json } from "./_lib/session.mjs";
+import { anthropicKey } from "./_lib/keys.mjs";
 
 const MODEL = () => process.env.ANTHROPIC_MODEL || "claude-haiku-5-5";
 
@@ -23,8 +24,8 @@ Subject: ${subject}
 ${body}`;
 
 async function explain(subject, body, sentOn) {
-  const key = process.env.ANTHROPIC_API_KEY;
-  if (!key) throw Object.assign(new Error("Add ANTHROPIC_API_KEY in Netlify to turn on email breakdowns."), { status: 503, code: "no_api_key" });
+  const key = await anthropicKey();
+  if (!key) throw Object.assign(new Error("Connect an AI key in Settings to turn on email breakdowns."), { status: 503, code: "no_api_key" });
   const res = await fetch("https://api.anthropic.com/v1/messages", {
     method: "POST",
     headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json" },

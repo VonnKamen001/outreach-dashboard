@@ -33,7 +33,7 @@ export default function Login({ onSuccess }) {
         className="panel w-full max-w-sm rounded-[26px] p-7"
       >
         <span className="tile grid h-10 w-10 place-items-center rounded-full"><Lock size={15} /></span>
-        <h1 className="display mt-5 text-[30px] leading-tight">Welcome back, Vonn</h1>
+        <h1 className="display mt-5 text-[30px] leading-tight">Welcome back</h1>
         <p className="muted mt-1 text-[12px]">Enter your password to open the dashboard.</p>
 
         <label htmlFor="pw" className="sr-only">Password</label>

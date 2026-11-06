@@ -134,3 +134,16 @@ src/
   pages/             Login, Dashboard, Pipeline, Placeholder
   lib/               api client, theme hook, mock data
 ```
+
+## First-run setup
+
+The first time the dashboard opens it walks through a short setup: your name, connections
+(Gmail, Apollo for finding emails, an AI key for email breakdowns; Outlook is coming soon),
+and a background. It only runs once; **Settings → Run setup again** replays it.
+
+Apollo and AI keys pasted during setup are checked, encrypted and stored in this site's
+Netlify Blobs. They never reach the browser again.
+
+**Test site.** A second Netlify project built from the same repo with
+`VITE_ONBOARDING_ALWAYS=true` shows setup on every visit. Keep it private
+(Project configuration → Access & security → Visitor access → Netlify team login).

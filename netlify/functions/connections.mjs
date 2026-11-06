@@ -1,0 +1,54 @@
+// GET  /api/connections → what's connected (Gmail, Outlook, Apollo, AI).
+// POST /api/connections {service:"apollo"|"anthropic", action:"connect", key} → checks the key, then saves it encrypted.
+// POST /api/connections {service, action:"disconnect"}
+import { connection, isConfigured, redirectUri } from "./_lib/gmail.mjs";
+import { keyInfo, removeKey, saveKey } from "./_lib/keys.mjs";
+import { protect } from "./_lib/http.mjs";
+import { json } from "./_lib/session.mjs";
+
+async function checkApollo(key) {
+  const res = await fetch("https://api.apollo.io/api/v1/auth/health", { headers: { "x-api-key": key, "cache-control": "no-cache" } });
+  const data = await res.json().catch(() => ({}));
+  if (res.status === 401 || res.status === 403 || data.is_logged_in === false) return "Apollo didn't accept that key. Copy it again from Apollo → Settings → Integrations → API.";
+  if (!res.ok) return `Apollo couldn't be reached (error ${res.status}). Try again in a minute.`;
+  return null;
+}
+
+async function checkAnthropic(key) {
+  const res = await fetch("https://api.anthropic.com/v1/models?limit=1", { headers: { "x-api-key": key, "anthropic-version": "2023-06-01" } });
+  if (res.status === 401 || res.status === 403) return "That key wasn't accepted. Create one at console.anthropic.com → API keys.";
+  if (!res.ok) return `Anthropic couldn't be reached (error ${res.status}). Try again in a minute.`;
+  return null;
+}
+
+const CHECKS = { apollo: checkApollo, anthropic: checkAnthropic };
+
+async function status(req) {
+  const saved = isConfigured() ? await connection() : null;
+  const [apollo, anthropic] = await Promise.all([keyInfo("apollo"), keyInfo("anthropic")]);
+  return {
+    gmail: { configured: isConfigured(), connected: Boolean(saved), email: saved?.email || null, redirectUri: redirectUri(req) },
+    outlook: { available: false },
+    apollo,
+    anthropic: process.env.ANTHROPIC_API_KEY ? { connected: true, viaSettings: true } : anthropic,
+  };
+}
+
+export default protect(async (req) => {
+  if (req.method === "POST") {
+    const { service, action, key = "" } = await req.json().catch(() => ({}));
+    if (!CHECKS[service]) return json({ error: "That service can't be connected with a key." }, 400);
+    if (action === "disconnect") {
+      await removeKey(service);
+    } else {
+      const clean = String(key).trim();
+      if (clean.length < 12 || clean.length > 300 || /\s/.test(clean)) return json({ error: "That doesn't look like an API key. Paste the whole key." }, 400);
+      const problem = await CHECKS[service](clean);
+      if (problem) return json({ error: problem }, 400);
+      await saveKey(service, clean);
+    }
+  }
+  return json(await status(req));
+});
+
+export const config = { path: "/api/connections" };

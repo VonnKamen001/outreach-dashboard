@@ -7,13 +7,22 @@
     <meta name="googlebot" content="noindex, nofollow" />
     <meta name="referrer" content="no-referrer" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-    <link rel="preload" as="image" href="/bg.jpg" />
     <title>Outreach Dashboard</title>
     <script>
       // Apply saved theme before paint to avoid a flash.
       try {
         const t = localStorage.getItem("theme");
         if (t === "light") document.documentElement.classList.add("light");
+      } catch {}
+      // Paint the chosen background before the app loads.
+      try {
+        const bases = { "la-jolla": "#6b4a33", "pacific-blue-hour": "#1b2650", "torrey-pines-morning": "#8fa39b", "anza-borrego-dusk": "#5f3354", "bay-lights": "#0b1020" };
+        let b = localStorage.getItem("background");
+        if (!bases[b]) b = "la-jolla";
+        const r = document.documentElement.style;
+        r.setProperty("--bg-image", 'url("/backgrounds/' + b + '.jpg")');
+        r.setProperty("--bg-base", bases[b]);
+        const l = document.createElement("link"); l.rel = "preload"; l.as = "image"; l.href = "/backgrounds/" + b + ".jpg"; document.head.appendChild(l);
       } catch {}
     </script>
   </head>
