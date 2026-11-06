@@ -165,16 +165,13 @@ function ConnectionsStep({ gmailResult, onNext }) {
         <div className="muted mt-8 flex items-center gap-2 text-[13px]"><Loader2 size={14} className="animate-spin" /> Checking what's connected…</div>
       ) : c ? (
         <div className="mt-6 grid gap-3 sm:grid-cols-2">
-          <Row icon={<Mail size={18} />} name="Gmail" wide={!gmail.configured && open === "gmail"}
+          <Row icon={<Mail size={18} />} name="Gmail" wide
             detail={gmail.connected ? gmail.email : gmail.configured ? "Keys saved. Sign in with Google to finish." : "Send emails and track replies"}
             status={gmail.connected ? <Connected /> : gmail.configured ? <SmallButton onClick={connectGmail}>Connect</SmallButton> : open !== "gmail" && <SmallButton onClick={() => setOpen("gmail")}>Set up</SmallButton>}>
             {!gmail.configured && open === "gmail" && (
               <GoogleSetup redirectUri={gmail.redirectUri} onSaved={(next) => { setC(next); setOpen(null); }} />
             )}
           </Row>
-
-          <Row icon={<Mail size={18} />} name="Outlook" detail="Microsoft 365 and Outlook.com"
-            status={<span className="faint rounded-full border border-[var(--edge)] px-3 py-1.5 text-[12px]">Coming soon</span>} />
 
           <Row icon={<Search size={18} />} name="Apollo" detail={c.apollo.connected ? `Key ending ${c.apollo.last4}` : "Find work emails for people you want to reach"}
             status={c.apollo.connected ? <Connected /> : open !== "apollo" && <SmallButton onClick={() => setOpen("apollo")}>Connect</SmallButton>}>

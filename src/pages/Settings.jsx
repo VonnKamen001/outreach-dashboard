@@ -188,14 +188,10 @@ function OtherConnections() {
   return (
     <section className="tile flex flex-col gap-3 rounded-[20px] p-5">
       <h2 className="text-[14px] font-medium">Other connections</h2>
-      <div className="flex items-center justify-between gap-3">
-        <div><p className="text-[13px] font-medium">Outlook</p><p className="muted text-[12px]">Microsoft 365 and Outlook.com</p></div>
-        <span className="faint rounded-full border border-[var(--edge)] px-3 py-1 text-[11px]">Coming soon</span>
-      </div>
-      {KEY_SERVICES.map((svc) => {
+      {KEY_SERVICES.map((svc, i) => {
         const info = c?.[svc.id];
         return (
-          <div key={svc.id} className="flex flex-col gap-2 border-t border-[var(--edge)] pt-3">
+          <div key={svc.id} className={`flex flex-col gap-2 ${i ? "border-t border-[var(--edge)] pt-3" : ""}`}>
             <div className="flex items-center justify-between gap-3">
               <div className="min-w-0">
                 <p className="text-[13px] font-medium">{svc.name}</p>
