@@ -50,7 +50,7 @@ export default function GoogleSetup({ redirectUri, email, onSaved }) {
     },
     {
       title: "Set up the sign-in screen",
-      body: <>Open <Ext href="https://console.cloud.google.com/auth/overview">Google Auth Platform</Ext> and click <b>Get started</b>. Give the app a name, pick your email for support, choose <b>External</b>, and finish. Then go to <b>Audience</b> → <b>Add users</b> and add {email ? <b>{email}</b> : "the Gmail address you'll send from"}. When you sign in later, Google will warn that the app isn't verified. That's normal for an app you made yourself: click <b>Continue</b>.</>,
+      body: <>Open <Ext href="https://console.cloud.google.com/auth/overview">Google Auth Platform</Ext> and click <b>Get started</b>. Give the app a name, pick your email for support, choose <b>External</b>, and finish. Then go to <b>Audience</b> and click <b>Publish app</b>, then <b>Confirm</b>. (If you skip this, Google signs you out of Gmail here every 7 days.) When you sign in later, Google will warn that the app isn't verified. That's normal for an app you made yourself: click <b>Advanced</b>, then <b>Continue</b>.</>,
     },
     {
       title: "Create the keys",
