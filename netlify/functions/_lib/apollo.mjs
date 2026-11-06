@@ -18,7 +18,7 @@ async function call(path, body) {
   const data = await res.json().catch(() => ({}));
   const msg = String(data.error || data.message || "");
   if (res.status === 401) throw new ApolloError("Apollo rejected the saved key.", "bad_key");
-  if (res.status === 403) throw new ApolloError("Apollo needs a master API key for people search. Make one in Apollo → Settings → Integrations → API and reconnect.", "needs_master");
+  if (res.status === 403) throw new ApolloError("Apollo needs a master API key for people search. Make one in Apollo → Settings → Integrations → API Keys and reconnect.", "needs_master");
   if (res.status === 402 || /credit/i.test(msg)) throw new ApolloError("Apollo is out of credits.", "no_credits");
   if (res.status === 429) throw new ApolloError("Apollo's rate limit was hit.", "rate_limited");
   if (!res.ok) throw new ApolloError(msg || `Apollo error ${res.status}`, "apollo_error");

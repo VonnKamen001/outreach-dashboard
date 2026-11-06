@@ -9,7 +9,7 @@ import { json } from "./_lib/session.mjs";
 async function checkApollo(key) {
   const res = await fetch("https://api.apollo.io/api/v1/auth/health", { headers: { "x-api-key": key, "cache-control": "no-cache" } });
   const data = await res.json().catch(() => ({}));
-  if (res.status === 401 || res.status === 403 || data.is_logged_in === false) return "Apollo didn't accept that key. Copy it again from Apollo → Settings → Integrations → API.";
+  if (res.status === 401 || res.status === 403 || data.is_logged_in === false) return "Apollo didn't accept that key. Copy it again from Apollo → Settings → Integrations → API Keys.";
   if (!res.ok) return `Apollo couldn't be reached (error ${res.status}). Try again in a minute.`;
   return null;
 }

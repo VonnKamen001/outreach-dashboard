@@ -185,8 +185,8 @@ function ConnectionsStep({ gmailResult, onNext }) {
           <Row icon={<Search size={18} />} name="Apollo" detail={c.apollo.connected ? `Key ending ${c.apollo.last4}` : "Find work emails for people you want to reach"}
             status={c.apollo.connected ? <Connected /> : open !== "apollo" && <SmallButton onClick={() => setOpen("apollo")}>Connect</SmallButton>}>
             {!c.apollo.connected && open === "apollo" && (
-              <KeyField service="apollo" placeholder="Paste your Apollo API key" href="https://app.apollo.io/#/settings/integrations/api"
-                help="In Apollo: Settings → Integrations → API. Each email lookup uses Apollo credits."
+              <KeyField service="apollo" placeholder="Paste your Apollo API key" href="https://developer.apollo.io/#/keys"
+                help={<>Click <b>Create new key</b> and turn on <b>Set as master key</b> (Automation needs it). Each email lookup uses Apollo credits.</>}
                 onConnected={(next) => { setC(next); setOpen(null); }} />
             )}
           </Row>

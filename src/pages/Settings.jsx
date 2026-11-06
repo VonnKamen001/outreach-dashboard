@@ -176,7 +176,7 @@ function Profile() {
 }
 
 const KEY_SERVICES = [
-  { id: "apollo", name: "Apollo", what: "Finds work emails in Compose. Each lookup uses Apollo credits.", href: "https://app.apollo.io/#/settings/integrations/api", where: "Apollo → Settings → Integrations → API" },
+  { id: "apollo", name: "Apollo", what: "Finds work emails in Compose. Each lookup uses Apollo credits.", href: "https://developer.apollo.io/#/keys", where: "Apollo → Settings → Integrations → API Keys" },
   { id: "anthropic", name: "AI email breakdowns", what: "Plain-language summary of each email you write.", href: "https://console.anthropic.com/settings/keys", where: "console.anthropic.com → API keys" },
 ];
 
@@ -209,6 +209,9 @@ function OtherConnections() {
                 <button disabled={busy === svc.id} onClick={() => act(svc.id, () => api.disconnectKey(svc.id))} className="tile rounded-full px-3 py-1 text-[11px]">Disconnect</button>
               )}
             </div>
+            {c && !info?.connected && (
+              <p className="faint text-[11px]">Get a key at <a href={svc.href} target="_blank" rel="noreferrer" className="underline">{svc.href.replace(/^https:\/\//, "").replace(/\/$/, "")}</a>{svc.id === "apollo" ? ". Click Create new key and turn on Set as master key." : ""}</p>
+            )}
             {c && !info?.connected && (
               <div className="flex gap-2">
                 <input type="password" autoComplete="off" value={keys[svc.id] || ""} onChange={(e) => setKeys((k) => ({ ...k, [svc.id]: e.target.value }))}
