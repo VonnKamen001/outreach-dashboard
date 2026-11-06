@@ -25,9 +25,9 @@ async function call(path, body) {
   return data;
 }
 
-export async function searchPeople({ titles = [], location, page = 1, perPage = 25 }) {
+export async function searchPeople({ titles = [], locations = [], page = 1, perPage = 25 }) {
   const data = await call("/mixed_people/api_search", {
-    person_titles: titles, person_locations: location ? [location] : [], page, per_page: perPage,
+    person_titles: titles, person_locations: locations, page, per_page: perPage,
   });
   return (data.people || []).map((p) => ({
     apolloId: p.id, first_name: p.first_name || "", title: p.title || "", firm: p.organization?.name || "", hasEmail: p.has_email !== false,

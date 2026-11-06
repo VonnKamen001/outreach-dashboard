@@ -35,11 +35,13 @@ function parseProfile(r) {
   return { first_name: words[0], last_name: words[words.length - 1], title, firm, linkedin: r.url.split("?")[0] };
 }
 
-export async function findPeopleWeb({ titles, location, want = 5, skip = new Set() }) {
+export async function findPeopleWeb({ titles, locations = [], want = 5, skip = new Set() }) {
   const out = [];
-  for (const t of titles.slice(0, 3)) {
+  // every location with every title, mixed so each place gets a turn
+  const queries = locations.flatMap((loc, i) => titles.slice(0, 3).map((t, j) => ({ t, loc, order: j * 10 + i }))).sort((a, b) => a.order - b.order).slice(0, 8);
+  for (const { t, loc } of queries) {
     if (out.length >= want) break;
-    const rs = await brave(`site:linkedin.com/in "${t}" "${location}"`, 20);
+    const rs = await brave(`site:linkedin.com/in "${t}" "${loc}"`, 20);
     for (const r of rs) {
       const p = parseProfile(r);
       if (p && !skip.has(p.linkedin) && !out.some((x) => x.linkedin === p.linkedin)) out.push(p);

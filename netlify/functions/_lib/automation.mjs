@@ -1,4 +1,4 @@
-// Automation: every chosen day, find new people near your location, look up their emails,
+// Automation: every chosen day, find new people near your locations, look up their emails,
 // and queue your approved email to them, spaced a few minutes apart.
 import { getJSON, setJSON } from "./store.mjs";
 import { listEmails } from "./emails.mjs";
@@ -18,8 +18,11 @@ const KEYS = { config: "automation/config", state: "automation/state", seen: "au
 
 export const getConfig = () => getJSON(KEYS.config, {
   enabled: false, perDay: 10, time: "08:30", days: [1, 2, 3, 4, 5], timeZone: "America/Los_Angeles",
-  location: "", titles: DEFAULT_TITLES, school: "", description: "", template: null, approvedAt: null,
+  locations: [], titles: DEFAULT_TITLES, school: "", description: "", template: null, approvedAt: null,
 });
+// Older settings had one "location"; newer ones have a list.
+export const locationsOf = (cfg) => (cfg.locations?.length ? cfg.locations : cfg.location ? [cfg.location] : []);
+
 export const getState = () => getJSON(KEYS.state, {});
 export const getLog = () => getJSON(KEYS.log, []);
 
@@ -82,7 +85,7 @@ export async function findPeople(cfg, want, { deadline = Date.now() + BUDGET_MS 
   if (hasApollo) {
     try {
       for (let page = 1; page <= 4 && found.length < want && apolloOk && Date.now() < deadline; page++) {
-        const people = (await searchPeople({ titles: cfg.titles, location: cfg.location, page, perPage: 25 })).filter((p) => !seen.has(`a:${p.apolloId}`));
+        const people = (await searchPeople({ titles: cfg.titles, locations: locationsOf(cfg), page, perPage: 25 })).filter((p) => !seen.has(`a:${p.apolloId}`));
         if (!people.length) break;
         const batch = people.slice(0, Math.max(0, (want - found.length) * 2));
         await mapLimit(batch, 4, async (p) => {
@@ -112,8 +115,8 @@ export async function findPeople(cfg, want, { deadline = Date.now() + BUDGET_MS 
   if (found.length < want && hasBrave && Date.now() < deadline) {
     if (hasApollo) notes.push("Used web search for the rest.");
     try {
-      const people = await findPeopleWeb({ titles: cfg.titles, location: cfg.location, want: (want - found.length) * 2, skip: seen });
-      if (!people.length) notes.push(`Web search found no new people near ${cfg.location}. Try a broader location or more job titles.`);
+      const people = await findPeopleWeb({ titles: cfg.titles, locations: locationsOf(cfg), want: (want - found.length) * 2, skip: seen });
+      if (!people.length) notes.push(`Web search found no new people near ${locationsOf(cfg).join(" / ")}. Try more locations or job titles.`);
       await mapLimit(people, 2, async (p) => {
         if (found.length >= want || Date.now() > deadline) return;
         tried.push(p.linkedin);
@@ -202,7 +205,9 @@ export function cleanConfig(input = {}, current = {}) {
     time: HM.test(input.time) ? input.time : current.time || "08:30",
     days: [...new Set(days)].sort(),
     timeZone: tz,
-    location: s(input.location ?? current.location, 80),
+    locations: [...new Set((Array.isArray(input.locations) ? input.locations : input.location ? [input.location] : locationsOf(current))
+      .map((l) => s(l, 80)).filter(Boolean))].slice(0, 5),
+    location: undefined,
     titles: titles.length ? titles : DEFAULT_TITLES,
     school: s(input.school ?? current.school, 80),
     description: s(input.description ?? current.description, 1500),

@@ -1,7 +1,7 @@
 // GET  /api/automation → settings, today's progress, recent runs, what's queued
 // POST /api/automation {action:"save", config} · {action:"preview"} · {action:"sample", config}
 //                      {action:"approve", template} · {action:"pause"} · {action:"runNow"}
-import { cleanConfig, getConfig, getLog, getState, runAutomation, templateOk } from "./_lib/automation.mjs";
+import { cleanConfig, getConfig, getLog, getState, locationsOf, runAutomation, templateOk } from "./_lib/automation.mjs";
 import { searchPeople } from "./_lib/apollo.mjs";
 import { findPeopleWeb } from "./_lib/websearch.mjs";
 import { askClaude } from "./_lib/ai.mjs";
@@ -26,10 +26,10 @@ async function status() {
 }
 
 async function samplePeople(cfg) {
-  if (!cfg.location) return { people: [], note: "Add a location first." };
+  if (!locationsOf(cfg).length) return { people: [], note: "Add a location first." };
   try {
     if (await getKey("apollo")) {
-      const ppl = await searchPeople({ titles: cfg.titles, location: cfg.location, perPage: 5 });
+      const ppl = await searchPeople({ titles: cfg.titles, locations: locationsOf(cfg), perPage: 5 });
       if (ppl.length) return { people: ppl.slice(0, 3).map((p) => ({ first_name: p.first_name, firm: p.firm, title: p.title, via: "Apollo" })) };
     }
   } catch (e) {
@@ -37,7 +37,7 @@ async function samplePeople(cfg) {
   }
   if (await getKey("brave")) {
     try {
-      const ppl = await findPeopleWeb({ titles: cfg.titles, location: cfg.location, want: 3 });
+      const ppl = await findPeopleWeb({ titles: cfg.titles, locations: locationsOf(cfg), want: 3 });
       return { people: ppl.map((p) => ({ first_name: p.first_name, firm: p.firm, title: p.title, via: "Web search" })), note: ppl.length ? "" : "Web search didn't find anyone for that location yet." };
     } catch (e) { return { people: [], note: e.message }; }
   }
@@ -47,7 +47,7 @@ async function samplePeople(cfg) {
 const PROMPT = (cfg, me) => `Write a short cold networking email from a college student to a finance professional.
 What the student wants (their words): ${cfg.description || "Ask for a 15-minute call to learn about their path into investment banking."}
 Student's name: ${me || "the student"}${cfg.school ? `\nStudent's school: ${cfg.school}` : ""}
-Who receives it: ${cfg.titles.join(" or ")} near ${cfg.location || "the student's area"}.
+Who receives it: ${cfg.titles.join(" or ")} near ${locationsOf(cfg).join(" or ") || "the student's area"}.
 
 Rules:
 - Use these merge fields exactly where the person's details go: {first_name}, {firm}, {role}${cfg.school ? ", {school}" : ""}. Use no other placeholders or brackets.
@@ -106,7 +106,7 @@ export default protect(async (req) => {
     if (!templateOk(template)) return json({ error: "Write a subject and a message first." }, 400);
     const bad = [...`${template.subject} ${template.body}`.matchAll(FIELD)].map((m) => m[1]).filter((f) => !ALLOWED.has(f));
     if (bad.length) return json({ error: `These fields can't be filled in automatically: {${[...new Set(bad)].join("}, {")}}` }, 400);
-    if (!current.location) return json({ error: "Add a location first." }, 400);
+    if (!locationsOf(current).length) return json({ error: "Add at least one location first." }, 400);
     if (!current.days.length) return json({ error: "Pick at least one day of the week." }, 400);
     if (!(await getKey("apollo")) && !(await getKey("brave"))) return json({ error: "Connect Apollo or add a Brave Search key so it can find people." }, 400);
     await setJSON("automation/config", {

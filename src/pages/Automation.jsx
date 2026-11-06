@@ -65,6 +65,7 @@ export default function Automation() {
   }
 
   const on = s.config.enabled;
+  const locs = cfg.locations?.length ? cfg.locations : cfg.location ? [cfg.location] : [];
   const changedSinceApproval = on && draft && s.config.template && (draft.subject !== s.config.template.subject || draft.body !== s.config.template.body);
   const canFind = s.keys.apollo || s.keys.brave;
 
@@ -90,7 +91,7 @@ export default function Automation() {
       {on && (
         <p className="tile flex items-center gap-2 rounded-[16px] px-4 py-3 text-[12px]">
           <Clock size={14} className="shrink-0" />
-          <span>Sending up to <b>{s.config.perDay}</b> emails a day at <b>{fmtTime(s.config.time)}</b> on <b>{dayList(s.config.days)}</b> to {s.config.titles.join(" / ")} near <b>{s.config.location}</b>.
+          <span>Sending up to <b>{s.config.perDay}</b> emails a day at <b>{fmtTime(s.config.time)}</b> on <b>{dayList(s.config.days)}</b> to {s.config.titles.join(" / ")} near <b>{(s.config.locations?.length ? s.config.locations : [s.config.location].filter(Boolean)).join(" / ")}</b>.
           {s.state?.date && ` Today: ${s.state.queued || 0} queued.`}</span>
         </p>
       )}
@@ -126,13 +127,9 @@ export default function Automation() {
             </div>
           </div>
 
-          <label className="flex flex-col gap-1.5">
-            <span className="faint text-[11px]">Location</span>
-            <input value={cfg.location} onChange={(e) => set("location", e.target.value)} placeholder="San Diego, California"
-              className="tile rounded-xl px-3 py-2 text-[13px] outline-none placeholder:text-[var(--ink-faint)]" />
-          </label>
+          <ChipList label="Locations (up to 5)" items={locs} max={5} placeholder="e.g. San Diego, California" wide onChange={(l) => set("locations", l)} />
 
-          <Titles titles={cfg.titles} onChange={(t) => set("titles", t)} />
+          <ChipList label="Job titles to reach" items={cfg.titles} max={6} placeholder="Add a title" onChange={(t) => set("titles", t)} />
 
           <label className="flex flex-col gap-1.5">
             <span className="faint text-[11px]">Your school (optional, for the {"{school}"} field)</span>
@@ -158,11 +155,11 @@ export default function Automation() {
               placeholder="e.g. I'm a first-year at UCSD interested in IB. Ask for a 15-minute call about how they broke in and what they'd do in my position."
               className="tile resize-y rounded-2xl px-3 py-2.5 text-[13px] leading-relaxed outline-none placeholder:text-[var(--ink-faint)]" />
           </label>
-          <button onClick={generate} disabled={!!busy || !cfg.location.trim()}
+          <button onClick={generate} disabled={!!busy || !locs.length}
             className="tile inline-flex w-fit items-center gap-1.5 rounded-full px-4 py-2 text-[12px] font-medium disabled:opacity-40">
             {busy === "sample" ? <Loader2 size={13} className="animate-spin" /> : <Sparkles size={13} />} {draft ? "Write a new sample" : "Write a sample email"}
           </button>
-          {!cfg.location.trim() && <p className="faint -mt-2 text-[11px]">Add a location first.</p>}
+          {!locs.length && <p className="faint -mt-2 text-[11px]">Add a location first.</p>}
 
           {sample && (
             <div className="faint text-[12px]">
@@ -190,7 +187,7 @@ export default function Automation() {
                   {canFind ? `Sends up to ${cfg.perDay} a day at ${fmtTime(cfg.time)} on ${dayList(cfg.days) || "no days yet"}, ${4} minutes apart. Nobody gets it twice.` : "Connect Apollo or add a Brave Search key so it can find people."}
                 </p>
                 {(!on || changedSinceApproval || dirty) && (
-                  <button onClick={approve} disabled={!!busy || !canFind || !cfg.days.length || !cfg.location.trim()}
+                  <button onClick={approve} disabled={!!busy || !canFind || !cfg.days.length || !locs.length}
                     className="inline-flex items-center gap-1.5 rounded-full bg-accent px-5 py-2 text-[13px] font-semibold text-white shadow-[0_8px_24px_rgb(61_124_245/0.35)] disabled:opacity-40">
                     {busy === "approve" ? <Loader2 size={14} className="animate-spin" /> : on ? <Check size={14} /> : <Play size={14} />}
                     {on ? "Approve changes" : "Approve and start"}
@@ -238,24 +235,25 @@ export default function Automation() {
   );
 }
 
-function Titles({ titles, onChange }) {
+// A short list you add to by typing and pressing Enter (or clicking +).
+function ChipList({ label, items, onChange, max, placeholder, wide }) {
   const [v, setV] = useState("");
-  const add = () => { const t = v.trim(); if (t && !titles.includes(t) && titles.length < 6) onChange([...titles, t]); setV(""); };
+  const add = () => { const t = v.trim(); if (t && !items.includes(t) && items.length < max) onChange([...items, t]); setV(""); };
   return (
     <div className="flex flex-col gap-1.5">
-      <span className="faint text-[11px]">Job titles to reach</span>
+      <span className="faint text-[11px]">{label}</span>
       <div className="flex flex-wrap gap-1.5">
-        {titles.map((t) => (
+        {items.map((t) => (
           <span key={t} className="tile inline-flex items-center gap-1 rounded-full py-1 pl-3 pr-1.5 text-[12px]">
             {t}
-            <button type="button" onClick={() => onChange(titles.filter((x) => x !== t))} aria-label={`Remove ${t}`} className="grid h-5 w-5 place-items-center rounded-full hover:bg-white/10"><X size={11} /></button>
+            <button type="button" onClick={() => onChange(items.filter((x) => x !== t))} aria-label={`Remove ${t}`} className="grid h-5 w-5 place-items-center rounded-full hover:bg-white/10"><X size={11} /></button>
           </span>
         ))}
-        {titles.length < 6 && (
+        {items.length < max && (
           <span className="inline-flex items-center gap-1">
-            <input value={v} onChange={(e) => setV(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); add(); } }} placeholder="Add a title"
-              className="tile w-36 rounded-full px-3 py-1 text-[12px] outline-none placeholder:text-[var(--ink-faint)]" />
-            <button type="button" onClick={add} disabled={!v.trim()} aria-label="Add title" className="tile grid h-7 w-7 place-items-center rounded-full disabled:opacity-40"><Plus size={12} /></button>
+            <input value={v} onChange={(e) => setV(e.target.value)} onBlur={add} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); add(); } }} placeholder={placeholder} aria-label={label}
+              className={`tile rounded-full px-3 py-1 text-[12px] outline-none placeholder:text-[var(--ink-faint)] ${wide ? "w-52" : "w-36"}`} />
+            <button type="button" onClick={add} disabled={!v.trim()} aria-label={`Add to ${label}`} className="tile grid h-7 w-7 place-items-center rounded-full disabled:opacity-40"><Plus size={12} /></button>
           </span>
         )}
       </div>
