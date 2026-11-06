@@ -2,10 +2,10 @@
 export const thumbOf = (b) => b.file.replace("/backgrounds/", "/backgrounds/thumbs/");
 export const BACKGROUNDS = [
   { id: "la-jolla", name: "La Jolla sunset", file: "/backgrounds/la-jolla.jpg", base: "#6b4a33" },
-  { id: "pacific-blue-hour", name: "Pacific blue hour", file: "/backgrounds/pacific-blue-hour.jpg", base: "#1b2650" },
-  { id: "torrey-pines-morning", name: "Torrey Pines morning", file: "/backgrounds/torrey-pines-morning.jpg", base: "#8fa39b" },
-  { id: "anza-borrego-dusk", name: "Anza-Borrego dusk", file: "/backgrounds/anza-borrego-dusk.jpg", base: "#5f3354" },
-  { id: "bay-lights", name: "Bay lights", file: "/backgrounds/bay-lights.jpg", base: "#0b1020" },
+  { id: "pine-forest", name: "Pine forest", file: "/backgrounds/pine-forest.jpg", base: "#513c25" },
+  { id: "alpine-village", name: "Alpine village", file: "/backgrounds/alpine-village.jpg", base: "#594744" },
+  { id: "lakeside-sunset", name: "Lakeside sunset", file: "/backgrounds/lakeside-sunset.jpg", base: "#745444" },
+  { id: "mountain-valley", name: "Mountain valley", file: "/backgrounds/mountain-valley.jpg", base: "#695245" },
 ];
 export const DEFAULT_BACKGROUND = BACKGROUNDS[0].id;
 export const backgroundById = (id) => BACKGROUNDS.find((b) => b.id === id) || BACKGROUNDS[0];
