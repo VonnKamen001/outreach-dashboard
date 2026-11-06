@@ -1,6 +1,7 @@
 // First-run setup: Engage set up → your name → connections → background → Engage Dashboard.
 // Shown once (until settings.onboardedAt is saved). The test site sets VITE_ONBOARDING_ALWAYS=true to replay it.
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { ArrowRight, Check, ExternalLink, Loader2, Mail, Search, Sparkles } from "lucide-react";
 import { api } from "../lib/api.js";
 import { BACKGROUNDS, applyBackground, thumbOf } from "../lib/backgrounds.js";
@@ -240,65 +241,142 @@ function BackgroundStep({ onNext }) {
   );
 }
 
-/* ───────────── the final button: dissolves slowly into dust ───────────── */
+/* ───────────── the final button: pixelates, then breaks apart into drifting pixels ───────────── */
 
-const DISSOLVE_MS = 2600;
+const PIXEL = 6;          // size of each pixel block, in CSS px
+const MOSAIC_MS = 650;    // button turns blocky
+const SWEEP_MS = 1700;    // pixels start breaking off, left to right
+const FLY_MS = 1100;      // how long each pixel drifts before it's gone
+
+// Redraw the pill on a canvas so it can be cut into pixels.
+function paintPill(btn) {
+  const r = btn.getBoundingClientRect();
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const c = document.createElement("canvas");
+  c.width = Math.ceil(r.width * dpr); c.height = Math.ceil(r.height * dpr);
+  const g = c.getContext("2d");
+  g.scale(dpr, dpr);
+  const h = r.height, w = r.width, rad = h / 2;
+  const pill = new Path2D();
+  pill.moveTo(rad, 0); pill.arcTo(w, 0, w, h, rad); pill.arcTo(w, h, 0, h, rad); pill.arcTo(0, h, 0, 0, rad); pill.arcTo(0, 0, w, 0, rad); pill.closePath();
+  const fill = g.createLinearGradient(0, 0, 0, h);
+  fill.addColorStop(0, "rgba(255,255,255,0.34)"); fill.addColorStop(1, "rgba(255,255,255,0.16)");
+  g.fillStyle = "rgba(40,30,25,0.18)"; g.fill(pill);
+  g.fillStyle = fill; g.fill(pill);
+  g.strokeStyle = "rgba(255,255,255,0.55)"; g.lineWidth = 1.2; g.stroke(pill);
+  // label + arrow where the real ones sit
+  const cs = getComputedStyle(btn);
+  const label = btn.querySelector("[data-label]").getBoundingClientRect();
+  g.fillStyle = "#fff"; g.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`; g.textBaseline = "middle";
+  g.fillText("Engage Dashboard", label.left - r.left, h / 2 + 0.5);
+  const arrow = btn.querySelector("svg")?.getBoundingClientRect();
+  if (arrow) {
+    const ax = arrow.left - r.left, ay = arrow.top - r.top, s = arrow.width / 24;
+    g.strokeStyle = "#fff"; g.lineWidth = 2 * s; g.lineCap = "round"; g.lineJoin = "round";
+    g.beginPath(); g.moveTo(ax + 5 * s, ay + 12 * s); g.lineTo(ax + 19 * s, ay + 12 * s);
+    g.moveTo(ax + 12 * s, ay + 5 * s); g.lineTo(ax + 19 * s, ay + 12 * s); g.lineTo(ax + 12 * s, ay + 19 * s); g.stroke();
+  }
+  return { canvas: c, rect: r, dpr };
+}
+
+// Average each PIXEL×PIXEL block into one colored square.
+function toBlocks({ canvas, rect, dpr }) {
+  const g = canvas.getContext("2d");
+  const { data, width } = g.getImageData(0, 0, canvas.width, canvas.height);
+  const blocks = [];
+  const step = PIXEL * dpr;
+  for (let by = 0; by < canvas.height; by += step) {
+    for (let bx = 0; bx < canvas.width; bx += step) {
+      let R = 0, G = 0, B = 0, A = 0, n = 0;
+      for (let y = by; y < Math.min(by + step, canvas.height); y += 2) {
+        for (let x = bx; x < Math.min(bx + step, canvas.width); x += 2) {
+          const i = (y * width + x) * 4, a = data[i + 3] / 255;
+          R += data[i] * a; G += data[i + 1] * a; B += data[i + 2] * a; A += a; n++;
+        }
+      }
+      if (A / n < 0.04) continue;
+      const x = rect.left + bx / dpr, y = rect.top + by / dpr;
+      const along = (bx / canvas.width);
+      blocks.push({
+        x, y, ox: x, oy: y,
+        color: `rgb(${R / A | 0},${G / A | 0},${B / A | 0})`, alpha: Math.min(1, A / n),
+        // break off left to right, with a ragged edge
+        at: MOSAIC_MS + along * SWEEP_MS + (Math.random() - 0.5) * 380,
+        vx: 18 + Math.random() * 70, vy: -(14 + Math.random() * 60), spin: Math.random() < 0.5,
+      });
+    }
+  }
+  return blocks;
+}
 
 function EngageButton({ onGone }) {
   const btn = useRef(null);
-  const fn = useRef(null);
-  const disp = useRef(null);
+  const stage = useRef(null);
   const [going, setGoing] = useState(false);
-  const [dust, setDust] = useState([]);
 
   const go = () => {
     if (going) return;
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) { setGoing(true); setTimeout(onGone, 300); return; }
+    const pill = paintPill(btn.current);
+    const blocks = toBlocks(pill);
     setGoing(true);
-    const r = btn.current.getBoundingClientRect();
-    setDust(Array.from({ length: 90 }, (_, i) => {
-      const fx = Math.random();
-      return {
-        id: i,
-        x: r.left + fx * r.width, y: r.top + Math.random() * r.height,
-        dx: 40 + Math.random() * 140, dy: -(30 + Math.random() * 120),
-        size: 1.5 + Math.random() * 3,
-        delay: Math.random() * DISSOLVE_MS * 0.75,
-        dur: 1100 + Math.random() * 900,
-      };
-    }));
+
+    const cv = stage.current, dpr = pill.dpr;
+    cv.width = innerWidth * dpr; cv.height = innerHeight * dpr;
+    const g = cv.getContext("2d");
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.imageSmoothingEnabled = false;
+    const small = document.createElement("canvas");
+    const { rect } = pill;
+    const end = MOSAIC_MS + SWEEP_MS + FLY_MS + 400;
     const start = performance.now();
-    const tick = (now) => {
-      const p = Math.min(1, (now - start) / DISSOLVE_MS);
-      const e = p * p * (3 - 2 * p); // ease in and out
-      fn.current?.setAttribute("intercept", String(1 - e * 9));
-      disp.current?.setAttribute("scale", String(e * 70));
-      if (p < 1) requestAnimationFrame(tick);
-      else setTimeout(onGone, 500);
+
+    const frame = (now) => {
+      const t = Math.max(0, now - start);
+      g.clearRect(0, 0, innerWidth, innerHeight);
+      if (t < MOSAIC_MS) {
+        // step 1: the button gets blockier, in a few hard steps
+        const k = Math.min(1, t / MOSAIC_MS);
+        const size = [1.5, 2.5, 3.5, 5, PIXEL][Math.min(4, Math.floor(k * 5))];
+        small.width = Math.max(1, Math.round(rect.width / size)); small.height = Math.max(1, Math.round(rect.height / size));
+        const sg = small.getContext("2d"); sg.imageSmoothingEnabled = true;
+        sg.clearRect(0, 0, small.width, small.height); sg.drawImage(pill.canvas, 0, 0, small.width, small.height);
+        g.drawImage(small, rect.left, rect.top, rect.width, rect.height);
+      } else {
+        // step 2: pixels break off and drift up and away
+        for (const b of blocks) {
+          const life = (t - b.at) / FLY_MS;
+          if (life >= 1) continue;
+          let size = PIXEL, alpha = b.alpha;
+          if (life > 0) {
+            const e = life * life;
+            b.x = b.ox + b.vx * life * 1.6 + Math.sin(life * 9 + b.oy) * 3;
+            b.y = b.oy + b.vy * life * 1.6 - e * 30;
+            size = PIXEL * (1 - life * 0.65);
+            alpha = b.alpha * (1 - e) * (Math.random() < 0.12 ? 0.45 : 1); // a little flicker
+          } else if (life > -0.12) {
+            alpha = b.alpha * (Math.random() < 0.5 ? 1 : 0.6); // shimmer just before letting go
+          }
+          g.globalAlpha = Math.max(0, alpha);
+          g.fillStyle = b.color;
+          g.fillRect(Math.round(b.x), Math.round(b.y), Math.max(1, Math.round(size)), Math.max(1, Math.round(size)));
+        }
+        g.globalAlpha = 1;
+      }
+      if (t < end) requestAnimationFrame(frame);
+      else { g.clearRect(0, 0, innerWidth, innerHeight); onGone(); }
     };
-    requestAnimationFrame(tick);
+    requestAnimationFrame(frame);
   };
 
   return (
     <>
-      <svg width="0" height="0" className="absolute" aria-hidden>
-        <filter id="engage-dissolve" x="-30%" y="-80%" width="160%" height="260%">
-          <feTurbulence type="fractalNoise" baseFrequency="0.045" numOctaves="3" seed="4" result="noise" />
-          {/* noise → alpha mask; lowering the intercept eats the button away grain by grain */}
-          <feColorMatrix in="noise" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  1 0 0 0 0" result="grain" />
-          <feComponentTransfer in="grain" result="mask"><feFuncA ref={fn} type="linear" slope="8" intercept="1" /></feComponentTransfer>
-          <feComposite in="SourceGraphic" in2="mask" operator="in" result="cut" />
-          <feDisplacementMap ref={disp} in="cut" in2="noise" scale="0" xChannelSelector="R" yChannelSelector="G" />
-        </filter>
-      </svg>
       <button ref={btn} type="button" onClick={go} disabled={going}
-        style={going ? { filter: "url(#engage-dissolve)" } : undefined}
         className={`engage-pill ${going ? "is-going" : ""}`}>
-        Engage Dashboard <ArrowRight size={18} className="engage-arrow" />
+        <span data-label>Engage Dashboard</span> <ArrowRight size={18} className="engage-arrow" />
       </button>
-      {dust.map((d) => (
-        <span key={d.id} className="engage-dust" aria-hidden
-          style={{ left: d.x, top: d.y, width: d.size, height: d.size, "--dx": `${d.dx}px`, "--dy": `${d.dy}px`, animationDelay: `${d.delay}ms`, animationDuration: `${d.dur}ms` }} />
-      ))}
+      {/* on <body> so the animated setup box above can't clip or shift it */}
+      {createPortal(<canvas ref={stage} aria-hidden style={{ position: "fixed", inset: 0, width: "100vw", height: "100vh", zIndex: 60, pointerEvents: "none" }} />, document.body)}
     </>
   );
 }
@@ -345,8 +423,8 @@ export default function Setup({ settings, onDone }) {
         {step === "connections" && <ConnectionsStep gmailResult={gmailResult} onNext={() => next("background")} />}
         {step === "background" && <BackgroundStep onNext={() => next("engage", 750)} />}
         {step === "engage" && (
-          <div className="flex flex-col items-center gap-7 text-center">
-            <p className="display text-[22px] text-white/90 [text-shadow:0_2px_18px_rgb(0_0_0/0.35)]">{first ? `You're all set, ${first}.` : "You're all set."}</p>
+          <div className="engage-wrap flex flex-col items-center gap-7 text-center">
+            <p className="engage-title display text-[22px] text-white/90 [text-shadow:0_2px_18px_rgb(0_0_0/0.35)]">{first ? `You're all set, ${first}.` : "You're all set."}</p>
             <EngageButton onGone={finish} />
           </div>
         )}
