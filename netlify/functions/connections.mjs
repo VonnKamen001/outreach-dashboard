@@ -1,7 +1,7 @@
 // GET  /api/connections → what's connected (Gmail, Apollo, AI).
 // POST /api/connections {service:"apollo"|"anthropic", action:"connect", key} → checks the key, then saves it encrypted.
 // POST /api/connections {service, action:"disconnect"}
-import { connection, googleCreds, redirectUri, removeGoogleCreds, saveGoogleCreds } from "./_lib/gmail.mjs";
+import { SCOPE, connection, googleCreds, hasScope, redirectUri, removeGoogleCreds, saveGoogleCreds } from "./_lib/gmail.mjs";
 import { keyInfo, removeKey, saveKey } from "./_lib/keys.mjs";
 import { protect } from "./_lib/http.mjs";
 import { json } from "./_lib/session.mjs";
@@ -32,6 +32,7 @@ async function status(req) {
       configured: Boolean(google), viaSettings: Boolean(google?.viaSettings),
       clientIdEnd: google ? google.id.split(".")[0].slice(-6) : null,
       connected: Boolean(saved), email: saved?.email || null, redirectUri: redirectUri(req),
+      calendar: hasScope(saved, SCOPE.calendar), drafts: hasScope(saved, SCOPE.drafts),
     },
     apollo,
     anthropic: process.env.ANTHROPIC_API_KEY ? { connected: true, viaSettings: true } : anthropic,

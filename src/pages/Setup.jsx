@@ -2,7 +2,8 @@
 // Shown once (until settings.onboardedAt is saved). The test site sets VITE_ONBOARDING_ALWAYS=true to replay it.
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { ArrowRight, Check, ExternalLink, Loader2, Mail, Search, Sparkles } from "lucide-react";
+import { ArrowRight, CalendarDays, Check, ExternalLink, Loader2, Mail, Search, Sparkles } from "lucide-react";
+import { LinkedInMark } from "../components/ContactDrawer.jsx";
 import { api } from "../lib/api.js";
 import { BACKGROUNDS, applyBackground, thumbOf } from "../lib/backgrounds.js";
 import GoogleSetup from "../components/GoogleSetup.jsx";
@@ -166,12 +167,20 @@ function ConnectionsStep({ gmailResult, onNext }) {
       ) : c ? (
         <div className="mt-6 grid gap-3 sm:grid-cols-2">
           <Row icon={<Mail size={18} />} name="Gmail" wide
-            detail={gmail.connected ? gmail.email : gmail.configured ? "Keys saved. Sign in with Google to finish." : "Send emails and track replies"}
+            detail={gmail.connected ? gmail.email : gmail.configured ? "Keys saved. Sign in with Google to finish." : "Send emails, track replies, save reply drafts"}
             status={gmail.connected ? <Connected /> : gmail.configured ? <SmallButton onClick={connectGmail}>Connect</SmallButton> : open !== "gmail" && <SmallButton onClick={() => setOpen("gmail")}>Set up</SmallButton>}>
             {!gmail.configured && open === "gmail" && (
               <GoogleSetup redirectUri={gmail.redirectUri} onSaved={(next) => { setC(next); setOpen(null); }} />
             )}
           </Row>
+
+          <Row icon={<CalendarDays size={18} />} name="Google Calendar"
+            detail={gmail.connected && gmail.calendar ? "Your events, call invites and open times" : gmail.connected ? "Reconnect Google to allow Calendar" : "Connects when you sign in with Google"}
+            status={gmail.connected && gmail.calendar ? <Connected /> : gmail.connected ? <SmallButton onClick={connectGmail}>Reconnect</SmallButton> : <span className="faint text-[12px]">With Gmail</span>} />
+
+          <Row icon={<LinkedInMark size={18} />} name="LinkedIn"
+            detail="Profile links on your contacts. Apollo fills them in."
+            status={<span className="faint text-[12px]">{c.apollo.connected ? "On" : "Built in"}</span>} />
 
           <Row icon={<Search size={18} />} name="Apollo" detail={c.apollo.connected ? `Key ending ${c.apollo.last4}` : "Find work emails for people you want to reach"}
             status={c.apollo.connected ? <Connected /> : open !== "apollo" && <SmallButton onClick={() => setOpen("apollo")}>Connect</SmallButton>}>
