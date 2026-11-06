@@ -4,6 +4,7 @@ import { Tile } from "../components/Card.jsx";
 import Empty from "../components/Empty.jsx";
 import { useOutreach } from "../lib/data.jsx";
 import { BLOCKS, DAYS, fmtHours } from "../lib/stats.js";
+import { Activity } from "./Today.jsx";
 
 const rise = (i) => ({
   initial: { opacity: 0, y: 12 },
@@ -44,6 +45,7 @@ export default function Analytics() {
             <motion.div {...rise(10)} className="min-w-0"><Breakdown title="Alumni vs. cold" rows={stats.byRelationship} unit="contacts" /></motion.div>
             <motion.div {...rise(11)} className="min-w-0"><Breakdown title="By subject length" rows={stats.subjects.map((x) => ({ ...x, contacts: x.sent }))} unit="emails" /></motion.div>
           </div>
+          <motion.div {...rise(12)} className="min-w-0"><Activity /></motion.div>
         </>
       )}
     </div>

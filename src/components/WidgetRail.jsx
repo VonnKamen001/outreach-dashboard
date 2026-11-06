@@ -20,7 +20,7 @@ export default function WidgetRail({ route }) {
   return (
     <aside className="shell-rail hidden w-64 shrink-0 flex-col gap-4 xl:sticky xl:top-6 xl:flex">
       {today ? <Goal i={0} /> : <Contacts i={0} />}
-      {today ? <Replies i={1} /> : <FollowUps i={1} />}
+      {!today && <FollowUps i={1} />}
       <Upcoming i={2} />
     </aside>
   );

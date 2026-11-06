@@ -80,16 +80,14 @@ export default function Today() {
 
       {loading ? <div className="tile h-64 animate-pulse rounded-[20px]" /> : !contacts.length ? <Empty /> : (
         <>
-          <motion.div {...rise(1)}><NeedsYou /></motion.div>
-          <motion.div {...rise(2)}><WeekCompare /></motion.div>
-          <motion.div {...rise(3)}><Activity /></motion.div>
+          <motion.div {...rise(1)}><NeedsYou limit={5} title="Up next" /></motion.div>
         </>
       )}
     </div>
   );
 }
 
-function NeedsYou() {
+function NeedsYou({ limit = 12, title = "Needs you" }) {
   const { stats, save, openContact, gmail } = useOutreach();
   const [done, setDone] = useState(new Set());
   const today = todayYMD();
@@ -107,12 +105,12 @@ function NeedsYou() {
   const { contacts } = useOutreach();
 
   return (
-    <Tile title={<span className="flex items-center gap-2">Needs you <span className="tile rounded-full px-2 text-[11px]">{items.length}</span></span>} right={<span />} lift={false}>
+    <Tile title={<span className="flex items-center gap-2">{title} <span className="tile rounded-full px-2 text-[11px]">{items.length}</span></span>} right={<span />} lift={false}>
       {!items.length ? (
         <p className="faint flex items-center gap-2 py-6 text-[12px]"><Check size={14} className="text-[var(--good)]" /> Nothing waiting on you. A good time to send a few new emails.</p>
       ) : (
         <ul className="-mx-1 flex flex-col">
-          {items.slice(0, 12).map((x) => {
+          {items.slice(0, limit).map((x) => {
             if (x.kind === "call") {
               const c = contacts.find((p) => p.email === x.e.contact);
               const overdue = x.e.date < today;
@@ -135,7 +133,14 @@ function NeedsYou() {
                 action={<Link to={composeLink(x.c)} className="tile rounded-full px-3 py-1 text-[11px] font-medium">Follow up</Link>} />
             );
           })}
-          {items.length > 12 && <li className="faint px-2 pt-2 text-[11px]">+{items.length - 12} more. See <Link className="underline" to="/replies">Replies</Link> and <Link className="underline" to="/pipeline">Pipeline</Link>.</li>}
+          {items.length > limit && (
+            <li className="flex gap-2 px-2 pt-3 text-[12px]">
+              <span className="faint">+{items.length - limit} more ·</span>
+              <Link className="font-medium underline-offset-2 hover:underline" to="/replies">See replies</Link>
+              <span className="faint">·</span>
+              <Link className="font-medium underline-offset-2 hover:underline" to="/pipeline">See follow-ups</Link>
+            </li>
+          )}
         </ul>
       )}
     </Tile>
@@ -200,7 +205,7 @@ const ACT = {
   stage: { icon: ArrowUpRight, text: (a) => <><b className="font-medium">{a.name}</b> moved to {a.stage === "auto" ? "automatic" : a.stage}</>, tone: "text-accent" },
 };
 
-function Activity() {
+export function Activity() {
   const { stats, openContact } = useOutreach();
   return (
     <Tile title="Recent activity" right={<span />} lift={false}>
