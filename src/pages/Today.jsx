@@ -8,6 +8,8 @@ import Empty from "../components/Empty.jsx";
 import { api } from "../lib/api.js";
 import { useOutreach } from "../lib/data.jsx";
 import { daysIn, fmtDate, gmailThreadUrl, timeAgo, todayYMD } from "../lib/stats.js";
+import { useLook } from "../lib/look.js";
+import StudioHero, { StudioHeader } from "../components/StudioToday.jsx";
 
 const rise = (i) => ({ initial: { opacity: 0, y: 12 }, animate: { opacity: 1, y: 0 }, transition: { delay: 0.05 * i, duration: 0.45, ease: [0.22, 1, 0.36, 1] } });
 
@@ -20,6 +22,7 @@ const plural = (n, word) => `${n} ${n === 1 ? word : word === "reply" ? "replies
 export default function Today() {
   const { stats, contacts, meta, gmail, loading, error, reload, settings } = useOutreach();
   const [syncing, setSyncing] = useState(false);
+  const studio = useLook() === "studio";
 
   const sync = async () => {
     setSyncing(true);
@@ -32,6 +35,31 @@ export default function Today() {
     stats.followUps.length && plural(stats.followUps.length, "follow-up") + " due",
     calls.length && plural(calls.length, "call") + " this week",
   ].filter(Boolean);
+
+  const summary = loading ? "Loading…" : parts.length ? parts.join(" · ") : contacts.length ? "You're all caught up." : "Let's get your outreach going.";
+  const syncButton = gmail?.connected && (
+    <button onClick={sync} disabled={syncing} className="tile flex items-center gap-2 rounded-full py-1.5 pl-2.5 pr-3 text-left text-[11px] leading-tight">
+      <RefreshCw size={12} className={syncing ? "animate-spin" : ""} />
+      <span><span className="block font-medium">{syncing ? "Checking Gmail…" : "Check replies"}</span><span className="faint">last {timeAgo(meta?.lastSync)}</span></span>
+    </button>
+  );
+
+  if (studio) {
+    return (
+      <div className="flex flex-col gap-4">
+        <motion.div {...rise(0)}><StudioHeader summary={summary} right={syncButton} /></motion.div>
+        {error && <p role="alert" className="tile rounded-[16px] p-3 text-[12px] text-[var(--warn)]">Couldn't load your data: {error}</p>}
+        {loading ? <div className="tile h-64 animate-pulse rounded-[18px]" /> : !contacts.length ? <Empty /> : (
+          <>
+            <motion.div {...rise(1)}><StudioHero /></motion.div>
+            <motion.div {...rise(2)}><NeedsYou /></motion.div>
+            <motion.div {...rise(3)}><WeekCompare /></motion.div>
+            <motion.div {...rise(4)}><Activity /></motion.div>
+          </>
+        )}
+      </div>
+    );
+  }
 
   return (
     <div className="flex flex-col gap-4">

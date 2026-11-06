@@ -14,6 +14,7 @@
         const t = localStorage.getItem("theme");
         if (t === "light") document.documentElement.classList.add("light");
       } catch {}
+      try { if (localStorage.getItem("look") === "studio") document.documentElement.dataset.look = "studio"; } catch {}
       // Paint the chosen background before the app loads.
       try {
         const bases = { "la-jolla": "#6b4a33", "pine-forest": "#513c25", "alpine-village": "#594744", "lakeside-sunset": "#745444", "mountain-valley": "#695245" };

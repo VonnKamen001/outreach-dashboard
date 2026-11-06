@@ -1,9 +1,10 @@
-import { useEffect } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import { LogOut, Moon, Plus, Search, Sun } from "lucide-react";
 import { NAV_GROUPS } from "../lib/nav.js";
 import { useTheme } from "../lib/theme.js";
+import { useLook } from "../lib/look.js";
 import { useOutreach } from "../lib/data.jsx";
 import WidgetRail from "./WidgetRail.jsx";
 import CommandPalette from "./CommandPalette.jsx";
@@ -17,7 +18,7 @@ function NavItem({ to, label, icon: Icon, count, compact }) {
     <NavLink to={to} end className="relative block shrink-0 rounded-xl">
       {({ isActive }) => (
         <span className={`relative flex items-center gap-3 rounded-xl px-3 py-[7px] text-[13px] font-medium transition ${isActive ? "" : "muted hover:text-[var(--ink)]"}`}>
-          {isActive && <motion.span layoutId="nav-active" className="tile absolute inset-0 rounded-xl" transition={{ type: "spring", stiffness: 420, damping: 34 }} />}
+          {isActive && compact && <motion.span layoutId="nav-active" className="tile absolute inset-0 rounded-xl" transition={{ type: "spring", stiffness: 420, damping: 34 }} />}
           <Icon size={15} className="relative" />
           <span className={`relative ${compact ? "" : "flex-1"}`}>{label}</span>
           {count > 0 && (
@@ -29,7 +30,33 @@ function NavItem({ to, label, icon: Icon, count, compact }) {
   );
 }
 
+// The sidebar highlight: when you change pages its leading edge shoots ahead and the trailing edge
+// catches up, so it stretches between items instead of sliding as a block.
+function NavPill({ navRef, pathname }) {
+  const [pos, setPos] = useState(null);
+  const prev = useRef(null);
+  const place = () => {
+    const nav = navRef.current;
+    const el = nav?.querySelector('a[aria-current="page"]');
+    if (!el) { setPos(null); return; }
+    const top = el.offsetTop, bottom = nav.offsetHeight - (top + el.offsetHeight);
+    const dir = prev.current == null ? "" : top > prev.current ? "going-down" : top < prev.current ? "going-up" : "";
+    prev.current = top;
+    setPos((p) => ({ top, bottom, dir, ready: p != null }));
+  };
+  useLayoutEffect(place, [pathname]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    const ro = new ResizeObserver(() => place());
+    if (navRef.current) ro.observe(navRef.current);
+    return () => ro.disconnect();
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  if (!pos) return null;
+  return <span aria-hidden className={`nav-pill ${pos.ready ? "is-ready" : ""} ${pos.dir}`} style={{ top: pos.top, bottom: pos.bottom }} />;
+}
+
 export default function Shell({ children, onLogout }) {
+  const navRef = useRef(null);
+  const studio = useLook() === "studio";
   const [light, toggle] = useTheme();
   const { pathname } = useLocation();
   const { stats, setPalette, toast, settings } = useOutreach();
@@ -47,9 +74,9 @@ export default function Shell({ children, onLogout }) {
   }, [setPalette]);
 
   return (
-    <div className="mx-auto flex min-h-screen max-w-[1560px] flex-col gap-4 px-4 py-4 lg:flex-row lg:items-start lg:gap-5 lg:p-6">
+    <div className="shell-wrap mx-auto flex min-h-screen max-w-[1560px] flex-col gap-4 px-4 py-4 lg:flex-row lg:items-start lg:gap-5 lg:p-6">
       {/* Sidebar (desktop) */}
-      <aside className="panel sticky top-6 hidden max-h-[calc(100vh-3rem)] w-56 shrink-0 flex-col overflow-y-auto rounded-[26px] p-3 lg:flex">
+      <aside className="shell-sidebar panel sticky top-6 hidden max-h-[calc(100vh-3rem)] w-56 shrink-0 flex-col overflow-y-auto rounded-[26px] p-3 lg:flex">
         <div className="flex items-center gap-3 px-2 pb-4 pt-2">
           <span className="grid h-9 w-9 place-items-center rounded-full bg-accent text-sm font-semibold text-white">{initials}</span>
           <div className="leading-tight">
@@ -57,10 +84,11 @@ export default function Shell({ children, onLogout }) {
             <p className="faint text-[11px]">Internship season</p>
           </div>
         </div>
-        <nav className="flex flex-col gap-3" aria-label="Main">
+        <nav ref={navRef} className="relative flex flex-col gap-3" aria-label="Main">
+          <NavPill navRef={navRef} pathname={pathname} />
           {NAV_GROUPS.map((g) => (
             <div key={g.label}>
-              <p className="faint px-3 pb-1 text-[10px] font-semibold uppercase tracking-[0.12em]">{g.label}</p>
+              <p className="faint relative px-3 pb-1 text-[10px] font-semibold uppercase tracking-[0.12em]">{g.label}</p>
               <div className="flex flex-col gap-0.5">
                 {g.items.map((n) => <NavItem key={n.to} {...n} count={counts[n.badge]} />)}
               </div>
@@ -69,7 +97,7 @@ export default function Shell({ children, onLogout }) {
         </nav>
         <div className="mt-auto flex flex-col gap-0.5 pt-4">
           <button onClick={toggle} className="muted flex items-center gap-3 rounded-xl px-3 py-2 text-[13px] font-medium transition hover:text-[var(--ink)]">
-            {light ? <Moon size={15} /> : <Sun size={15} />} {light ? "Smoky glass" : "Light glass"}
+            {light ? <Moon size={15} /> : <Sun size={15} />} {studio ? (light ? "Dark mode" : "Light mode") : light ? "Smoky glass" : "Light glass"}
           </button>
           {onLogout && (
             <button onClick={onLogout} className="muted flex items-center gap-3 rounded-xl px-3 py-2 text-[13px] font-medium transition hover:text-[var(--ink)]">
@@ -90,7 +118,7 @@ export default function Shell({ children, onLogout }) {
       </header>
 
       {/* Main column */}
-      <main className="panel min-w-0 flex-1 rounded-[26px] p-4 sm:p-6">
+      <main className="shell-main panel min-w-0 flex-1 rounded-[26px] p-4 sm:p-6">
         <div className="mb-5 flex items-center gap-2">
           <button onClick={() => setPalette(true)} className="tile flex min-w-0 flex-1 items-center gap-2 rounded-full px-3.5 py-2 text-left text-[12px] sm:max-w-md">
             <Search size={14} className="faint shrink-0" />

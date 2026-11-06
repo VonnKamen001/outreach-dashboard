@@ -7,6 +7,7 @@ import { api } from "../lib/api.js";
 import { useOutreach } from "../lib/data.jsx";
 import { BACKGROUNDS, applyBackground, thumbOf } from "../lib/backgrounds.js";
 import GoogleSetup from "../components/GoogleSetup.jsx";
+import { LOOKS, setLook, useLook } from "../lib/look.js";
 
 const REASONS = {
   state: "The sign-in took too long or was opened in another tab. Try again.",
@@ -136,8 +137,31 @@ function Preferences() {
   );
 }
 
+function LookPicker({ save }) {
+  const look = useLook();
+  const pick = (id) => { setLook(id); save("settings", { settings: { look: id } }).catch(() => {}); };
+  return (
+    <div className="flex flex-col gap-2">
+      <span className="faint text-[11px]">Look</span>
+      <div className="grid grid-cols-2 gap-2">
+        {LOOKS.map((l) => (
+          <button key={l.id} type="button" onClick={() => pick(l.id)} aria-pressed={look === l.id}
+            className={`flex items-center gap-3 rounded-[14px] border-2 p-2.5 text-left transition ${look === l.id ? "border-[var(--color-accent)]" : "border-[var(--edge)] hover:border-[var(--ink-faint)]"}`}>
+            <span className="grid h-10 w-14 shrink-0 grid-cols-[14px_1fr] gap-0.5 overflow-hidden rounded-md p-1" style={l.id === "studio" ? { background: "#0b100d" } : { background: "url(/backgrounds/thumbs/la-jolla.jpg) center/cover" }}>
+              <i className="rounded-[3px]" style={{ background: l.id === "studio" ? "#16201a" : "rgba(60,45,35,.6)" }} />
+              <i className="rounded-[3px]" style={{ background: l.id === "studio" ? "#121915" : "rgba(60,45,35,.45)", boxShadow: l.id === "studio" ? "inset 0 -6px 0 #4cc982" : "none" }} />
+            </span>
+            <span className="min-w-0"><span className="block text-[13px] font-medium">{l.name}</span><span className="faint block text-[11px] leading-snug">{l.note}</span></span>
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 function Profile() {
   const { settings, save } = useOutreach();
+  const look = useLook();
   const [name, setName] = useState(settings.name || "");
   useEffect(() => setName(settings.name || ""), [settings.name]);
   const pickBackground = (id) => { applyBackground(id); save("settings", { settings: { background: id } }, "Background changed").catch(() => {}); };
@@ -157,8 +181,9 @@ function Profile() {
             className="rounded-full bg-accent px-4 py-1.5 text-[12px] font-medium text-white disabled:opacity-40">Save</button>
         </div>
       </label>
+      <LookPicker save={save} />
       <div className="flex flex-col gap-2">
-        <span className="faint text-[11px]">Background</span>
+        <span className="faint text-[11px]">Background{look === "studio" ? " (shows in the Glass look)" : ""}</span>
         <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
           {BACKGROUNDS.map((b) => (
             <button key={b.id} type="button" onClick={() => pickBackground(b.id)} aria-pressed={settings.background === b.id} title={b.name}

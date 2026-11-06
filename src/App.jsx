@@ -18,6 +18,7 @@ import Automation from "./pages/Automation.jsx";
 import Setup from "./pages/Setup.jsx";
 import { OutreachProvider, useOutreach } from "./lib/data.jsx";
 import { applyBackground } from "./lib/backgrounds.js";
+import { setLook } from "./lib/look.js";
 
 // The test site sets this so setup plays on every visit.
 const ALWAYS_SETUP = import.meta.env?.VITE_ONBOARDING_ALWAYS === "true";
@@ -36,6 +37,7 @@ function Gate({ children }) {
 
   // Use the background saved on the server (so it follows you between devices).
   useEffect(() => { if (!loading && settings.background && !setup) applyBackground(settings.background); }, [loading, settings.background, setup]);
+  useEffect(() => { if (!loading && settings.look && !setup) setLook(settings.look); }, [loading, settings.look, setup]);
 
   if (setup === null) return <div className="grid min-h-screen place-items-center muted">Loading…</div>;
   if (setup) return <Setup settings={settings} onDone={async () => { await reload(); setEntered(true); setSetup(false); }} />;

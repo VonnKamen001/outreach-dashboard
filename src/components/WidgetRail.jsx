@@ -18,7 +18,7 @@ export default function WidgetRail({ route }) {
   if (loading) return <aside className="hidden w-64 shrink-0 xl:block" />;
   const today = route === "/";
   return (
-    <aside className="hidden w-64 shrink-0 flex-col gap-4 xl:sticky xl:top-6 xl:flex">
+    <aside className="shell-rail hidden w-64 shrink-0 flex-col gap-4 xl:sticky xl:top-6 xl:flex">
       {today ? <Goal i={0} /> : <Contacts i={0} />}
       {today ? <Replies i={1} /> : <FollowUps i={1} />}
       <Upcoming i={2} />
