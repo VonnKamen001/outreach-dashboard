@@ -10,6 +10,7 @@ import { useOutreach } from "../lib/data.jsx";
 import { daysIn, fmtDate, gmailThreadUrl, timeAgo, todayYMD } from "../lib/stats.js";
 import { useLook } from "../lib/look.js";
 import StudioHero, { StudioHeader } from "../components/StudioToday.jsx";
+import WorkspaceToday from "../components/WorkspaceToday.jsx";
 
 const rise = (i) => ({ initial: { opacity: 0, y: 12 }, animate: { opacity: 1, y: 0 }, transition: { delay: 0.05 * i, duration: 0.45, ease: [0.22, 1, 0.36, 1] } });
 
@@ -22,7 +23,8 @@ const plural = (n, word) => `${n} ${n === 1 ? word : word === "reply" ? "replies
 export default function Today() {
   const { stats, contacts, meta, gmail, loading, error, reload, settings } = useOutreach();
   const [syncing, setSyncing] = useState(false);
-  const studio = useLook() === "studio";
+  const look = useLook();
+  const studio = look === "studio";
 
   const sync = async () => {
     setSyncing(true);
@@ -43,6 +45,8 @@ export default function Today() {
       <span><span className="block font-medium">{syncing ? "Checking Gmail…" : "Check replies"}</span><span className="faint">last {timeAgo(meta?.lastSync)}</span></span>
     </button>
   );
+
+  if (look === "workspace") return <WorkspaceToday />;
 
   if (studio) {
     return (

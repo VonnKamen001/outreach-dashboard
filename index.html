@@ -14,7 +14,12 @@
         const t = localStorage.getItem("theme");
         if (t === "light") document.documentElement.classList.add("light");
       } catch {}
-      try { if (localStorage.getItem("look") === "studio") document.documentElement.dataset.look = "studio"; } catch {}
+      try {
+        const look = localStorage.getItem("ui-look");
+        document.documentElement.dataset.look = look === "studio" || look === "glass" ? look : "workspace";
+        // The first time on Workspace, start in light mode
+        if (!look) { document.documentElement.classList.add("light"); localStorage.setItem("theme", "light"); localStorage.setItem("ui-look", "workspace"); }
+      } catch { document.documentElement.dataset.look = "workspace"; }
       // Paint the chosen background before the app loads.
       try {
         const bases = { "la-jolla": "#6b4a33", "pine-forest": "#513c25", "alpine-village": "#594744", "lakeside-sunset": "#745444", "mountain-valley": "#695245" };

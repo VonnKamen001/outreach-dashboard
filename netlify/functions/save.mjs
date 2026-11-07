@@ -123,7 +123,7 @@ async function saveSettings({ settings = {} }) {
     ...(Number.isFinite(days) && days >= 1 && days <= 30 ? { followUpDays: Math.round(days) } : {}),
     ...("name" in settings ? { name: str(settings.name, 60) } : {}),
     ...(BACKGROUNDS.some((b) => b.id === settings.background) ? { background: settings.background } : {}),
-    ...(["glass", "studio"].includes(settings.look) ? { look: settings.look } : {}),
+    ...(["workspace", "glass", "studio"].includes(settings.look) ? { ui: settings.look } : {}),
     ...(settings.onboarded === true ? { onboardedAt: new Date().toISOString() } : {}),
     ...(settings.onboarded === false ? { onboardedAt: null } : {}),
   };

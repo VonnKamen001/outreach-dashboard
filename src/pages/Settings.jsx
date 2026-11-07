@@ -143,13 +143,13 @@ function LookPicker({ save }) {
   return (
     <div className="flex flex-col gap-2">
       <span className="faint text-[11px]">Look</span>
-      <div className="grid grid-cols-2 gap-2">
+      <div className="grid gap-2 sm:grid-cols-3">
         {LOOKS.map((l) => (
           <button key={l.id} type="button" onClick={() => pick(l.id)} aria-pressed={look === l.id}
             className={`flex items-center gap-3 rounded-[14px] border-2 p-2.5 text-left transition ${look === l.id ? "border-[var(--color-accent)]" : "border-[var(--edge)] hover:border-[var(--ink-faint)]"}`}>
-            <span className="grid h-10 w-14 shrink-0 grid-cols-[14px_1fr] gap-0.5 overflow-hidden rounded-md p-1" style={l.id === "studio" ? { background: "#0b100d" } : { background: "url(/backgrounds/thumbs/la-jolla.jpg) center/cover" }}>
-              <i className="rounded-[3px]" style={{ background: l.id === "studio" ? "#16201a" : "rgba(60,45,35,.6)" }} />
-              <i className="rounded-[3px]" style={{ background: l.id === "studio" ? "#121915" : "rgba(60,45,35,.45)", boxShadow: l.id === "studio" ? "inset 0 -6px 0 #4cc982" : "none" }} />
+            <span className="grid h-10 w-14 shrink-0 grid-cols-[14px_1fr] gap-0.5 overflow-hidden rounded-md p-1" style={l.id === "studio" ? { background: "#0b100d" } : l.id === "workspace" ? { background: "#e4f3ec" } : { background: "url(/backgrounds/thumbs/la-jolla.jpg) center/cover" }}>
+              <i className={l.id === "workspace" ? "rounded-full" : "rounded-[3px]"} style={{ background: l.id === "studio" ? "#16201a" : l.id === "workspace" ? "#0f2a21" : "rgba(60,45,35,.6)" }} />
+              <i className="rounded-[3px]" style={{ background: l.id === "studio" ? "#121915" : l.id === "workspace" ? "#fff" : "rgba(60,45,35,.45)", boxShadow: l.id === "studio" ? "inset 0 -6px 0 #4cc982" : l.id === "workspace" ? "inset 0 7px 0 #13392b" : "none" }} />
             </span>
             <span className="min-w-0"><span className="block text-[13px] font-medium">{l.name}</span><span className="faint block text-[11px] leading-snug">{l.note}</span></span>
           </button>

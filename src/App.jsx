@@ -18,7 +18,27 @@ import Automation from "./pages/Automation.jsx";
 import Setup from "./pages/Setup.jsx";
 import { OutreachProvider, useOutreach } from "./lib/data.jsx";
 import { applyBackground } from "./lib/backgrounds.js";
-import { setLook } from "./lib/look.js";
+import { setLook, useLook } from "./lib/look.js";
+import Logo from "./components/Logo.jsx";
+
+// Workspace opening: logo on dark green, it slides to the corner, then the dashboard opens in a circle.
+function Intro({ children }) {
+  const [on, setOn] = useState(() => { try { return !sessionStorage.getItem("introSeen"); } catch { return false; } });
+  useEffect(() => {
+    if (!on) return;
+    try { sessionStorage.setItem("introSeen", "1"); } catch {}
+    const t = setTimeout(() => setOn(false), 3000);
+    return () => clearTimeout(t);
+  }, [on]);
+  if (!on) return children;
+  return (
+    <>
+      <div className="ws-intro" aria-hidden />
+      <div className="ws-intro-logo" aria-hidden><Logo size={30} /><span>Outreach Workspace</span></div>
+      <div className="ws-reveal">{children}</div>
+    </>
+  );
+}
 
 // The test site sets this so setup plays on every visit.
 const ALWAYS_SETUP = import.meta.env?.VITE_ONBOARDING_ALWAYS === "true";
@@ -28,6 +48,7 @@ function Gate({ children }) {
   const { loading, error, settings, reload } = useOutreach();
   const [setup, setSetup] = useState(null); // null = deciding
   const [entered, setEntered] = useState(false);
+  const look = useLook();
 
   useEffect(() => {
     if (loading || setup !== null) return;
@@ -37,11 +58,12 @@ function Gate({ children }) {
 
   // Use the background saved on the server (so it follows you between devices).
   useEffect(() => { if (!loading && settings.background && !setup) applyBackground(settings.background); }, [loading, settings.background, setup]);
-  useEffect(() => { if (!loading && settings.look && !setup) setLook(settings.look); }, [loading, settings.look, setup]);
+  useEffect(() => { if (!loading && settings.ui && !setup) setLook(settings.ui); }, [loading, settings.ui, setup]);
 
   if (setup === null) return <div className="grid min-h-screen place-items-center muted">Loading…</div>;
   if (setup) return <Setup settings={settings} onDone={async () => { await reload(); setEntered(true); setSetup(false); }} />;
-  return <div className={entered ? "dash-in" : undefined}>{children}</div>;
+  const body = <div className={entered ? "dash-in" : undefined}>{children}</div>;
+  return look === "workspace" && !entered ? <Intro>{body}</Intro> : body;
 }
 
 export default function App() {

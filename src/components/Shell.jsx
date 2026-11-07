@@ -10,6 +10,7 @@ import WidgetRail from "./WidgetRail.jsx";
 import CommandPalette from "./CommandPalette.jsx";
 import ContactDrawer from "./ContactDrawer.jsx";
 import ReplyDraft from "./ReplyDraft.jsx";
+import Logo from "./Logo.jsx";
 
 const ALL = NAV_GROUPS.flatMap((g) => g.items);
 
@@ -54,9 +55,46 @@ function NavPill({ navRef, pathname }) {
   return <span aria-hidden className={`nav-pill ${pos.ready ? "is-ready" : ""} ${pos.dir}`} style={{ top: pos.top, bottom: pos.bottom }} />;
 }
 
+// Workspace look: a slim dark-green pill of icons down the left edge, labels on hover.
+function IconRail({ pathname, counts, light, toggle, onLogout, initials }) {
+  const railRef = useRef(null);
+  return (
+    <div className="ws-rail hidden lg:flex">
+      <Link to="/" aria-label="Today" className="grid h-10 w-10 place-items-center text-white"><Logo size={22} /></Link>
+      <span className="ws-sep" />
+      <nav ref={railRef} aria-label="Main">
+        <NavPill navRef={railRef} pathname={pathname} />
+        {NAV_GROUPS.map((g, gi) => (
+          <div key={g.label} className="contents">
+            {gi > 0 && <span className="ws-sep" />}
+            {g.items.map(({ to, label, icon: Icon, badge }) => (
+              <NavLink key={to} to={to} end aria-label={label}>
+                <Icon size={17} className="relative" />
+                {counts[badge] > 0 && <span className="ws-dot" />}
+                <span className="ws-tip">{label}{counts[badge] > 0 ? ` · ${counts[badge]}` : ""}</span>
+              </NavLink>
+            ))}
+          </div>
+        ))}
+      </nav>
+      <div className="mt-auto flex flex-col items-center gap-1">
+        <button onClick={toggle} className="ws-ico" aria-label={light ? "Dark mode" : "Light mode"}>
+          {light ? <Moon size={16} /> : <Sun size={16} />}<span className="ws-tip">{light ? "Dark mode" : "Light mode"}</span>
+        </button>
+        {onLogout && (
+          <button onClick={onLogout} className="ws-ico" aria-label="Log out"><LogOut size={16} /><span className="ws-tip">Log out</span></button>
+        )}
+        <span className="mt-1 grid h-9 w-9 place-items-center rounded-full bg-[var(--ws-mint)] text-[11px] font-semibold text-[#0f2a21]">{initials}</span>
+      </div>
+    </div>
+  );
+}
+
 export default function Shell({ children, onLogout }) {
   const navRef = useRef(null);
-  const studio = useLook() === "studio";
+  const look = useLook();
+  const studio = look === "studio";
+  const workspace = look === "workspace";
   const [light, toggle] = useTheme();
   const { pathname } = useLocation();
   const { stats, setPalette, toast, settings } = useOutreach();
@@ -75,8 +113,9 @@ export default function Shell({ children, onLogout }) {
 
   return (
     <div className="shell-wrap mx-auto flex min-h-screen max-w-[1560px] flex-col gap-4 px-4 py-4 lg:flex-row lg:items-start lg:gap-5 lg:p-6">
+      {workspace && <IconRail pathname={pathname} counts={counts} light={light} toggle={toggle} onLogout={onLogout} initials={initials} />}
       {/* Sidebar (desktop) */}
-      <aside className="shell-sidebar panel sticky top-6 hidden max-h-[calc(100vh-3rem)] w-56 shrink-0 flex-col overflow-y-auto rounded-[26px] p-3 lg:flex">
+      <aside className={`${workspace ? "!hidden" : ""} shell-sidebar panel sticky top-6 hidden max-h-[calc(100vh-3rem)] w-56 shrink-0 flex-col overflow-y-auto rounded-[26px] p-3 lg:flex`}>
         <div className="flex items-center gap-3 px-2 pb-4 pt-2">
           <span className="grid h-9 w-9 place-items-center rounded-full bg-accent text-sm font-semibold text-white">{initials}</span>
           <div className="leading-tight">
@@ -137,7 +176,7 @@ export default function Shell({ children, onLogout }) {
         </AnimatePresence>
       </main>
 
-      <WidgetRail route={pathname} />
+      {!(workspace && pathname === "/") && <WidgetRail route={pathname} />}
       <CommandPalette />
       <ContactDrawer />
       <ReplyDraft />
