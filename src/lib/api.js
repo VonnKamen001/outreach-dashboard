@@ -1,4 +1,9 @@
 // All server calls go through here. The browser never sees a secret or a token.
+// A demo build (VITE_DEMO=true) swaps in made-up data that never leaves the browser.
+import { demoApi } from "./demo.js";
+
+export const DEMO = import.meta.env.VITE_DEMO === "true";
+
 async function request(path, options = {}) {
   const res = await fetch(path, {
     credentials: "same-origin",
@@ -14,7 +19,7 @@ export const localZone = () => { try { return Intl.DateTimeFormat().resolvedOpti
 
 const post = (path, body) => request(path, { method: "POST", body: JSON.stringify(body) });
 
-export const api = {
+const realApi = {
   me: () => request("/api/auth/me"),
   login: (password) => post("/api/auth/login", { password }),
   logout: () => post("/api/auth/logout", {}),
@@ -55,3 +60,5 @@ export const api = {
   importSave: (threadIds) => post("/api/import/save", { threadIds }),
   importClear: () => post("/api/import/save", { action: "clear" }),
 };
+
+export const api = DEMO ? demoApi : realApi;

@@ -148,6 +148,10 @@ Netlify Blobs. They never reach the browser again.
 `VITE_ONBOARDING_ALWAYS=true` shows setup on every visit. Keep it private
 (Project configuration → Access & security → Visitor access → Netlify team login).
 
+**Demo data.** `VITE_DEMO=true` fills the dashboard with a made-up outreach history
+(20 contacts, replies, calls, automation) that lives only in the browser. Sending,
+saving and connecting are pretend and reset on reload. Use it for presenting.
+
 ## Automation
 
 **Automation** sends your approved email to new people every chosen day:
