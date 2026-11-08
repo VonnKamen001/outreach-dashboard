@@ -1,10 +1,11 @@
-// The pixel breakup: a pill-shaped element turns blocky, then breaks apart into pixels that drift away.
+// The pixel breakup: a pill or rounded tile turns blocky, then breaks apart into pixels that drift away.
 // Used by setup's "Engage Dashboard" button and by the opening animation.
 
 export const PIXEL = 6; // size of each pixel block, in CSS px
 
-// Redraw the pill on a canvas so it can be cut into pixels.
-// Colors come from the element's CSS (--pill-top/--pill-bottom/--pill-edge), so the pixels match what you see.
+// Redraw the element on a canvas so it can be cut into pixels.
+// Colors come from its CSS (--pill-top/--pill-bottom/--pill-edge/--pill-ink) and the corner radius from border-radius,
+// so the pixels match what you see.
 function paintPill(el) {
   const r = el.getBoundingClientRect();
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -12,10 +13,10 @@ function paintPill(el) {
   c.width = Math.ceil(r.width * dpr); c.height = Math.ceil(r.height * dpr);
   const g = c.getContext("2d");
   g.scale(dpr, dpr);
-  const h = r.height, w = r.width, rad = h / 2;
+  const cs = getComputedStyle(el);
+  const h = r.height, w = r.width, rad = Math.min(h / 2, w / 2, parseFloat(cs.borderTopLeftRadius) || h / 2);
   const pill = new Path2D();
   pill.moveTo(rad, 0); pill.arcTo(w, 0, w, h, rad); pill.arcTo(w, h, 0, h, rad); pill.arcTo(0, h, 0, 0, rad); pill.arcTo(0, 0, w, 0, rad); pill.closePath();
-  const cs = getComputedStyle(el);
   const v = (name, fallback) => cs.getPropertyValue(name).trim() || fallback;
   const dark = Boolean(cs.getPropertyValue("--pill-top").trim());
   const fill = g.createLinearGradient(0, 0, 0, h);
@@ -25,17 +26,18 @@ function paintPill(el) {
   g.strokeStyle = v("--pill-edge", "rgba(255,255,255,0.55)"); g.lineWidth = 1.2; g.stroke(pill);
 
   // label where the real one sits
+  const ink = v("--pill-ink", "#fff");
   const labelEl = el.querySelector("[data-label]");
   if (labelEl) {
     const lr = labelEl.getBoundingClientRect(), ls = getComputedStyle(labelEl);
-    g.fillStyle = "#fff"; g.font = `${ls.fontWeight} ${ls.fontSize} ${ls.fontFamily}`; g.textBaseline = "middle";
+    g.fillStyle = ink; g.font = `${ls.fontWeight} ${ls.fontSize} ${ls.fontFamily}`; g.textBaseline = "middle";
     g.fillText(labelEl.textContent, lr.left - r.left, h / 2 + 0.5);
   }
   const icon = (sel, draw) => {
     const box = el.querySelector(sel)?.getBoundingClientRect();
     if (!box) return;
     const x = box.left - r.left, y = box.top - r.top, s = box.width / 24;
-    g.save(); g.strokeStyle = "#fff"; g.fillStyle = "#fff"; g.lineWidth = 2 * s; g.lineCap = "round"; g.lineJoin = "round";
+    g.save(); g.strokeStyle = ink; g.fillStyle = ink; g.lineWidth = 2 * s; g.lineCap = "round"; g.lineJoin = "round";
     draw(x, y, s); g.restore();
   };
   // arrow →

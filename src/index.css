@@ -351,17 +351,56 @@ body {
 .ws-card:hover { transform: translateY(-5px); box-shadow: 0 2px 4px rgb(16 35 28 / 0.05), 0 22px 40px -18px rgb(16 35 28 / 0.28); }
 
 /* ───────────── opening animation ───────────── */
-.intro {
-  position: fixed; inset: 0; z-index: 90; pointer-events: none; display: grid; place-items: center;
-  background: var(--ws-bg, var(--p-dbase)); background-attachment: fixed;
-  transition: opacity .75s ease;
+.intro { position: fixed; inset: 0; z-index: 90; pointer-events: none; color: var(--p-soft); }
+.intro-half {
+  position: absolute; left: 0; right: 0; height: 50.2%;
+  background-color: var(--p-dbase);
 }
-.intro.is-breaking { opacity: 0; transition-delay: .35s; }
-.intro.is-breaking .intro-pill { visibility: hidden; }
-.intro-pill { gap: .6rem; animation: intro-pill-in .5s cubic-bezier(.3,1.4,.5,1) both, engage-breathe 3.2s ease-in-out .5s infinite; }
-[data-look="workspace"].light .intro-pill { animation: intro-pill-in .5s cubic-bezier(.3,1.4,.5,1) both, engage-breathe-navy 3.2s ease-in-out .5s infinite; }
-@keyframes intro-pill-in { from { opacity: 0; transform: scale(.85); filter: blur(6px); } to { opacity: 1; transform: none; filter: none; } }
-.intro-pixels { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 95; pointer-events: none; }
+/* each half carries its share of one glow centred on the seam */
+.intro-top { background-image: radial-gradient(75vmax circle at 50% 100%, var(--p-glow) 0%, var(--p-glow-2) 45%, var(--p-dbase) 100%); }
+.intro-bottom { background-image: radial-gradient(75vmax circle at 50% 0%, var(--p-glow) 0%, var(--p-glow-2) 45%, var(--p-dbase) 100%); }
+.intro-top { top: 0; animation: intro-open-up .85s cubic-bezier(.7,0,.25,1) 2.3s forwards; }
+.intro-bottom { bottom: 0; animation: intro-open-down .85s cubic-bezier(.7,0,.25,1) 2.3s forwards; }
+@keyframes intro-open-up { to { transform: translateY(-101%); } }
+@keyframes intro-open-down { to { transform: translateY(101%); } }
+.intro-seam {
+  position: absolute; left: 0; right: 0; top: 50%; height: 2px; margin-top: -1px;
+  background: linear-gradient(90deg, transparent, var(--p-soft) 20%, #fff 50%, var(--p-soft) 80%, transparent);
+  box-shadow: 0 0 24px 4px color-mix(in srgb, var(--p-soft) 55%, transparent); transform: scaleX(0); opacity: 0;
+  animation: intro-seam .75s cubic-bezier(.65,0,.35,1) 1.9s forwards;
+}
+@keyframes intro-seam { 0% { transform: scaleX(0); opacity: 1; } 55% { transform: scaleX(1); opacity: 1; } 100% { transform: scaleX(1); opacity: 0; } }
+
+.intro-stage { position: absolute; inset: 0; display: grid; place-items: center; animation: intro-gather .45s cubic-bezier(.65,0,.35,1) 1.45s forwards; }
+@keyframes intro-gather { to { transform: scale(.2); opacity: 0; } }
+.intro-ripple {
+  position: absolute; left: 50%; top: 50%; width: 120px; height: 120px; margin: -60px 0 0 -60px; border-radius: 999px;
+  border: 1.5px solid color-mix(in srgb, var(--p-soft) 70%, transparent); transform: scale(.15); opacity: 0;
+  animation: intro-ripple 1.3s cubic-bezier(.2,.6,.3,1) forwards;
+}
+@keyframes intro-ripple { 0% { transform: scale(.15); opacity: .9; } 100% { transform: scale(3.4); opacity: 0; } }
+.intro-net { position: absolute; left: 50%; top: 50%; margin: -200px 0 0 -200px; overflow: visible; }
+.intro-line { stroke: color-mix(in srgb, var(--p-soft) 35%, transparent); stroke-width: 1; animation: intro-draw .45s ease-out forwards; }
+@keyframes intro-draw { to { stroke-dashoffset: 0; } }
+.intro-node { fill: var(--p-soft); transform: scale(0); animation: intro-pop .35s cubic-bezier(.3,1.6,.5,1) forwards; }
+@keyframes intro-pop { to { transform: scale(1); } }
+.intro-word {
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%, 58px); margin: 0;
+  font: 500 15px/1 var(--font-sans); letter-spacing: .32em; text-transform: uppercase; color: rgb(232 250 240 / 0.85);
+}
+.intro-word span { display: inline-block; opacity: 0; transform: translateY(6px); animation: intro-letter .4s ease-out forwards; }
+@keyframes intro-letter { to { opacity: 1; transform: none; } }
+
+.intro-mark {
+  position: fixed; left: 50%; top: 50%; color: #fff; transform: translate(-50%, -50%) scale(0);
+  animation: intro-mark-in .45s cubic-bezier(.3,1.5,.5,1) .05s forwards, intro-mark-fly .6s cubic-bezier(.65,0,.35,1) 1.8s forwards, intro-mark-out .3s ease 2.6s forwards;
+}
+@keyframes intro-mark-in { to { transform: translate(-50%, -50%) scale(1); } }
+@keyframes intro-mark-fly { from { left: 50%; top: 50%; transform: translate(-50%, -50%) scale(1); } to { left: 2.75rem; top: 2.7rem; transform: translate(-50%, -50%) scale(.36); } }
+@keyframes intro-mark-out { to { opacity: 0; } }
+.intro-arc { stroke-dasharray: 1; stroke-dashoffset: 1; animation: intro-arc .4s ease-out 1.5s forwards; }
+.intro-arc2 { animation-delay: 1.62s; }
+@keyframes intro-arc { to { stroke-dashoffset: 0; } }
 @media (prefers-reduced-motion: reduce) { .intro { display: none; } }
 
 .ws-pill {

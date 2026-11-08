@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
-import { api } from "./lib/api.js";
+import { api, DEMO } from "./lib/api.js";
 import Shell from "./components/Shell.jsx";
 import Login from "./pages/Login.jsx";
 import Today from "./pages/Today.jsx";
@@ -23,7 +23,8 @@ import Intro from "./components/Intro.jsx";
 
 
 // The test site sets this so setup plays on every visit.
-const ALWAYS_SETUP = import.meta.env?.VITE_ONBOARDING_ALWAYS === "true";
+// The demo skips it and opens straight into the logo animation.
+const ALWAYS_SETUP = import.meta.env?.VITE_ONBOARDING_ALWAYS === "true" && !DEMO;
 
 // Shows first-run setup until it has been finished once, then the dashboard.
 function Gate({ children }) {
