@@ -10,6 +10,7 @@ import WidgetRail from "./WidgetRail.jsx";
 import CommandPalette from "./CommandPalette.jsx";
 import ContactDrawer from "./ContactDrawer.jsx";
 import ReplyDraft from "./ReplyDraft.jsx";
+import PageBoundary from "./PageBoundary.jsx";
 import Logo from "./Logo.jsx";
 
 const ALL = NAV_GROUPS.flatMap((g) => g.items);
@@ -229,12 +230,10 @@ export default function Shell({ children, onLogout }) {
             <Plus size={14} /> New email
           </Link>
         </div>
-        <AnimatePresence mode="wait">
-          <motion.div key={pathname} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }}
-            transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}>
-            {children}
-          </motion.div>
-        </AnimatePresence>
+        {/* new page fades in; no exit animation, so quick clicks or Back can't leave it blank */}
+        <div key={pathname} className="page-in">
+          <PageBoundary>{children}</PageBoundary>
+        </div>
       </main>
 
       {!(workspace && pathname === "/") && <WidgetRail route={pathname} />}
