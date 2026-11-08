@@ -7,7 +7,7 @@ import { BLOCKS, DAYS, fmtHours } from "../lib/stats.js";
 import { Activity } from "./Today.jsx";
 
 const rise = (i) => ({
-  initial: { opacity: 0, y: 12 },
+  initial: { opacity: 0.4, y: 12 },
   animate: { opacity: 1, y: 0 },
   transition: { delay: 0.05 * i, duration: 0.45, ease: [0.22, 1, 0.36, 1] },
 });

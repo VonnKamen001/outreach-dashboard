@@ -7,7 +7,7 @@ import { useOutreach } from "../lib/data.jsx";
 import { fmtDate } from "../lib/stats.js";
 
 const float = (i) => ({
-  initial: { opacity: 0, x: 16 },
+  initial: { opacity: 0.4, x: 16 },
   animate: { opacity: 1, x: 0 },
   transition: { delay: 0.15 + i * 0.08, duration: 0.5, ease: [0.22, 1, 0.36, 1] },
   whileHover: { y: -4 },
