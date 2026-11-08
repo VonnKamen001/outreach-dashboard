@@ -1,14 +1,12 @@
-// First-run setup: Engage set up → your name → connections → Engage Dashboard.
+// First-run setup: Engage set up → your name → connections → the opening animation into the dashboard.
 // Shown once (until settings.onboardedAt is saved). The test site sets VITE_ONBOARDING_ALWAYS=true to replay it.
 import { useEffect, useRef, useState } from "react";
-import { createPortal } from "react-dom";
 import { ArrowRight, CalendarDays, Check, ExternalLink, Loader2, Mail, Search, Sparkles } from "lucide-react";
 import { LinkedInMark } from "../components/ContactDrawer.jsx";
-import { pixelBreak } from "../lib/pixelBreak.js";
 import { api } from "../lib/api.js";
 import GoogleSetup from "../components/GoogleSetup.jsx";
 
-const STEPS = ["intro", "name", "connections", "engage"];
+const STEPS = ["intro", "name", "connections"];
 const RESUME_KEY = "setupStep";
 
 const remember = (step) => { try { sessionStorage.setItem(RESUME_KEY, step); } catch {} };
@@ -210,32 +208,6 @@ function ConnectionsStep({ gmailResult, onNext }) {
   );
 }
 
-/* ───────────── the final button: pixelates, then breaks apart into drifting pixels ───────────── */
-
-function EngageButton({ onGone }) {
-  const btn = useRef(null);
-  const stage = useRef(null);
-  const [going, setGoing] = useState(false);
-
-  const go = () => {
-    if (going) return;
-    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) { setGoing(true); setTimeout(onGone, 300); return; }
-    pixelBreak(btn.current, stage.current, { onDone: onGone }); // paints the button first, then we hide it
-    setGoing(true);
-  };
-
-  return (
-    <>
-      <button ref={btn} type="button" onClick={go} disabled={going}
-        className={`engage-pill ${going ? "is-going" : ""}`}>
-        <span data-label>Engage Dashboard</span> <ArrowRight size={18} className="engage-arrow" />
-      </button>
-      {/* on <body> so the animated setup box above can't clip or shift it */}
-      {createPortal(<canvas ref={stage} aria-hidden style={{ position: "fixed", inset: 0, width: "100vw", height: "100vh", zIndex: 60, pointerEvents: "none" }} />, document.body)}
-    </>
-  );
-}
-
 /* ───────────── the flow ───────────── */
 
 export default function Setup({ settings, onDone }) {
@@ -260,7 +232,6 @@ export default function Setup({ settings, onDone }) {
     await onDone();
   };
 
-  const first = name.trim().split(/\s+/)[0];
 
   return (
     <div className="setup-root fixed inset-0 z-40 grid place-items-center overflow-y-auto px-4 py-10">
@@ -271,17 +242,11 @@ export default function Setup({ settings, onDone }) {
             <button type="button" onClick={() => next("name", 900)} className="engage-pill engage-pill--intro">
               Engage set up
             </button>
-            <p className="setup-ink max-w-xs text-[13px] text-white/85 [text-shadow:0_1px_12px_rgb(0_0_0/0.55)]">Takes about a minute. Connect your email, pick a look, and you're in.</p>
+            <p className="setup-ink max-w-xs text-[13px] text-white/85 [text-shadow:0_1px_12px_rgb(0_0_0/0.55)]">Takes about a minute. Add your name, connect your email, and you're in.</p>
           </div>
         )}
         {step === "name" && <NameStep initial={name} onNext={(n) => { setName(n); next("connections"); }} />}
-        {step === "connections" && <ConnectionsStep gmailResult={gmailResult} onNext={() => next("engage", 750)} />}
-        {step === "engage" && (
-          <div className="engage-wrap flex flex-col items-center gap-7 text-center">
-            <p className="setup-ink engage-title display text-[22px] text-white/90 [text-shadow:0_2px_18px_rgb(0_0_0/0.35)]">{first ? `You're all set, ${first}.` : "You're all set."}</p>
-            <EngageButton onGone={finish} />
-          </div>
-        )}
+        {step === "connections" && <ConnectionsStep gmailResult={gmailResult} onNext={() => { setLeaving(true); setTimeout(finish, 550); }} />}
       </div>
     </div>
   );

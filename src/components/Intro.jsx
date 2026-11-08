@@ -9,9 +9,9 @@ const NODES = [[14, 128], [58, 160], [101, 116], [146, 168], [194, 132], [238, 1
 });
 const WORD = "Outreach";
 
-export default function Intro({ children }) {
-  // once per browser session; the demo plays it on every load
-  const [on, setOn] = useState(() => { try { return DEMO || !sessionStorage.getItem("introSeen"); } catch { return false; } });
+export default function Intro({ children, force = false }) {
+  // once per browser session, right after setup, and on every load in the demo
+  const [on, setOn] = useState(() => { try { return force || DEMO || !sessionStorage.getItem("introSeen"); } catch { return false; } });
   useEffect(() => {
     if (!on) return;
     try { sessionStorage.setItem("introSeen", "1"); } catch {}

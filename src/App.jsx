@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
-import { api, DEMO } from "./lib/api.js";
+import { api } from "./lib/api.js";
 import Shell from "./components/Shell.jsx";
 import Login from "./pages/Login.jsx";
 import Today from "./pages/Today.jsx";
@@ -23,8 +23,7 @@ import Intro from "./components/Intro.jsx";
 
 
 // The test site sets this so setup plays on every visit.
-// The demo skips it and opens straight into the logo animation.
-const ALWAYS_SETUP = import.meta.env?.VITE_ONBOARDING_ALWAYS === "true" && !DEMO;
+const ALWAYS_SETUP = import.meta.env?.VITE_ONBOARDING_ALWAYS === "true";
 
 // Shows first-run setup until it has been finished once, then the dashboard.
 function Gate({ children }) {
@@ -45,8 +44,9 @@ function Gate({ children }) {
 
   if (setup === null) return <div className="grid min-h-screen place-items-center muted">Loading…</div>;
   if (setup) return <Setup settings={settings} onDone={async () => { await reload(); setEntered(true); setSetup(false); }} />;
-  const body = <div className={entered ? "dash-in" : undefined}>{children}</div>;
-  return look === "workspace" && !entered ? <Intro>{body}</Intro> : body;
+  // Finishing setup always plays the opening animation into the dashboard.
+  if (look === "workspace") return <Intro force={entered}>{children}</Intro>;
+  return <div className={entered ? "dash-in" : undefined}>{children}</div>;
 }
 
 export default function App() {
