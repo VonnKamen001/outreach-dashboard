@@ -19,6 +19,7 @@ import Setup from "./pages/Setup.jsx";
 import { OutreachProvider, useOutreach } from "./lib/data.jsx";
 import { applyBackground } from "./lib/backgrounds.js";
 import { setLook, useLook } from "./lib/look.js";
+import { applyPalette } from "./lib/palettes.js";
 import Intro from "./components/Intro.jsx";
 
 
@@ -41,6 +42,7 @@ function Gate({ children }) {
   // Use the background saved on the server (so it follows you between devices).
   useEffect(() => { if (!loading && settings.background && !setup) applyBackground(settings.background); }, [loading, settings.background, setup]);
   useEffect(() => { if (!loading && settings.ui && !setup) setLook(settings.ui); }, [loading, settings.ui, setup]);
+  useEffect(() => { if (!loading && settings.palette) applyPalette(settings.palette); }, [loading, settings.palette]);
 
   if (setup === null) return <div className="grid min-h-screen place-items-center muted">Loading…</div>;
   if (setup) return <Setup settings={settings} onDone={async () => { await reload(); setEntered(true); setSetup(false); }} />;

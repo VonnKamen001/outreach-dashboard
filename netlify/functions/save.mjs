@@ -11,6 +11,7 @@ import { protect } from "./_lib/http.mjs";
 import { json } from "./_lib/session.mjs";
 import { TEMPLATES } from "../../src/lib/templates.js";
 import { BACKGROUNDS } from "../../src/lib/backgrounds.js";
+import { PALETTES } from "../../src/lib/palettes.js";
 
 export const STAGES = ["Sent", "Replied", "Call Scheduled", "Call Done", "Referral", "Closed"];
 const RELATIONSHIPS = ["", "Alumni", "Cold", "Referral", "Met at event", "Recruiter"];
@@ -124,6 +125,7 @@ async function saveSettings({ settings = {} }) {
     ...("name" in settings ? { name: str(settings.name, 60) } : {}),
     ...(BACKGROUNDS.some((b) => b.id === settings.background) ? { background: settings.background } : {}),
     ...(["workspace", "glass", "studio"].includes(settings.look) ? { ui: settings.look } : {}),
+    ...(PALETTES.some((p) => p.id === settings.palette) ? { palette: settings.palette } : {}),
     ...(settings.onboarded === true ? { onboardedAt: new Date().toISOString() } : {}),
     ...(settings.onboarded === false ? { onboardedAt: null } : {}),
   };

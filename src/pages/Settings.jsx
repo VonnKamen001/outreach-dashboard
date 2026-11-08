@@ -8,6 +8,7 @@ import { useOutreach } from "../lib/data.jsx";
 import { BACKGROUNDS, applyBackground, thumbOf } from "../lib/backgrounds.js";
 import GoogleSetup from "../components/GoogleSetup.jsx";
 import { LOOKS, setLook, useLook } from "../lib/look.js";
+import { PALETTES, applyPalette } from "../lib/palettes.js";
 
 const REASONS = {
   state: "The sign-in took too long or was opened in another tab. Try again.",
@@ -137,6 +138,33 @@ function Preferences() {
   );
 }
 
+// Color themes for the Workspace look; clicking one recolors the whole app right away.
+function PalettePicker({ save }) {
+  const { settings } = useOutreach();
+  const [picked, setPicked] = useState(() => { try { return localStorage.getItem("ws-palette") || settings.palette || "forest"; } catch { return "forest"; } });
+  const pick = (id) => { setPicked(id); applyPalette(id); save("settings", { settings: { palette: id } }).catch(() => {}); };
+  return (
+    <div className="flex flex-col gap-2">
+      <span className="faint text-[11px]">Colors</span>
+      <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
+        {PALETTES.map((p) => (
+          <button key={p.id} type="button" onClick={() => pick(p.id)} aria-pressed={picked === p.id} title={p.name}
+            className={`flex flex-col items-center gap-1.5 rounded-[14px] border-2 p-2 transition ${picked === p.id ? "border-[var(--color-accent)]" : "border-[var(--edge)] hover:border-[var(--ink-faint)]"}`}>
+            <span className="relative h-9 w-full overflow-hidden rounded-lg" style={{ background: p.base }}>
+              <i className="absolute inset-y-1 left-1 w-2.5 rounded-full" style={{ background: p.deep }} />
+              <i className="absolute left-5 right-1 top-1 h-3 rounded-[4px]" style={{ background: `linear-gradient(135deg, ${p.deep2}, ${p.deep})` }} />
+              <i className="absolute bottom-1 left-5 h-2.5 w-4 rounded-full" style={{ background: p.soft }} />
+              <i className="absolute bottom-1 left-10 h-2.5 w-3 rounded-full" style={{ background: p.warm }} />
+              <i className="absolute bottom-1 right-1 h-2.5 w-3 rounded-full" style={{ background: p.strong }} />
+            </span>
+            <span className="text-[11px] font-medium">{p.name}</span>
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 function LookPicker({ save }) {
   const look = useLook();
   const pick = (id) => { setLook(id); save("settings", { settings: { look: id } }).catch(() => {}); };
@@ -182,6 +210,7 @@ function Profile() {
         </div>
       </label>
       <LookPicker save={save} />
+      {look === "workspace" && <PalettePicker save={save} />}
       <div className="flex flex-col gap-2">
         <span className="faint text-[11px]">Background{look === "studio" ? " (shows in the Glass look)" : ""}</span>
         <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">

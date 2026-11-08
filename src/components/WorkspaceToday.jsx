@@ -27,19 +27,19 @@ function Banner() {
     <section className="ws-card flex flex-wrap items-center justify-between gap-4 rounded-[22px] p-6 text-white" style={{ background: "var(--ws-dark)", boxShadow: "var(--shadow)" }}>
       <div className="min-w-0">
         <p className="text-[12px] text-white/60">{hello}{first ? `, ${first}` : ""}</p>
-        <h1 className="mt-1 text-[26px] font-semibold leading-tight tracking-[-0.02em] sm:text-[30px]">Networking's always <span className="serif-accent text-[#bdf0d6]">better</span> together</h1>
+        <h1 className="mt-1 text-[26px] font-semibold leading-tight tracking-[-0.02em] sm:text-[30px]">Networking's always <span className="serif-accent text-[var(--p-soft)]">better</span> together</h1>
         <p className="mt-1.5 max-w-md text-[12.5px] text-white/60">{parts.length ? `${parts.join(" · ")}.` : "You're all caught up. A good day to reach out to someone new."}</p>
-        <Link to="/compose" className="mt-4 inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-[12.5px] font-semibold text-white shadow-[0_8px_22px_-8px_rgb(242_136_58/.9)] transition hover:brightness-110" style={{ background: "var(--ws-orange)" }}>
+        <Link to="/compose" className="mt-4 inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-[12.5px] font-semibold text-white shadow-[0_8px_22px_-8px_var(--p-warm)] transition hover:brightness-110" style={{ background: "var(--ws-orange)" }}>
           <Plus size={14} /> New email
         </Link>
       </div>
       <div className="flex flex-col items-end gap-2">
         <div className="flex items-center">
           {recent.length > 4 && <span className="mr-1 text-[11px] text-white/60">+{recent.length - 4}</span>}
-          {recent.map((c, i) => <span key={c.email} className="rounded-full ring-2 ring-[#12382a]" style={{ marginLeft: i ? -10 : 0 }}><Avatar name={c.name} size={38} /></span>)}
+          {recent.map((c, i) => <span key={c.email} className="rounded-full ring-2 ring-[var(--p-deep-2)]" style={{ marginLeft: i ? -10 : 0 }}><Avatar name={c.name} size={38} /></span>)}
         </div>
         <span className="flex items-center gap-1.5 rounded-full bg-white/10 px-2.5 py-1 text-[11px] text-white/80">
-          <i className="h-1.5 w-1.5 rounded-full bg-[#4ade80]" /> {stats.thisWeek.replies} {stats.thisWeek.replies === 1 ? "reply" : "replies"} this week
+          <i className="h-1.5 w-1.5 rounded-full bg-[var(--p-strong-2)]" /> {stats.thisWeek.replies} {stats.thisWeek.replies === 1 ? "reply" : "replies"} this week
         </span>
       </div>
     </section>
@@ -53,13 +53,13 @@ function People() {
   return (
     <section className={card}>
       <div className="mb-4 flex items-center justify-between">
-        <h2 className="flex items-center gap-2 text-[14px] font-medium">People <span className="flex items-center gap-1 rounded-full bg-[#bdf0d6]/60 px-2 py-0.5 text-[10px] font-semibold text-[#0f5a3c] light:bg-[#d8f5e6]"><i className="h-1.5 w-1.5 rounded-full bg-[#10b981]" />{talking}</span></h2>
+        <h2 className="flex items-center gap-2 text-[14px] font-medium">People <span className="flex items-center gap-1 rounded-full bg-[var(--p-soft)]/60 px-2 py-0.5 text-[10px] font-semibold text-[var(--p-ink)] light:bg-[var(--p-soft-2)]"><i className="h-1.5 w-1.5 rounded-full bg-[var(--p-strong)]" />{talking}</span></h2>
         <Link to="/contacts" aria-label="All contacts" className="faint hover:text-[var(--ink)]"><Plus size={15} className="rounded-full border border-current p-[1px]" /></Link>
       </div>
       <div className="grid grid-cols-3 gap-x-2 gap-y-4">
         {shown.map((c) => (
           <button key={c.email} onClick={() => openContact(c.email)} className="flex min-w-0 flex-col items-center gap-1.5 text-center">
-            <span className={`rounded-full p-[2px] ${c.repliedAt ? "ring-2 ring-[#10b981]/70" : ""}`}><Avatar name={c.name} size={44} /></span>
+            <span className={`rounded-full p-[2px] ${c.repliedAt ? "ring-2 ring-[var(--p-strong)]/70" : ""}`}><Avatar name={c.name} size={44} /></span>
             <span className="w-full truncate text-[11px] leading-tight">{c.name.split(" ")[0]}<span className="faint block truncate">{c.firm || " "}</span></span>
           </button>
         ))}
@@ -72,9 +72,9 @@ function ResponseTime() {
   const { stats } = useOutreach();
   const total = stats.speed.reduce((n, s) => n + s.n, 0) || 1;
   const buckets = [
-    { label: "Same day", n: stats.speed[0].n + stats.speed[1].n, color: "#0f9f6e" },
-    { label: "1–3 days", n: stats.speed[2].n, color: "#34d399" },
-    { label: "Slower", n: stats.speed[3].n + stats.speed[4].n, color: "#a7e9c9" },
+    { label: "Same day", n: stats.speed[0].n + stats.speed[1].n, color: "var(--p-strong)" },
+    { label: "1–3 days", n: stats.speed[2].n, color: "var(--p-strong-2)" },
+    { label: "Slower", n: stats.speed[3].n + stats.speed[4].n, color: "var(--p-strong-3)" },
   ];
   const med = stats.medianResponseHours;
   return (
@@ -102,9 +102,9 @@ function ReplyRate() {
   const w = stats.thisWeek;
   const max = Math.max(1, w.sent, w.replies, w.calls);
   const bars = [
-    { label: "Sent", v: w.sent, bg: "linear-gradient(180deg,#ffd2ae,#f7a76a)" },
-    { label: "Replies", v: w.replies, bg: "linear-gradient(180deg,#6ee7b7,#0f9f6e)" },
-    { label: "Calls", v: w.calls, bg: "linear-gradient(180deg,#ffd2ae,#f7a76a)" },
+    { label: "Sent", v: w.sent, bg: "linear-gradient(180deg,var(--p-warm-soft),var(--p-warm))" },
+    { label: "Replies", v: w.replies, bg: "linear-gradient(180deg,var(--p-strong-2),var(--p-strong))" },
+    { label: "Calls", v: w.calls, bg: "linear-gradient(180deg,var(--p-warm-soft),var(--p-warm))" },
   ];
   return (
     <section className={card}>
@@ -142,13 +142,13 @@ function Statistics() {
         <h2 className="text-[14px] font-medium">Statistics</h2>
         <div className="flex rounded-full bg-[var(--tile-hover)] p-0.5 text-[11px]">
           {[["week", "Weekly"], ["month", "Monthly"]].map(([k, l]) => (
-            <button key={k} onClick={() => setRange(k)} className={`rounded-full px-2.5 py-1 ${range === k ? "bg-[#0f2a21] text-white" : "faint"}`}>{l}</button>
+            <button key={k} onClick={() => setRange(k)} className={`rounded-full px-2.5 py-1 ${range === k ? "bg-[var(--p-deep)] text-white" : "faint"}`}>{l}</button>
           ))}
         </div>
       </div>
       <p className="mt-3 flex items-baseline gap-2"><span className="tabular text-[34px] font-light tracking-[-0.03em]">{pad2(s.sent)}</span><span className="faint text-[20px] font-light">|</span><span className="tabular text-[34px] font-light tracking-[-0.03em]">{pad2(goal)}</span><span className="faint text-[11px]">emails sent of your goal</span></p>
       <div className="mt-2 flex h-6 items-end gap-[3px]" aria-label={`${s.sent} of ${goal}`}>
-        {Array.from({ length: ticks }, (_, i) => <span key={i} className="flex-1 rounded-[2px]" style={{ height: i < on ? "100%" : "55%", background: i < on ? "#0f9f6e" : "var(--track)" }} />)}
+        {Array.from({ length: ticks }, (_, i) => <span key={i} className="flex-1 rounded-[2px]" style={{ height: i < on ? "100%" : "55%", background: i < on ? "var(--p-strong)" : "var(--track)" }} />)}
       </div>
       <div className="mt-4 grid grid-cols-2 gap-3">
         <div className="rounded-2xl bg-[var(--tile-hover)] p-4 text-center">
@@ -171,11 +171,11 @@ function NextEvent() {
   const e = stats.upcoming[0];
   return (
     <Link to="/calendar" className="ws-card flex items-center gap-3 rounded-[22px] p-3 text-white" style={{ background: "var(--ws-dark)", boxShadow: "var(--shadow)" }}>
-      <span className="flex min-w-0 flex-1 items-center gap-3 rounded-full bg-white px-3 py-2 text-[#0f2a21]">
-        <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-[#d8f5e6]"><CalendarDays size={14} /></span>
+      <span className="flex min-w-0 flex-1 items-center gap-3 rounded-full bg-white px-3 py-2 text-[var(--p-deep)]">
+        <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-[var(--p-soft-2)]"><CalendarDays size={14} /></span>
         <span className="min-w-0 leading-tight">
           <span className="block truncate text-[12.5px] font-medium">{e ? e.title : "Nothing on the calendar this week"}</span>
-          <span className="block text-[10.5px] text-[#0f2a21]/55">{e ? new Date(`${e.date}T${e.time || "12:00"}`).toLocaleString("en-US", { weekday: "short", month: "short", day: "numeric", ...(e.time ? { hour: "numeric", minute: "2-digit" } : {}) }) : "Add deadlines and calls in Calendar"}</span>
+          <span className="block text-[10.5px] text-[var(--p-deep)]/55">{e ? new Date(`${e.date}T${e.time || "12:00"}`).toLocaleString("en-US", { weekday: "short", month: "short", day: "numeric", ...(e.time ? { hour: "numeric", minute: "2-digit" } : {}) }) : "Add deadlines and calls in Calendar"}</span>
         </span>
       </span>
       <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full border border-white/25"><ArrowUpRight size={14} /></span>
@@ -188,11 +188,11 @@ function AutomationCard() {
   const queued = scheduled.filter((x) => x.email?.source === "automation" && x.status === "pending").length;
   return (
     <section className={`${card} flex gap-4`}>
-      <div className="flex w-[42%] flex-col justify-between rounded-2xl p-3" style={{ background: "linear-gradient(160deg,#e9fbf2,#fff2e6)" }}>
-        <span className="grid h-7 w-7 place-items-center rounded-lg bg-[#0f2a21] text-white"><Zap size={14} /></span>
-        <div className="mt-6 text-[#0f2a21]">
+      <div className="flex w-[42%] flex-col justify-between rounded-2xl p-3" style={{ background: "linear-gradient(160deg,var(--p-soft-2),var(--p-warm-tint))" }}>
+        <span className="grid h-7 w-7 place-items-center rounded-lg bg-[var(--p-deep)] text-white"><Zap size={14} /></span>
+        <div className="mt-6 text-[var(--p-deep)]">
           <p className="text-[13px] font-semibold">Autopilot</p>
-          <ul className="mt-1 space-y-0.5 text-[10px] text-[#0f2a21]/60">
+          <ul className="mt-1 space-y-0.5 text-[10px] text-[var(--p-deep)]/60">
             <li>✓ Finds people near you</li><li>✓ Looks up emails</li><li>✓ Sends on your schedule</li>
           </ul>
         </div>
@@ -200,7 +200,7 @@ function AutomationCard() {
       <div className="flex min-w-0 flex-1 flex-col">
         <p className="text-[17px] font-semibold leading-tight tracking-[-0.01em]">Put outreach on <span className="serif-accent">autopilot</span></p>
         <p className="faint mt-1.5 text-[11.5px] leading-snug">{queued ? `${queued} email${queued === 1 ? "" : "s"} queued to go out.` : "Approve one email and it reaches new people every day."}</p>
-        <Link to="/automation" className="mt-auto inline-flex w-fit items-center gap-1.5 rounded-full bg-[#bdf0d6] px-3.5 py-1.5 text-[12px] font-semibold text-[#0f3a2c]">
+        <Link to="/automation" className="mt-auto inline-flex w-fit items-center gap-1.5 rounded-full bg-[var(--p-soft)] px-3.5 py-1.5 text-[12px] font-semibold text-[var(--p-ink)]">
           <Zap size={12} /> {queued ? "Open automation" : "Set up automation"}
         </Link>
       </div>
@@ -232,10 +232,10 @@ function Week() {
         {days.map((d) => {
           const k = ymd(d), on = k === picked, n = byDay(k).length;
           return (
-            <button key={k} onClick={() => setPicked(k)} className={`flex flex-col items-center gap-1 rounded-2xl py-2 text-[11px] transition ${on ? "bg-[#0f2a21] text-white" : "hover:bg-[var(--tile-hover)]"}`}>
+            <button key={k} onClick={() => setPicked(k)} className={`flex flex-col items-center gap-1 rounded-2xl py-2 text-[11px] transition ${on ? "bg-[var(--p-deep)] text-white" : "hover:bg-[var(--tile-hover)]"}`}>
               <span className={on ? "text-white/70" : "faint"}>{d.toLocaleDateString("en-US", { weekday: "short" })}</span>
               <span className="text-[14px] font-medium">{d.getDate()}</span>
-              <span className="flex h-1 gap-0.5">{Array.from({ length: Math.min(n, 3) }, (_, i) => <i key={i} className={`h-1 w-1 rounded-full ${on ? "bg-white" : "bg-[#0f9f6e]"}`} />)}</span>
+              <span className="flex h-1 gap-0.5">{Array.from({ length: Math.min(n, 3) }, (_, i) => <i key={i} className={`h-1 w-1 rounded-full ${on ? "bg-white" : "bg-[var(--p-strong)]"}`} />)}</span>
             </button>
           );
         })}
@@ -243,7 +243,7 @@ function Week() {
       <ul className="mt-2 space-y-1">
         {list.length ? list.slice(0, 3).map((e) => (
           <li key={e.id} className="flex items-center gap-2 rounded-xl px-2 py-1.5 text-[12px]">
-            <i className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#0f9f6e]" /><span className="min-w-0 flex-1 truncate">{e.title}</span><span className="faint shrink-0">{e.time}</span>
+            <i className="h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--p-strong)]" /><span className="min-w-0 flex-1 truncate">{e.title}</span><span className="faint shrink-0">{e.time}</span>
           </li>
         )) : <li className="faint px-2 py-1.5 text-[12px]">Nothing on this day.</li>}
       </ul>
@@ -251,7 +251,7 @@ function Week() {
   );
 }
 
-const SWATCH = ["linear-gradient(150deg,#0f9f6e,#bdf0d6)", "linear-gradient(150deg,#1d4ed8,#a5c4ff)", "linear-gradient(150deg,#f2883a,#ffd9b8)", "linear-gradient(150deg,#0f2a21,#3c7a62)"];
+const SWATCH = ["linear-gradient(150deg,var(--p-strong),var(--p-soft))", "linear-gradient(150deg,#1d4ed8,#a5c4ff)", "linear-gradient(150deg,var(--p-warm),var(--p-warm-soft))", "linear-gradient(150deg,var(--p-deep),var(--p-strong))"];
 
 function Firms() {
   const { firmList } = useOutreach();
@@ -297,7 +297,7 @@ function UpNext() {
       </div>
       <div className="mt-2 flex gap-4 border-b border-[var(--edge)] text-[11.5px]">
         {tabs.map(([k, l, n]) => (
-          <button key={k} onClick={() => setTab(k)} className={`-mb-px border-b-2 pb-1.5 ${tab === k ? "border-[#0f9f6e] font-medium" : "faint border-transparent"}`}>{l}{n ? ` · ${n}` : ""}</button>
+          <button key={k} onClick={() => setTab(k)} className={`-mb-px border-b-2 pb-1.5 ${tab === k ? "border-[var(--p-strong)] font-medium" : "faint border-transparent"}`}>{l}{n ? ` · ${n}` : ""}</button>
         ))}
       </div>
       <ul className="mt-2 flex flex-col gap-2">

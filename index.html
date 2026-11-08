@@ -20,6 +20,11 @@
         // The first time on Workspace, start in light mode
         if (!look) { document.documentElement.classList.add("light"); localStorage.setItem("theme", "light"); localStorage.setItem("ui-look", "workspace"); }
       } catch { document.documentElement.dataset.look = "workspace"; }
+      // Workspace color theme
+      try {
+        const vars = localStorage.getItem("ws-palette-vars");
+        if (vars) document.documentElement.style.cssText += ";" + vars;
+      } catch {}
       // Paint the chosen background before the app loads.
       try {
         const bases = { "la-jolla": "#6b4a33", "pine-forest": "#513c25", "alpine-village": "#594744", "lakeside-sunset": "#745444", "mountain-valley": "#695245" };
