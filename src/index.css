@@ -231,7 +231,8 @@ body {
   --good: var(--p-strong-2);
   --warn: var(--p-strong-3);
   --color-accent: var(--p-strong);
-  --ws-bg: radial-gradient(1200px 700px at 0% 0%, var(--p-deep-2) 0%, transparent 60%), radial-gradient(900px 600px at 100% 100%, var(--p-deep) 0%, transparent 60%), var(--p-dbase);
+  /* Aurora: soft blue patches drifting in from the corners */
+  --ws-bg: radial-gradient(760px 560px at 10% 6%, #2a4a9e 0%, transparent 65%), radial-gradient(700px 520px at 92% 14%, #1f3a85 0%, transparent 62%), radial-gradient(900px 640px at 72% 98%, #233f8f 0%, transparent 60%), radial-gradient(640px 520px at 4% 92%, #15275e 0%, transparent 60%), var(--p-dbase);
   --ws-rail: var(--p-dbase);
   --ws-dark: linear-gradient(135deg, var(--p-deep-2), var(--p-deep));
   --ws-mint: var(--p-soft);
@@ -252,7 +253,7 @@ body {
   --good: var(--p-strong);
   --warn: var(--p-strong-2);
   --color-accent: var(--p-deep);
-  --ws-bg: radial-gradient(1100px 700px at 0% 0%, var(--p-tint-1) 0%, transparent 62%), radial-gradient(900px 640px at 100% 100%, var(--p-tint-2) 0%, transparent 60%), var(--p-base);
+  --ws-bg: radial-gradient(760px 560px at 10% 6%, #8eacff 0%, transparent 62%), radial-gradient(700px 520px at 92% 14%, #a9d2ff 0%, transparent 62%), radial-gradient(900px 640px at 72% 98%, #9fb3ff 0%, transparent 60%), radial-gradient(640px 520px at 4% 92%, #c4d6ff 0%, transparent 60%), #eef2fc;
   --ws-rail: var(--p-deep);
   --ws-dark: linear-gradient(135deg, var(--p-deep-2), var(--p-deep));
   color-scheme: light;
@@ -270,9 +271,9 @@ body {
 @media (min-width: 1024px) {
   [data-look="workspace"] .shell-wrap { max-width: none; padding: 5.6rem 1.25rem 1.25rem 5.6rem; gap: 1.25rem; }
   [data-look="workspace"] .shell-main {
-    background: color-mix(in srgb, var(--panel) 55%, transparent); border: 1px solid var(--edge);
+    background: color-mix(in srgb, var(--panel) 18%, transparent); border: 1px solid color-mix(in srgb, #fff 35%, transparent);
     box-shadow: none; border-radius: 28px; padding: 1.5rem 1.6rem 1.75rem;
-    backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+    backdrop-filter: blur(30px); -webkit-backdrop-filter: blur(30px);
   }
   [data-look="workspace"] .shell-rail { top: 5.6rem; }
 }
