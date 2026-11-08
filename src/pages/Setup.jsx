@@ -265,13 +265,16 @@ function paintPill(btn) {
   const h = r.height, w = r.width, rad = h / 2;
   const pill = new Path2D();
   pill.moveTo(rad, 0); pill.arcTo(w, 0, w, h, rad); pill.arcTo(w, h, 0, h, rad); pill.arcTo(0, h, 0, 0, rad); pill.arcTo(0, 0, w, 0, rad); pill.closePath();
-  const fill = g.createLinearGradient(0, 0, 0, h);
-  fill.addColorStop(0, "rgba(255,255,255,0.34)"); fill.addColorStop(1, "rgba(255,255,255,0.16)");
-  g.fillStyle = "rgba(40,30,25,0.18)"; g.fill(pill);
-  g.fillStyle = fill; g.fill(pill);
-  g.strokeStyle = "rgba(255,255,255,0.55)"; g.lineWidth = 1.2; g.stroke(pill);
-  // label + arrow where the real ones sit
+  // colors come from the button's CSS (--pill-top/--pill-bottom/--pill-edge), so the pixels match what you see
   const cs = getComputedStyle(btn);
+  const v = (name, fallback) => cs.getPropertyValue(name).trim() || fallback;
+  const dark = Boolean(cs.getPropertyValue("--pill-top").trim());
+  const fill = g.createLinearGradient(0, 0, 0, h);
+  fill.addColorStop(0, v("--pill-top", "rgba(255,255,255,0.34)")); fill.addColorStop(1, v("--pill-bottom", "rgba(255,255,255,0.16)"));
+  if (!dark) { g.fillStyle = "rgba(40,30,25,0.18)"; g.fill(pill); }
+  g.fillStyle = fill; g.fill(pill);
+  g.strokeStyle = v("--pill-edge", "rgba(255,255,255,0.55)"); g.lineWidth = 1.2; g.stroke(pill);
+  // label + arrow where the real ones sit
   const label = btn.querySelector("[data-label]").getBoundingClientRect();
   g.fillStyle = "#fff"; g.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`; g.textBaseline = "middle";
   g.fillText("Engage Dashboard", label.left - r.left, h / 2 + 0.5);
@@ -418,11 +421,11 @@ export default function Setup({ settings, onDone }) {
       <div key={step} className={`setup-step flex w-full justify-center ${leaving ? (step === "intro" ? "is-fading-far" : "is-leaving") : ""}`}>
         {step === "intro" && (
           <div className="flex flex-col items-center gap-6 text-center">
-            <p className="text-[12px] font-semibold uppercase tracking-[0.22em] text-white/80 [text-shadow:0_1px_12px_rgb(0_0_0/0.5)]">Outreach Dashboard</p>
+            <p className="setup-ink text-[12px] font-semibold uppercase tracking-[0.22em] text-white/80 [text-shadow:0_1px_12px_rgb(0_0_0/0.5)]">Outreach Dashboard</p>
             <button type="button" onClick={() => next("name", 900)} className="engage-pill engage-pill--intro">
               Engage set up
             </button>
-            <p className="max-w-xs text-[13px] text-white/85 [text-shadow:0_1px_12px_rgb(0_0_0/0.55)]">Takes about a minute. Connect your email, pick a look, and you're in.</p>
+            <p className="setup-ink max-w-xs text-[13px] text-white/85 [text-shadow:0_1px_12px_rgb(0_0_0/0.55)]">Takes about a minute. Connect your email, pick a look, and you're in.</p>
           </div>
         )}
         {step === "name" && <NameStep initial={name} onNext={(n) => { setName(n); next("connections"); }} />}
@@ -430,7 +433,7 @@ export default function Setup({ settings, onDone }) {
         {step === "background" && <BackgroundStep onNext={() => next("engage", 750)} />}
         {step === "engage" && (
           <div className="engage-wrap flex flex-col items-center gap-7 text-center">
-            <p className="engage-title display text-[22px] text-white/90 [text-shadow:0_2px_18px_rgb(0_0_0/0.35)]">{first ? `You're all set, ${first}.` : "You're all set."}</p>
+            <p className="setup-ink engage-title display text-[22px] text-white/90 [text-shadow:0_2px_18px_rgb(0_0_0/0.35)]">{first ? `You're all set, ${first}.` : "You're all set."}</p>
             <EngageButton onGone={finish} />
           </div>
         )}
