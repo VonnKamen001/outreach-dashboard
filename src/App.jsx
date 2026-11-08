@@ -19,26 +19,8 @@ import Setup from "./pages/Setup.jsx";
 import { OutreachProvider, useOutreach } from "./lib/data.jsx";
 import { applyBackground } from "./lib/backgrounds.js";
 import { setLook, useLook } from "./lib/look.js";
-import Logo from "./components/Logo.jsx";
+import Intro from "./components/Intro.jsx";
 
-// Workspace opening: logo on dark green, it slides to the corner, then the dashboard opens in a circle.
-function Intro({ children }) {
-  const [on, setOn] = useState(() => { try { return !sessionStorage.getItem("introSeen"); } catch { return false; } });
-  useEffect(() => {
-    if (!on) return;
-    try { sessionStorage.setItem("introSeen", "1"); } catch {}
-    const t = setTimeout(() => setOn(false), 3000);
-    return () => clearTimeout(t);
-  }, [on]);
-  if (!on) return children;
-  return (
-    <>
-      <div className="ws-intro" aria-hidden />
-      <div className="ws-intro-logo" aria-hidden><Logo size={30} /><span>Outreach Workspace</span></div>
-      <div className="ws-reveal">{children}</div>
-    </>
-  );
-}
 
 // The test site sets this so setup plays on every visit.
 const ALWAYS_SETUP = import.meta.env?.VITE_ONBOARDING_ALWAYS === "true";
