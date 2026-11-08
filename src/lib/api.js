@@ -52,6 +52,19 @@ const realApi = {
   writeReply: (threadId, times) => post("/api/reply-draft", { threadId, action: "write", times }),
   saveReplyDraft: (threadId, text) => post("/api/reply-draft", { threadId, action: "save", text }),
 
+  pitches: () => request("/api/pitches"),
+  pitchAction: (action, extra = {}) => post("/api/pitches", { action, ...extra }),
+  uploadDeck: async (id, file) => {
+    const res = await fetch(`/api/pitch-deck?${new URLSearchParams({ id, name: file.name })}`, {
+      method: "POST", credentials: "same-origin", headers: { "content-type": file.type || "application/octet-stream" }, body: file,
+    });
+    const body = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(body.error || (res.status === 413 ? "Decks can be up to 5 MB." : res.statusText));
+    return body;
+  },
+  removeDeck: (id) => request(`/api/pitch-deck?id=${encodeURIComponent(id)}`, { method: "DELETE" }),
+  deckUrl: (id) => `/api/pitch-deck?id=${encodeURIComponent(id)}`,
+
   send: (payload) => post("/api/send", payload),
   syncReplies: () => request("/api/emails", { method: "POST" }),
 

@@ -301,4 +301,52 @@ export const demoApi = {
   importClear: async () => ({ ok: true }),
 };
 
+/* stock pitches: one sample, with made-up numbers for a made-up company */
+let pitches = [{
+  id: "demo-pitch-1", ticker: "NWSC", company: "Northwind Semiconductor (sample)", sector: "Semiconductors", call: "Long",
+  price: 42.1, target: 55, horizon: "Q1 2027", status: "Ready",
+  overview: "Northwind designs high-speed connectivity chips for AI data centers. Revenue is growing fast as cloud providers build out GPU clusters, and margins are expanding as newer products ramp.",
+  thesis: ["AI data center buildout drives multi-year demand for faster connections", "Gross margin expanding as next-gen products ship in volume", "Trades at a discount to peers despite faster growth"],
+  comps: [
+    { name: "Peer One", ticker: "PONE", evEbitda: 28.4, pe: 41.2, evRev: 11.8 },
+    { name: "Peer Two", ticker: "PTWO", evEbitda: 22.1, pe: 33.5, evRev: 8.9 },
+    { name: "Peer Three", ticker: "PTHR", evEbitda: 31.0, pe: 47.8, evRev: 13.2 },
+  ],
+  catalysts: "Next earnings report; new hyperscaler customer announcement; product launch at the spring trade show.",
+  risks: "Customer concentration; chip cycle downturn; export restrictions.",
+  notes: "Sample pitch with made-up numbers, for the demo.",
+  deck: null, createdAt: iso(ago(6)), updatedAt: iso(ago(1)),
+}];
+const deckFiles = new Map();
+Object.assign(demoApi, {
+  pitches: async () => { await wait(120); return { pitches: structuredClone(pitches) }; },
+  pitchAction: async (action, { pitch, id } = {}) => {
+    await wait(200);
+    if (action === "delete") { pitches = pitches.filter((p) => p.id !== id); deckFiles.delete(id); return { ok: true, pitches: structuredClone(pitches) }; }
+    if (!pitch?.ticker && !pitch?.company) throw new Error("Add a ticker or company name.");
+    const old = pitches.find((p) => p.id === pitch.id);
+    const next = { ...pitch, ticker: String(pitch.ticker || "").toUpperCase(), id: old?.id || uid(), deck: old?.deck || null, createdAt: old?.createdAt || iso(Date.now()), updatedAt: iso(Date.now()) };
+    pitches = old ? pitches.map((p) => (p.id === next.id ? next : p)) : [next, ...pitches];
+    return { ok: true, pitch: structuredClone(next), pitches: structuredClone(pitches) };
+  },
+  uploadDeck: async (id, file) => {
+    await wait(400);
+    const kind = /\.pdf$/i.test(file.name) ? "pdf" : /\.pptx$/i.test(file.name) ? "pptx" : null;
+    if (!kind) throw new Error("Upload a PDF or a PowerPoint (.pptx) file.");
+    if (file.size > 5 * 1024 * 1024) throw new Error("Decks can be up to 5 MB. Try exporting a smaller PDF.");
+    const p = pitches.find((x) => x.id === id);
+    if (!p) throw new Error("Save the pitch first.");
+    deckFiles.set(id, URL.createObjectURL(file));
+    p.deck = { name: file.name, kind, size: file.size, uploadedAt: iso(Date.now()) };
+    return { ok: true, pitch: structuredClone(p) };
+  },
+  removeDeck: async (id) => {
+    const p = pitches.find((x) => x.id === id);
+    if (p) p.deck = null;
+    deckFiles.delete(id);
+    return { ok: true, pitch: structuredClone(p) };
+  },
+  deckUrl: (id) => deckFiles.get(id) || "#",
+});
+
 export const resetDemo = () => { db = seed(); db.automation.config.template = SAMPLE; };

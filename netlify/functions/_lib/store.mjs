@@ -10,3 +10,7 @@ export async function getJSON(key, fallback) {
 
 export const setJSON = (key, value) => store().setJSON(key, value);
 export const remove = (key) => store().delete(key);
+
+// Files (like pitch decks) are kept as raw bytes next to a little metadata.
+export const setBytes = (key, bytes, metadata = {}) => store().set(key, bytes, { metadata });
+export const getBytes = (key) => store().getWithMetadata(key, { type: "arrayBuffer" });

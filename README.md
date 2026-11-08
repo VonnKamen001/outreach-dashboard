@@ -162,3 +162,11 @@ saving and connecting are pretend and reset on reload. Use it for presenting.
 4. Pauses itself if more than a quarter of recent automated emails bounce.
 
 Runs every 15 minutes on Netlify's scheduler (`automation-run`); queued emails go out through the scheduled-send runner.
+
+## Stock pitches
+
+The **Stock pitches** page (presentation icon in the left bar) holds pitches in the club's
+3-slide format: company overview, comparable companies (with peer medians), and the call
+(long/short, price target, return if right, three reasons, catalysts, risks). A speaking-time
+bar estimates the 3-minute limit. Each pitch can keep its finished deck (PDF or .pptx, up to
+5 MB), stored privately in Netlify Blobs and opened through `/api/pitch-deck`.
