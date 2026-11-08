@@ -24,7 +24,7 @@ export default function Analytics() {
         <>
           <div className="grid gap-4 md:grid-cols-2">
             <motion.div {...rise(1)} className="min-w-0">
-              <Meter title="Reply rate" value={`${Math.round(stats.replyRate * 100)}%`} note={`${stats.replied} of ${stats.sent} replied`} fill={stats.replyRate} color="bg-[#7dd3c0]" />
+              <Meter title="Reply rate" value={`${Math.round(stats.replyRate * 100)}%`} note={`${stats.replied} of ${stats.sent} replied`} fill={stats.replyRate} color="bg-[var(--p-strong-2)]" />
             </motion.div>
             <motion.div {...rise(2)} className="min-w-0">
               <Meter title="Delivered" value={`${Math.round(stats.delivered * 100)}%`} note={stats.bounced ? `${stats.bounced} bounced` : "No bounces"} fill={stats.delivered} color="bg-accent" />
@@ -54,7 +54,7 @@ export default function Analytics() {
 
 function Funnel({ steps }) {
   const top = Math.max(1, steps[0].n);
-  const colors = ["bg-[var(--ink)]/55 light:bg-[var(--ink)]/25", "bg-[#7dd3c0]", "bg-accent", "bg-[var(--good)]"];
+  const colors = ["bg-[var(--ink)]/55 light:bg-[var(--ink)]/25", "bg-[var(--p-strong-2)]", "bg-accent", "bg-[var(--good)]"];
   return (
     <Tile title="Outreach funnel" right={<span className="faint text-[11px]">people</span>} lift={false}>
       <div className="grid gap-3 sm:grid-cols-4">
@@ -121,7 +121,7 @@ function Speed({ speed, median, share }) {
           <li key={s.label} className="grid grid-cols-[72px_1fr_28px] items-center gap-3 text-[12px]">
             <span className="faint">{s.label}</span>
             <span className="track h-2.5 overflow-hidden rounded-full">
-              <motion.span initial={{ width: 0 }} animate={{ width: `${(s.n / max) * 100}%` }} transition={{ delay: 0.2 + i * 0.06, duration: 0.6 }} className="block h-full rounded-full bg-[#7dd3c0]" />
+              <motion.span initial={{ width: 0 }} animate={{ width: `${(s.n / max) * 100}%` }} transition={{ delay: 0.2 + i * 0.06, duration: 0.6 }} className="block h-full rounded-full bg-[var(--p-strong-2)]" />
             </span>
             <span className="tabular text-right">{s.n}</span>
           </li>
@@ -173,7 +173,7 @@ function Meter({ title, value, note, fill, color, bars = 64 }) {
   );
 }
 
-const FIRM_COLORS = ["#7dd3c0", "#3d7cf5", "#93b4fb"];
+const FIRM_COLORS = ["var(--p-strong-2)", "#3d7cf5", "#93b4fb"];
 
 function TopFirms({ firms }) {
   return (
@@ -198,7 +198,7 @@ function TopFirms({ firms }) {
   );
 }
 
-const TPL_COLORS = ["#3d7cf5", "#7dd3c0", "#93b4fb", "#c4a1ff", "var(--ink-soft)"];
+const TPL_COLORS = ["#3d7cf5", "var(--p-strong-2)", "#93b4fb", "#c4a1ff", "var(--ink-soft)"];
 
 function TemplateDonut({ templates, total }) {
   const shown = templates.slice(0, 4);

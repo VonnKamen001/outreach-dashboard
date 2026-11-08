@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
-import { LogOut, Moon, Plus, Search, Sun } from "lucide-react";
+import { BarChart3, Bell, Building2, CalendarDays, Columns3, Download, FileText, Inbox, LogOut, Moon, Plus, Search, Send, Settings, Sun, Sunrise, Users, Zap } from "lucide-react";
 import { NAV_GROUPS } from "../lib/nav.js";
 import { useTheme } from "../lib/theme.js";
 import { useLook } from "../lib/look.js";
@@ -55,37 +55,97 @@ function NavPill({ navRef, pathname }) {
   return <span aria-hidden className={`nav-pill ${pos.ready ? "is-ready" : ""} ${pos.dir}`} style={{ top: pos.top, bottom: pos.bottom }} />;
 }
 
-// Workspace look: a slim dark-green pill of icons down the left edge, labels on hover.
-function IconRail({ pathname, counts, light, toggle, onLogout, initials }) {
-  const railRef = useRef(null);
+// Workspace look, top bar: brand, the main pages as tabs, and quick controls on the right.
+// The white tab highlight stretches sideways: its leading edge runs ahead and the trailing edge catches up.
+const TOP_TABS = [
+  { to: "/", label: "Overview", icon: Sunrise, badge: "today" },
+  { to: "/replies", label: "Replies", icon: Inbox, badge: "owe" },
+  { to: "/pipeline", label: "Pipeline", icon: Columns3 },
+  { to: "/contacts", label: "Contacts", icon: Users },
+  { to: "/firms", label: "Firms", icon: Building2 },
+  { to: "/calendar", label: "Calendar", icon: CalendarDays },
+  { to: "/analytics", label: "Analytics", icon: BarChart3 },
+  { to: "/automation", label: "Automation", icon: Zap },
+];
+
+function TabPill({ navRef, pathname }) {
+  const [pos, setPos] = useState(null);
+  const prev = useRef(null);
+  const place = () => {
+    const nav = navRef.current;
+    const el = nav?.querySelector('a[aria-current="page"]');
+    if (!el) { setPos(null); prev.current = null; return; }
+    const left = el.offsetLeft, right = nav.scrollWidth - (left + el.offsetWidth);
+    const dir = prev.current == null ? "" : left > prev.current ? "going-right" : left < prev.current ? "going-left" : "";
+    prev.current = left;
+    setPos((p) => ({ left, right, dir, ready: p != null }));
+  };
+  useLayoutEffect(place, [pathname]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    const ro = new ResizeObserver(() => place());
+    if (navRef.current) ro.observe(navRef.current);
+    return () => ro.disconnect();
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  if (!pos) return null;
+  return <span aria-hidden className={`tab-pill ${pos.ready ? "is-ready" : ""} ${pos.dir}`} style={{ left: pos.left, right: pos.right }} />;
+}
+
+function TopBar({ pathname, counts, light, toggle, onLogout, initials, first }) {
+  const tabsRef = useRef(null);
+  const needs = counts.today || 0;
   return (
-    <div className="ws-rail hidden lg:flex">
-      <Link to="/" aria-label="Today" className="grid h-10 w-10 place-items-center text-white"><Logo size={22} /></Link>
-      <span className="ws-sep" />
-      <nav ref={railRef} aria-label="Main">
-        <NavPill navRef={railRef} pathname={pathname} />
-        {NAV_GROUPS.map((g, gi) => (
-          <div key={g.label} className="contents">
-            {gi > 0 && <span className="ws-sep" />}
-            {g.items.map(({ to, label, icon: Icon, badge }) => (
-              <NavLink key={to} to={to} end aria-label={label}>
-                <Icon size={17} className="relative" />
-                {counts[badge] > 0 && <span className="ws-dot" />}
-                <span className="ws-tip">{label}{counts[badge] > 0 ? ` · ${counts[badge]}` : ""}</span>
-              </NavLink>
-            ))}
-          </div>
+    <header className="ws-top hidden lg:flex">
+      <Link to="/" className="flex shrink-0 items-center gap-2.5 pr-2">
+        <span className="grid h-9 w-9 place-items-center rounded-[11px] bg-white text-[var(--p-deep)]"><Logo size={20} /></span>
+        <span className="leading-tight">
+          <span className="block text-[14px] font-semibold text-white">{first ? `${first}'s Outreach` : "Outreach"}</span>
+          <span className="block text-[10.5px] text-white/55">Internship season</span>
+        </span>
+      </Link>
+      <nav ref={tabsRef} className="ws-tabs" aria-label="Main">
+        <TabPill navRef={tabsRef} pathname={pathname} />
+        {TOP_TABS.map(({ to, label, icon: Icon, badge }) => (
+          <NavLink key={to} to={to} end title={label}>
+            <Icon size={14} className="shrink-0" />
+            <span className="hidden xl:inline">{label}</span>
+            {counts[badge] > 0 && <span className="ws-count">{counts[badge]}</span>}
+          </NavLink>
         ))}
       </nav>
-      <div className="mt-auto flex flex-col items-center gap-1">
-        <button onClick={toggle} className="ws-ico" aria-label={light ? "Dark mode" : "Light mode"}>
-          {light ? <Moon size={16} /> : <Sun size={16} />}<span className="ws-tip">{light ? "Dark mode" : "Light mode"}</span>
+      <div className="ml-auto flex shrink-0 items-center gap-1.5">
+        <button onClick={toggle} className="ws-top-ico" aria-label={light ? "Dark mode" : "Light mode"} title={light ? "Dark mode" : "Light mode"}>
+          {light ? <Moon size={16} /> : <Sun size={16} />}
         </button>
-        {onLogout && (
-          <button onClick={onLogout} className="ws-ico" aria-label="Log out"><LogOut size={16} /><span className="ws-tip">Log out</span></button>
-        )}
-        <span className="mt-1 grid h-9 w-9 place-items-center rounded-full bg-[var(--ws-mint)] text-[11px] font-semibold text-[#0f2a21]">{initials}</span>
+        <Link to="/replies" className="ws-top-ico relative" aria-label={`${needs} things need you`} title={`${needs} things need you`}>
+          <Bell size={16} />{needs > 0 && <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-[var(--p-warm)] ring-2 ring-[var(--ws-rail)]" />}
+        </Link>
+        {onLogout && <button onClick={onLogout} className="ws-top-ico" aria-label="Log out" title="Log out"><LogOut size={16} /></button>}
+        <Link to="/settings" aria-label="Settings" className="ml-1 grid h-9 w-9 place-items-center rounded-full bg-[var(--ws-mint)] text-[11px] font-semibold text-[var(--p-deep)] ring-2 ring-white/20">{initials}</Link>
       </div>
+    </header>
+  );
+}
+
+// Workspace look, left rail: quick actions.
+const QUICK = [
+  { to: "/compose", label: "New email", icon: Plus, primary: true },
+  { to: "/templates", label: "Templates", icon: FileText },
+  { to: "/compose?template=", label: "Write from a template", icon: Send, hidden: true },
+  { to: "/import", label: "Import from Gmail", icon: Download },
+  { to: "/settings", label: "Settings", icon: Settings },
+];
+
+function QuickRail({ onSearch }) {
+  return (
+    <div className="ws-rail hidden lg:flex" aria-label="Quick actions">
+      <button onClick={onSearch} className="ws-ico" aria-label="Search">
+        <Search size={16} /><span className="ws-tip">Search · ⌘K</span>
+      </button>
+      {QUICK.filter((q) => !q.hidden).map(({ to, label, icon: Icon, primary }) => (
+        <NavLink key={to} to={to} end aria-label={label} className={primary ? "ws-primary" : undefined}>
+          <Icon size={16} /><span className="ws-tip">{label}</span>
+        </NavLink>
+      ))}
     </div>
   );
 }
@@ -113,7 +173,8 @@ export default function Shell({ children, onLogout }) {
 
   return (
     <div className="shell-wrap mx-auto flex min-h-screen max-w-[1560px] flex-col gap-4 px-4 py-4 lg:flex-row lg:items-start lg:gap-5 lg:p-6">
-      {workspace && <IconRail pathname={pathname} counts={counts} light={light} toggle={toggle} onLogout={onLogout} initials={initials} />}
+      {workspace && <TopBar pathname={pathname} counts={counts} light={light} toggle={toggle} onLogout={onLogout} initials={initials} first={first} />}
+      {workspace && <QuickRail onSearch={() => setPalette(true)} />}
       {/* Sidebar (desktop) */}
       <aside className={`${workspace ? "!hidden" : ""} shell-sidebar panel sticky top-6 hidden max-h-[calc(100vh-3rem)] w-56 shrink-0 flex-col overflow-y-auto rounded-[26px] p-3 lg:flex`}>
         <div className="flex items-center gap-3 px-2 pb-4 pt-2">
@@ -158,7 +219,7 @@ export default function Shell({ children, onLogout }) {
 
       {/* Main column */}
       <main className="shell-main panel min-w-0 flex-1 rounded-[26px] p-4 sm:p-6">
-        <div className="mb-5 flex items-center gap-2">
+        <div className={`mb-5 flex items-center gap-2 ${workspace ? "lg:hidden" : ""}`}>
           <button onClick={() => setPalette(true)} className="tile flex min-w-0 flex-1 items-center gap-2 rounded-full px-3.5 py-2 text-left text-[12px] sm:max-w-md">
             <Search size={14} className="faint shrink-0" />
             <span className="faint min-w-0 flex-1 truncate">Search people, firms, pages…</span>

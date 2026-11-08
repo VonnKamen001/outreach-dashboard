@@ -77,8 +77,8 @@ export default function Automation() {
           <p className="muted text-[12px]">Pick who to reach and when. Approve the email once, and it sends on its own from your Gmail.</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <span className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[12px] font-semibold ${on ? "bg-emerald-400/15 text-emerald-300" : "tile"}`}>
-            <i className={`h-1.5 w-1.5 rounded-full ${on ? "bg-emerald-300" : "bg-[var(--ink-faint)]"}`} /> {on ? "On" : "Off"}
+          <span className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[12px] font-semibold ${on ? "bg-[var(--p-strong-2)]/15 text-[var(--p-strong-2)]" : "tile"}`}>
+            <i className={`h-1.5 w-1.5 rounded-full ${on ? "bg-[var(--p-strong-2)]" : "bg-[var(--ink-faint)]"}`} /> {on ? "On" : "Off"}
           </span>
           {on && <button onClick={runNow} disabled={!!busy} className="tile inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[12px] font-medium">{busy === "runNow" ? <Loader2 size={13} className="animate-spin" /> : <Zap size={13} />} Run today's batch now</button>}
           {on && <button onClick={pause} disabled={!!busy} className="tile inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[12px] font-medium"><Pause size={13} /> Pause</button>}
@@ -279,7 +279,7 @@ function FindingEmails({ keys, onChange }) {
         <b>2. Web search</b> <span className="faint">· when Apollo is out of credits or not connected. Finds public LinkedIn profiles through Brave Search, then the person's email or their firm's email format.</span>
       </p>
       {keys.brave ? (
-        <p className="faint text-[12px]"><Check size={12} className="mr-1 inline text-emerald-300" />Brave Search key saved.</p>
+        <p className="faint text-[12px]"><Check size={12} className="mr-1 inline text-[var(--p-strong-2)]" />Brave Search key saved.</p>
       ) : (
         <>
           <div className="flex gap-2">

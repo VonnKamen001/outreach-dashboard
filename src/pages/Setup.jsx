@@ -134,7 +134,7 @@ function Row({ icon, name, detail, children, status, wide }) {
 }
 
 const Connected = ({ label = "Connected" }) => (
-  <span className="inline-flex items-center gap-1 rounded-full bg-emerald-400/15 px-3 py-1.5 text-[12px] font-semibold text-emerald-300">
+  <span className="inline-flex items-center gap-1 rounded-full bg-[var(--p-strong-2)]/15 px-3 py-1.5 text-[12px] font-semibold text-[var(--p-strong-2)]">
     <Check size={13} /> {label}
   </span>
 );

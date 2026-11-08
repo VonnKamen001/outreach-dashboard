@@ -335,7 +335,7 @@ export default function WorkspaceToday() {
           </>
         )}
       </div>
-      <aside className="tile flex min-w-0 flex-col gap-6 rounded-[24px] p-5 xl:sticky xl:top-4">
+      <aside className="tile flex min-w-0 flex-col gap-6 rounded-[24px] p-5 xl:sticky xl:top-[5.6rem]">
         <Week />
         {contacts.length > 0 && <Firms />}
         <UpNext />

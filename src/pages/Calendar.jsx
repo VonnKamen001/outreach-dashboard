@@ -6,7 +6,7 @@ import { api } from "../lib/api.js";
 
 const TYPES = ["Deadline", "Info session", "Superday", "Interview", "Call", "Other"];
 const LEGEND = [...TYPES, "Google"];
-const DOT = { Deadline: "bg-[#f87171]", "Info session": "bg-[#7dd3c0]", Superday: "bg-[var(--warn)]", Interview: "bg-[var(--good)]", Call: "bg-accent", Other: "bg-[var(--ink-soft)]", Google: "bg-[#c4b5fd]" };
+const DOT = { Deadline: "bg-[#f87171]", "Info session": "bg-[var(--p-strong-2)]", Superday: "bg-[var(--warn)]", Interview: "bg-[var(--good)]", Call: "bg-accent", Other: "bg-[var(--ink-soft)]", Google: "bg-[#c4b5fd]" };
 const pad = (n) => String(n).padStart(2, "0");
 
 export default function Calendar() {
