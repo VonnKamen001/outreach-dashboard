@@ -102,9 +102,9 @@ function ReplyRate() {
   const w = stats.thisWeek;
   const max = Math.max(1, w.sent, w.replies, w.calls);
   const bars = [
-    { label: "Sent", v: w.sent, bg: "linear-gradient(180deg,var(--p-warm-soft),var(--p-warm))" },
+    { label: "Sent", v: w.sent, bg: "linear-gradient(180deg,var(--p-soft),var(--p-strong-3))" },
     { label: "Replies", v: w.replies, bg: "linear-gradient(180deg,var(--p-strong-2),var(--p-strong))" },
-    { label: "Calls", v: w.calls, bg: "linear-gradient(180deg,var(--p-warm-soft),var(--p-warm))" },
+    { label: "Calls", v: w.calls, bg: "linear-gradient(180deg,var(--p-deep-2),var(--p-deep))" },
   ];
   return (
     <section className={card}>
@@ -251,7 +251,7 @@ function Week() {
   );
 }
 
-const SWATCH = ["linear-gradient(150deg,var(--p-strong),var(--p-soft))", "linear-gradient(150deg,#1d4ed8,#a5c4ff)", "linear-gradient(150deg,var(--p-warm),var(--p-warm-soft))", "linear-gradient(150deg,var(--p-deep),var(--p-strong))"];
+const SWATCH = ["linear-gradient(150deg,var(--p-strong),var(--p-strong-3))", "linear-gradient(150deg,var(--p-deep),var(--p-deep-2))", "linear-gradient(150deg,var(--p-strong-2),var(--p-soft))", "linear-gradient(150deg,var(--p-deep-2),var(--p-strong))"];
 
 function Firms() {
   const { firmList } = useOutreach();

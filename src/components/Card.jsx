@@ -42,7 +42,7 @@ const STATUS = {
   Opened: { dot: "bg-[var(--ink-faint)]", label: "Sent" },
   Replied: { dot: "bg-[var(--warn)]", label: "Replied" },
   "Call Scheduled": { dot: "bg-accent", label: "Call set" },
-  "Call Done": { dot: "bg-[#7dd3c0]", label: "Call done" },
+  "Call Done": { dot: "bg-[var(--p-strong-3)]", label: "Call done" },
   Referral: { dot: "bg-[var(--good)]", label: "Referral / Interview" },
   Closed: { dot: "bg-[var(--ink-soft)]", label: "Closed" },
   Bounced: { dot: "bg-[#f87171]", label: "Bounced" },
@@ -60,12 +60,13 @@ export function StatusPill({ status }) {
 }
 
 export function Avatar({ name, size = 30 }) {
-  const hues = [204, 152, 28, 340, 262, 12, 186];
-  const h = hues[[...name].reduce((a, c) => a + c.charCodeAt(0), 0) % hues.length];
+  // shades of blue, so faces sit with the Midnight colors
+  const tones = [[222, 62, 52], [214, 72, 58], [230, 45, 36], [205, 68, 46], [226, 85, 66], [218, 42, 28], [210, 55, 40]];
+  const [h, sat, lit] = tones[[...name].reduce((a, c) => a + c.charCodeAt(0), 0) % tones.length];
   return (
     <span
       className="grid shrink-0 place-items-center rounded-full text-[10px] font-semibold text-white"
-      style={{ width: size, height: size, background: `hsl(${h} 55% 52%)` }}
+      style={{ width: size, height: size, background: `hsl(${h} ${sat}% ${lit}%)` }}
       aria-hidden
     >
       {name.split(" ").map((p) => p[0]).join("")}

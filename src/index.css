@@ -210,11 +210,12 @@ body {
 .ring-arc { transition: stroke-dasharray 1s cubic-bezier(.22,1,.36,1); }
 
 /* ───────────── Workspace look: light page, white cards, dark icon rail ─────────────
-   Colors come from the chosen palette (src/lib/palettes.js) as --p-* variables. Forest is the fallback. */
+   Colors are the Midnight scheme, set once as --p-* variables below. */
 :root {
-  --p-deep: #0f2a21; --p-deep-2: #13392b; --p-soft: #bdf0d6; --p-soft-2: #e3f6ec; --p-strong: #0f9f6e; --p-strong-2: #34d399; --p-strong-3: #a7e9c9;
-  --p-ink: #0f3a2c; --p-warm: #f2883a; --p-warm-soft: #ffd2ae; --p-warm-tint: #fff2e6; --p-tint-1: #d3efe2; --p-tint-2: #e3f3ec; --p-base: #f1f6f3;
-  --p-text: #10231c; --p-dbase: #0a1913; --p-dpanel: #10241c; --p-dtile: #132b22; --p-dtile-2: #18352a; --p-glow: #1b5440; --p-glow-2: #0f3327;
+  /* Midnight: navy with sky blue */
+  --p-deep: #111b3d; --p-deep-2: #1c2c5e; --p-soft: #cfdcff; --p-soft-2: #e6edff; --p-strong: #3b6ef5; --p-strong-2: #6d93ff; --p-strong-3: #b9cbff;
+  --p-ink: #16296b; --p-warm: #4f8cff; --p-warm-soft: #a9c4ff; --p-warm-tint: #eef3ff; --p-tint-1: #dbe5fb; --p-tint-2: #e8eefc; --p-base: #f2f5fb;
+  --p-text: #121a33; --p-dbase: #0a0f22; --p-dpanel: #111a35; --p-dtile: #15203f; --p-dtile-2: #1b294f; --p-glow: #24407e; --p-glow-2: #142554;
 }
 [data-look="workspace"] {
   --ink: #eef3f0;
@@ -228,7 +229,7 @@ body {
   --shade: transparent;
   --shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 16px 36px -18px rgb(0 0 0 / 0.6);
   --good: var(--p-strong-2);
-  --warn: #f59e5b;
+  --warn: var(--p-strong-3);
   --color-accent: var(--p-strong);
   --ws-bg: radial-gradient(1200px 700px at 0% 0%, var(--p-deep-2) 0%, transparent 60%), radial-gradient(900px 600px at 100% 100%, var(--p-deep) 0%, transparent 60%), var(--p-dbase);
   --ws-rail: var(--p-dbase);
@@ -249,7 +250,7 @@ body {
   --track: color-mix(in srgb, var(--p-text) 8%, transparent);
   --shadow: 0 1px 2px color-mix(in srgb, var(--p-text) 4%, transparent), 0 14px 32px -16px color-mix(in srgb, var(--p-text) 16%, transparent);
   --good: var(--p-strong);
-  --warn: #d9661c;
+  --warn: var(--p-strong-2);
   --color-accent: var(--p-deep);
   --ws-bg: radial-gradient(1100px 700px at 0% 0%, var(--p-tint-1) 0%, transparent 62%), radial-gradient(900px 640px at 100% 100%, var(--p-tint-2) 0%, transparent 60%), var(--p-base);
   --ws-rail: var(--p-deep);
