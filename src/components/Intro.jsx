@@ -1,49 +1,53 @@
-// Workspace opening: a dot sends out ripples, a little network of contacts forms around it,
-// pulls back into the logo, the logo flies to its corner, and the screen opens like an envelope.
-import { useEffect, useState } from "react";
+// Workspace opening: the Outreach pill appears over the aurora, turns blocky,
+// then breaks apart into drifting pixels while the dashboard fades in behind it.
+// Plays once per browser session; skipped right after setup (setup ends with the same breakup).
+import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { pixelBreak } from "../lib/pixelBreak.js";
 
-const NODES = [[14, 128], [58, 160], [101, 116], [146, 168], [194, 132], [238, 158], [284, 120], [330, 150]].map(([deg, r]) => {
-  const a = (deg * Math.PI) / 180;
-  return { x: Math.cos(a) * r, y: Math.sin(a) * r, len: r };
-});
-const WORD = "Outreach";
+const HOLD_MS = 850; // how long the pill sits before breaking
+const TIMING = { mosaic: 450, sweep: 900, fly: 950 };
 
 export default function Intro({ children }) {
-  const [on, setOn] = useState(() => { try { return !sessionStorage.getItem("introSeen"); } catch { return false; } });
+  const [on, setOn] = useState(() => {
+    try { return !sessionStorage.getItem("introSeen") && !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches; } catch { return false; }
+  });
+  const [phase, setPhase] = useState("hold"); // hold → breaking
+  const pill = useRef(null);
+  const stage = useRef(null);
+
   useEffect(() => {
     if (!on) return;
     try { sessionStorage.setItem("introSeen", "1"); } catch {}
-    const t = setTimeout(() => setOn(false), 3200);
-    return () => clearTimeout(t);
+    let gone = false;
+    const done = () => { if (!gone) { gone = true; setOn(false); } };
+    const t = setTimeout(() => {
+      if (!pill.current || !stage.current) return done();
+      pixelBreak(pill.current, stage.current, { ...TIMING, onDone: done });
+      setPhase("breaking");
+    }, HOLD_MS);
+    const safety = setTimeout(done, HOLD_MS + TIMING.mosaic + TIMING.sweep + TIMING.fly + 1500); // never get stuck if frames pause
+    return () => { clearTimeout(t); clearTimeout(safety); };
   }, [on]);
+
   return (
     <>
       {children}
-      {on && (
-        <div className="intro" aria-hidden>
-          <div className="intro-half intro-top" />
-          <div className="intro-half intro-bottom" />
-          <div className="intro-seam" />
-          <div className="intro-stage">
-            {[0, 1, 2].map((i) => <span key={i} className="intro-ripple" style={{ animationDelay: `${0.25 + i * 0.22}s` }} />)}
-            <svg className="intro-net" viewBox="-200 -200 400 400" width="400" height="400">
-              {NODES.map((n, i) => (
-                <g key={i}>
-                  <line x1="0" y1="0" x2={n.x} y2={n.y} className="intro-line" style={{ strokeDasharray: n.len, strokeDashoffset: n.len, animationDelay: `${0.55 + i * 0.06}s` }} />
-                  <circle cx={n.x} cy={n.y} r={i % 3 === 0 ? 5 : 3.5} className="intro-node" style={{ animationDelay: `${0.85 + i * 0.06}s`, transformOrigin: `${n.x}px ${n.y}px` }} />
-                </g>
-              ))}
-            </svg>
-            <p className="intro-word">
-              {[...WORD].map((ch, i) => <span key={i} style={{ animationDelay: `${0.6 + i * 0.045}s` }}>{ch}</span>)}
-            </p>
+      {on && createPortal(
+        <>
+          <div className={`intro ${phase === "breaking" ? "is-breaking" : ""}`} aria-hidden>
+            <div ref={pill} className="engage-pill engage-pill--intro intro-pill">
+              <svg data-mark viewBox="0 0 24 24" width="24" height="24" fill="none">
+                <circle cx="6.5" cy="17.5" r="2.7" fill="currentColor" />
+                <path d="M6.5 10.5a7 7 0 0 1 7 7" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" />
+                <path d="M6.5 4a13.5 13.5 0 0 1 13.5 13.5" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" opacity=".55" />
+              </svg>
+              <span data-label>Outreach</span>
+            </div>
           </div>
-          <svg className="intro-mark" viewBox="0 0 24 24" width="56" height="56" fill="none">
-            <circle cx="6.5" cy="17.5" r="2.7" fill="currentColor" />
-            <path className="intro-arc" d="M6.5 10.5a7 7 0 0 1 7 7" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" pathLength="1" />
-            <path className="intro-arc intro-arc2" d="M6.5 4a13.5 13.5 0 0 1 13.5 13.5" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" pathLength="1" opacity=".55" />
-          </svg>
-        </div>
+          <canvas ref={stage} aria-hidden className="intro-pixels" />
+        </>,
+        document.body,
       )}
     </>
   );

@@ -138,8 +138,8 @@ src/
 ## First-run setup
 
 The first time the dashboard opens it walks through a short setup: your name, connections
-(Gmail, Apollo for finding emails, and an AI key for email breakdowns)
-and a background. It only runs once; **Settings → Run setup again** replays it.
+(Gmail, Apollo for finding emails, and an AI key for email breakdowns).
+It only runs once; **Settings → Run setup again** replays it.
 
 Apollo and AI keys pasted during setup are checked, encrypted and stored in this site's
 Netlify Blobs. They never reach the browser again.

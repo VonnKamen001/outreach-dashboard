@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react";
 
-// Looks: "workspace" (default), "glass" (frosted panels over a photo) and "studio" (solid dark-green panels).
+// Looks: "workspace" (default), "glass" (frosted panels over a photo) and "studio" (solid dark panels).
 export const LOOKS = [
-  { id: "workspace", name: "Workspace", note: "Light mint page, white cards, dark-green icon bar" },
+  { id: "workspace", name: "Workspace", note: "Blue aurora background, white cards, navy top bar" },
   { id: "glass", name: "Glass", note: "Frosted panels over your background photo" },
-  { id: "studio", name: "Studio", note: "Solid dark panels with green accents" },
+  { id: "studio", name: "Studio", note: "Solid dark panels with bright accents" },
 ];
 const current = () => document.documentElement.dataset.look || "workspace";
 

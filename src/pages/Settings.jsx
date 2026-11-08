@@ -147,9 +147,9 @@ function LookPicker({ save }) {
         {LOOKS.map((l) => (
           <button key={l.id} type="button" onClick={() => pick(l.id)} aria-pressed={look === l.id}
             className={`flex items-center gap-3 rounded-[14px] border-2 p-2.5 text-left transition ${look === l.id ? "border-[var(--color-accent)]" : "border-[var(--edge)] hover:border-[var(--ink-faint)]"}`}>
-            <span className="grid h-10 w-14 shrink-0 grid-cols-[14px_1fr] gap-0.5 overflow-hidden rounded-md p-1" style={l.id === "studio" ? { background: "#0b100d" } : l.id === "workspace" ? { background: "#e4f3ec" } : { background: "url(/backgrounds/thumbs/la-jolla.jpg) center/cover" }}>
-              <i className={l.id === "workspace" ? "rounded-full" : "rounded-[3px]"} style={{ background: l.id === "studio" ? "#16201a" : l.id === "workspace" ? "#0f2a21" : "rgba(60,45,35,.6)" }} />
-              <i className="rounded-[3px]" style={{ background: l.id === "studio" ? "#121915" : l.id === "workspace" ? "#fff" : "rgba(60,45,35,.45)", boxShadow: l.id === "studio" ? "inset 0 -6px 0 #4cc982" : l.id === "workspace" ? "inset 0 7px 0 #13392b" : "none" }} />
+            <span className="grid h-10 w-14 shrink-0 grid-cols-[14px_1fr] gap-0.5 overflow-hidden rounded-md p-1" style={l.id === "studio" ? { background: "#0b100d" } : l.id === "workspace" ? { background: "linear-gradient(135deg, #a9c0ff, #eef2fc 60%, #c4d6ff)" } : { background: "url(/backgrounds/thumbs/la-jolla.jpg) center/cover" }}>
+              <i className={l.id === "workspace" ? "rounded-full" : "rounded-[3px]"} style={{ background: l.id === "studio" ? "#16201a" : l.id === "workspace" ? "#111b3d" : "rgba(60,45,35,.6)" }} />
+              <i className="rounded-[3px]" style={{ background: l.id === "studio" ? "#121915" : l.id === "workspace" ? "#fff" : "rgba(60,45,35,.45)", boxShadow: l.id === "studio" ? "inset 0 -6px 0 #4cc982" : l.id === "workspace" ? "inset 0 7px 0 #16296b" : "none" }} />
             </span>
             <span className="min-w-0"><span className="block text-[13px] font-medium">{l.name}</span><span className="faint block text-[11px] leading-snug">{l.note}</span></span>
           </button>
@@ -182,8 +182,8 @@ function Profile() {
         </div>
       </label>
       <LookPicker save={save} />
-      <div className="flex flex-col gap-2">
-        <span className="faint text-[11px]">Background{look === "studio" ? " (shows in the Glass look)" : ""}</span>
+      {look === "glass" && <div className="flex flex-col gap-2">
+        <span className="faint text-[11px]">Background</span>
         <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
           {BACKGROUNDS.map((b) => (
             <button key={b.id} type="button" onClick={() => pickBackground(b.id)} aria-pressed={settings.background === b.id} title={b.name}
@@ -192,7 +192,7 @@ function Profile() {
             </button>
           ))}
         </div>
-      </div>
+      </div>}
       <div className="flex justify-end">
         <button onClick={rerun} className="tile rounded-full px-4 py-1.5 text-[12px] font-medium">Run setup again</button>
       </div>

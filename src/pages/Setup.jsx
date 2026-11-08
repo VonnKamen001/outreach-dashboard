@@ -1,14 +1,14 @@
-// First-run setup: Engage set up → your name → connections → background → Engage Dashboard.
+// First-run setup: Engage set up → your name → connections → Engage Dashboard.
 // Shown once (until settings.onboardedAt is saved). The test site sets VITE_ONBOARDING_ALWAYS=true to replay it.
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ArrowRight, CalendarDays, Check, ExternalLink, Loader2, Mail, Search, Sparkles } from "lucide-react";
 import { LinkedInMark } from "../components/ContactDrawer.jsx";
+import { pixelBreak } from "../lib/pixelBreak.js";
 import { api } from "../lib/api.js";
-import { BACKGROUNDS, applyBackground, thumbOf } from "../lib/backgrounds.js";
 import GoogleSetup from "../components/GoogleSetup.jsx";
 
-const STEPS = ["intro", "name", "connections", "background", "engage"];
+const STEPS = ["intro", "name", "connections", "engage"];
 const RESUME_KEY = "setupStep";
 
 const remember = (step) => { try { sessionStorage.setItem(RESUME_KEY, step); } catch {} };
@@ -18,7 +18,6 @@ const resumeStep = () => {
     return STEPS.includes(s) ? s : "intro";
   } catch { return "intro"; }
 };
-const currentBackground = () => { try { return localStorage.getItem("background") || "la-jolla"; } catch { return "la-jolla"; } };
 
 /* ───────────── shared pieces ───────────── */
 
@@ -74,7 +73,7 @@ function NameStep({ initial, onNext }) {
   return (
     <GlassBox>
       <form onSubmit={submit}>
-        <p className="faint text-[11px] font-semibold uppercase tracking-[0.16em]">Step 1 of 3</p>
+        <p className="faint text-[11px] font-semibold uppercase tracking-[0.16em]">Step 1 of 2</p>
         <h2 className="display mt-3 text-[34px] leading-tight">What is your name?</h2>
         <p className="muted mt-2 text-[14px]">It goes on your dashboard and on the emails you send.</p>
         <input ref={ref} value={name} onChange={(e) => setName(e.target.value)} maxLength={60} autoComplete="name"
@@ -156,7 +155,7 @@ function ConnectionsStep({ gmailResult, onNext }) {
 
   return (
     <GlassBox wide>
-      <p className="faint text-[11px] font-semibold uppercase tracking-[0.16em]">Step 2 of 3</p>
+      <p className="faint text-[11px] font-semibold uppercase tracking-[0.16em]">Step 2 of 2</p>
       <h2 className="display mt-3 text-[34px] leading-tight">Connections</h2>
       <p className="muted mt-2 text-[14px]">Connect what you use. You can do any of this later in Settings.</p>
       {gmailResult === "error" && <p className="mt-3 text-[13px] text-red-300">Gmail didn't connect. Try again, or skip it for now.</p>}
@@ -211,112 +210,7 @@ function ConnectionsStep({ gmailResult, onNext }) {
   );
 }
 
-function BackgroundStep({ onNext }) {
-  const original = useRef(currentBackground());
-  const [picked, setPicked] = useState(original.current);
-  const [busy, setBusy] = useState(false);
-
-  const pick = (id) => { setPicked(id); applyBackground(id); };
-  const skip = () => { applyBackground(original.current); onNext(); };
-  const use = async () => {
-    setBusy(true);
-    try { await api.save("settings", { settings: { background: picked } }); } catch {}
-    onNext();
-  };
-
-  return (
-    <GlassBox wide>
-      <p className="faint text-[11px] font-semibold uppercase tracking-[0.16em]">Step 3 of 3 · optional</p>
-      <h2 className="display mt-3 text-[34px] leading-tight">Pick a background</h2>
-      <p className="muted mt-2 text-[14px]">Tap one to try it behind this window. You can change it anytime in Settings.</p>
-      <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3">
-        {BACKGROUNDS.map((b) => (
-          <button key={b.id} type="button" onClick={() => pick(b.id)} aria-pressed={picked === b.id}
-            className={`group relative overflow-hidden rounded-[18px] border-2 text-left transition ${picked === b.id ? "border-white shadow-[0_0_0_4px_rgb(255_255_255/0.18)]" : "border-transparent hover:border-white/40"}`}>
-            <img src={thumbOf(b)} alt="" className="aspect-[16/10] w-full object-cover transition duration-500 group-hover:scale-[1.04]" />
-            <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/60 to-transparent px-3 pb-2 pt-6 text-[12px] font-semibold text-white">{b.name}</span>
-            {picked === b.id && <span className="absolute right-2 top-2 grid h-6 w-6 place-items-center rounded-full bg-white text-black"><Check size={14} /></span>}
-          </button>
-        ))}
-      </div>
-      <div className="mt-7 flex items-center justify-end gap-2">
-        <Quiet onClick={skip}>Skip</Quiet>
-        <Primary busy={busy} onClick={use}>Use this background <ArrowRight size={15} /></Primary>
-      </div>
-    </GlassBox>
-  );
-}
-
 /* ───────────── the final button: pixelates, then breaks apart into drifting pixels ───────────── */
-
-const PIXEL = 6;          // size of each pixel block, in CSS px
-const MOSAIC_MS = 650;    // button turns blocky
-const SWEEP_MS = 1700;    // pixels start breaking off, left to right
-const FLY_MS = 1100;      // how long each pixel drifts before it's gone
-
-// Redraw the pill on a canvas so it can be cut into pixels.
-function paintPill(btn) {
-  const r = btn.getBoundingClientRect();
-  const dpr = Math.min(window.devicePixelRatio || 1, 2);
-  const c = document.createElement("canvas");
-  c.width = Math.ceil(r.width * dpr); c.height = Math.ceil(r.height * dpr);
-  const g = c.getContext("2d");
-  g.scale(dpr, dpr);
-  const h = r.height, w = r.width, rad = h / 2;
-  const pill = new Path2D();
-  pill.moveTo(rad, 0); pill.arcTo(w, 0, w, h, rad); pill.arcTo(w, h, 0, h, rad); pill.arcTo(0, h, 0, 0, rad); pill.arcTo(0, 0, w, 0, rad); pill.closePath();
-  // colors come from the button's CSS (--pill-top/--pill-bottom/--pill-edge), so the pixels match what you see
-  const cs = getComputedStyle(btn);
-  const v = (name, fallback) => cs.getPropertyValue(name).trim() || fallback;
-  const dark = Boolean(cs.getPropertyValue("--pill-top").trim());
-  const fill = g.createLinearGradient(0, 0, 0, h);
-  fill.addColorStop(0, v("--pill-top", "rgba(255,255,255,0.34)")); fill.addColorStop(1, v("--pill-bottom", "rgba(255,255,255,0.16)"));
-  if (!dark) { g.fillStyle = "rgba(40,30,25,0.18)"; g.fill(pill); }
-  g.fillStyle = fill; g.fill(pill);
-  g.strokeStyle = v("--pill-edge", "rgba(255,255,255,0.55)"); g.lineWidth = 1.2; g.stroke(pill);
-  // label + arrow where the real ones sit
-  const label = btn.querySelector("[data-label]").getBoundingClientRect();
-  g.fillStyle = "#fff"; g.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`; g.textBaseline = "middle";
-  g.fillText("Engage Dashboard", label.left - r.left, h / 2 + 0.5);
-  const arrow = btn.querySelector("svg")?.getBoundingClientRect();
-  if (arrow) {
-    const ax = arrow.left - r.left, ay = arrow.top - r.top, s = arrow.width / 24;
-    g.strokeStyle = "#fff"; g.lineWidth = 2 * s; g.lineCap = "round"; g.lineJoin = "round";
-    g.beginPath(); g.moveTo(ax + 5 * s, ay + 12 * s); g.lineTo(ax + 19 * s, ay + 12 * s);
-    g.moveTo(ax + 12 * s, ay + 5 * s); g.lineTo(ax + 19 * s, ay + 12 * s); g.lineTo(ax + 12 * s, ay + 19 * s); g.stroke();
-  }
-  return { canvas: c, rect: r, dpr };
-}
-
-// Average each PIXEL×PIXEL block into one colored square.
-function toBlocks({ canvas, rect, dpr }) {
-  const g = canvas.getContext("2d");
-  const { data, width } = g.getImageData(0, 0, canvas.width, canvas.height);
-  const blocks = [];
-  const step = PIXEL * dpr;
-  for (let by = 0; by < canvas.height; by += step) {
-    for (let bx = 0; bx < canvas.width; bx += step) {
-      let R = 0, G = 0, B = 0, A = 0, n = 0;
-      for (let y = by; y < Math.min(by + step, canvas.height); y += 2) {
-        for (let x = bx; x < Math.min(bx + step, canvas.width); x += 2) {
-          const i = (y * width + x) * 4, a = data[i + 3] / 255;
-          R += data[i] * a; G += data[i + 1] * a; B += data[i + 2] * a; A += a; n++;
-        }
-      }
-      if (A / n < 0.04) continue;
-      const x = rect.left + bx / dpr, y = rect.top + by / dpr;
-      const along = (bx / canvas.width);
-      blocks.push({
-        x, y, ox: x, oy: y,
-        color: `rgb(${R / A | 0},${G / A | 0},${B / A | 0})`, alpha: Math.min(1, A / n),
-        // break off left to right, with a ragged edge
-        at: MOSAIC_MS + along * SWEEP_MS + (Math.random() - 0.5) * 380,
-        vx: 18 + Math.random() * 70, vy: -(14 + Math.random() * 60), spin: Math.random() < 0.5,
-      });
-    }
-  }
-  return blocks;
-}
 
 function EngageButton({ onGone }) {
   const btn = useRef(null);
@@ -326,56 +220,8 @@ function EngageButton({ onGone }) {
   const go = () => {
     if (going) return;
     if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) { setGoing(true); setTimeout(onGone, 300); return; }
-    const pill = paintPill(btn.current);
-    const blocks = toBlocks(pill);
+    pixelBreak(btn.current, stage.current, { onDone: onGone }); // paints the button first, then we hide it
     setGoing(true);
-
-    const cv = stage.current, dpr = pill.dpr;
-    cv.width = innerWidth * dpr; cv.height = innerHeight * dpr;
-    const g = cv.getContext("2d");
-    g.setTransform(dpr, 0, 0, dpr, 0, 0);
-    g.imageSmoothingEnabled = false;
-    const small = document.createElement("canvas");
-    const { rect } = pill;
-    const end = MOSAIC_MS + SWEEP_MS + FLY_MS + 400;
-    const start = performance.now();
-
-    const frame = (now) => {
-      const t = Math.max(0, now - start);
-      g.clearRect(0, 0, innerWidth, innerHeight);
-      if (t < MOSAIC_MS) {
-        // step 1: the button gets blockier, in a few hard steps
-        const k = Math.min(1, t / MOSAIC_MS);
-        const size = [1.5, 2.5, 3.5, 5, PIXEL][Math.min(4, Math.floor(k * 5))];
-        small.width = Math.max(1, Math.round(rect.width / size)); small.height = Math.max(1, Math.round(rect.height / size));
-        const sg = small.getContext("2d"); sg.imageSmoothingEnabled = true;
-        sg.clearRect(0, 0, small.width, small.height); sg.drawImage(pill.canvas, 0, 0, small.width, small.height);
-        g.drawImage(small, rect.left, rect.top, rect.width, rect.height);
-      } else {
-        // step 2: pixels break off and drift up and away
-        for (const b of blocks) {
-          const life = (t - b.at) / FLY_MS;
-          if (life >= 1) continue;
-          let size = PIXEL, alpha = b.alpha;
-          if (life > 0) {
-            const e = life * life;
-            b.x = b.ox + b.vx * life * 1.6 + Math.sin(life * 9 + b.oy) * 3;
-            b.y = b.oy + b.vy * life * 1.6 - e * 30;
-            size = PIXEL * (1 - life * 0.65);
-            alpha = b.alpha * (1 - e) * (Math.random() < 0.12 ? 0.45 : 1); // a little flicker
-          } else if (life > -0.12) {
-            alpha = b.alpha * (Math.random() < 0.5 ? 1 : 0.6); // shimmer just before letting go
-          }
-          g.globalAlpha = Math.max(0, alpha);
-          g.fillStyle = b.color;
-          g.fillRect(Math.round(b.x), Math.round(b.y), Math.max(1, Math.round(size)), Math.max(1, Math.round(size)));
-        }
-        g.globalAlpha = 1;
-      }
-      if (t < end) requestAnimationFrame(frame);
-      else { g.clearRect(0, 0, innerWidth, innerHeight); onGone(); }
-    };
-    requestAnimationFrame(frame);
   };
 
   return (
@@ -429,8 +275,7 @@ export default function Setup({ settings, onDone }) {
           </div>
         )}
         {step === "name" && <NameStep initial={name} onNext={(n) => { setName(n); next("connections"); }} />}
-        {step === "connections" && <ConnectionsStep gmailResult={gmailResult} onNext={() => next("background")} />}
-        {step === "background" && <BackgroundStep onNext={() => next("engage", 750)} />}
+        {step === "connections" && <ConnectionsStep gmailResult={gmailResult} onNext={() => next("engage", 750)} />}
         {step === "engage" && (
           <div className="engage-wrap flex flex-col items-center gap-7 text-center">
             <p className="setup-ink engage-title display text-[22px] text-white/90 [text-shadow:0_2px_18px_rgb(0_0_0/0.35)]">{first ? `You're all set, ${first}.` : "You're all set."}</p>
