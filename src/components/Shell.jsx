@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
-import { BarChart3, Bell, Building2, CalendarDays, Columns3, Download, FileText, Inbox, LogOut, Moon, Plus, Search, Send, Settings, Sun, Sunrise, Users, Zap } from "lucide-react";
+import { BarChart3, Bell, Building2, CalendarDays, Columns3, Download, FileText, Inbox, LogOut, Moon, Plus, Search, Send, Settings, Sun, Sunrise, Trophy, Users, Zap } from "lucide-react";
 import { NAV_GROUPS } from "../lib/nav.js";
 import { useTheme } from "../lib/theme.js";
 import { useLook } from "../lib/look.js";
@@ -130,6 +130,7 @@ function TopBar({ pathname, counts, light, toggle, onLogout, initials, first }) 
 // Workspace look, left rail: quick actions.
 const QUICK = [
   { to: "/compose", label: "New email", icon: Plus, primary: true },
+  { to: "/leaderboard", label: "Leaderboard", icon: Trophy },
   { to: "/templates", label: "Templates", icon: FileText },
   { to: "/compose?template=", label: "Write from a template", icon: Send, hidden: true },
   { to: "/import", label: "Import from Gmail", icon: Download },

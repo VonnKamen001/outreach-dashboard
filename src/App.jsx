@@ -7,6 +7,7 @@ import Today from "./pages/Today.jsx";
 import Replies from "./pages/Replies.jsx";
 import Firms from "./pages/Firms.jsx";
 import Analytics from "./pages/Analytics.jsx";
+import Leaderboard from "./pages/Leaderboard.jsx";
 import Templates from "./pages/Templates.jsx";
 import Calendar from "./pages/Calendar.jsx";
 import Pipeline from "./pages/Pipeline.jsx";
@@ -87,6 +88,7 @@ export default function App() {
             <Route path="/settings" element={<Settings />} />
             <Route path="/import" element={<Import />} />
             <Route path="/automation" element={<Automation />} />
+            <Route path="/leaderboard" element={<Leaderboard />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </Shell>
