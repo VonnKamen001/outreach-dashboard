@@ -52,6 +52,8 @@ const realApi = {
   writeReply: (threadId, times) => post("/api/reply-draft", { threadId, action: "write", times }),
   saveReplyDraft: (threadId, text) => post("/api/reply-draft", { threadId, action: "save", text }),
 
+  watchlist: () => request("/api/watchlist"),
+  watchAction: (action, extra = {}) => post("/api/watchlist", { action, ...extra }),
   pitches: () => request("/api/pitches"),
   pitchAction: (action, extra = {}) => post("/api/pitches", { action, ...extra }),
   uploadDeck: async (id, file) => {

@@ -165,10 +165,13 @@ Runs every 15 minutes on Netlify's scheduler (`automation-run`); queued emails g
 
 ## Stock deck
 
-The **Stock deck** page (presentation icon in the left bar) keeps your stock pitch decks.
-The deck fills most of the page: PDFs show right in it (full screen in a new tab), PowerPoint
-files download. Beside it is a snapshot of the call: ticker, long/short, price, target, return
-if right, and status. Optional **Pitch notes** below hold the 3-slide outline (overview,
-comparable companies with peer medians, the call, catalysts, risks) with a speaking-time check.
-Decks (PDF or .pptx, up to 5 MB) are stored privately in Netlify Blobs and served by
-`/api/pitch-deck`; the site allows same-origin framing so the viewer can show them.
+The **Stock deck** page (presentation icon in the left bar) has two tabs:
+
+- **Stock deck**: a watchlist of up to 9 tickers, each with an optional note on why you're
+  watching it. The selected stock shows big (TradingView symbol info + chart), the rest as
+  mini-chart cards with Open big chart / Research. Quotes come from TradingView's free
+  embeddable widgets and can be slightly delayed. Stored in Netlify Blobs (`/api/watchlist`).
+- **Pitch decks**: your pitch decks (PDF or .pptx, up to 5 MB) with a viewer, the call at a
+  glance (long/short, price, target, return if right) and optional 3-slide pitch notes.
+  Stored privately in Netlify Blobs and served by `/api/pitch-deck`; the site allows
+  same-origin framing so the viewer can show them.

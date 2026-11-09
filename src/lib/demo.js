@@ -349,4 +349,29 @@ Object.assign(demoApi, {
   deckUrl: (id) => deckFiles.get(id) || (id === "demo-pitch-1" ? "/demo/sample-deck.pdf" : "#"),
 });
 
+/* stock deck watchlist */
+let watch = [
+  ["NVDA", "AI chip leader; every bank's TMT group talks about it"],
+  ["CRDO", "Connectivity chips for AI data centers"],
+  ["GS", "Bellwether for IB deal activity"],
+  ["AAPL", ""], ["MS", "Advisory + wealth mix"], ["TSLA", ""],
+].map(([ticker, note], i) => ({ ticker, note, addedAt: iso(ago(i + 1)) }));
+Object.assign(demoApi, {
+  watchlist: async () => { await wait(100); return { items: structuredClone(watch) }; },
+  watchAction: async (action, { ticker = "", note = "", to = 0 } = {}) => {
+    await wait(150);
+    const t = String(ticker).trim().toUpperCase().replace(/\s+/g, "");
+    const i = watch.findIndex((x) => x.ticker === t);
+    if (action === "add") {
+      if (!/^([A-Z]{2,12}:)?[A-Z0-9][A-Z0-9.\-]{0,11}$/.test(t)) throw new Error("That doesn't look like a ticker. Try something like AAPL or NASDAQ:CRDO.");
+      if (i >= 0) throw new Error(`${t} is already in your deck.`);
+      if (watch.length >= 9) throw new Error("Your deck holds up to 9 stocks. Remove one first.");
+      watch = [{ ticker: t, note: String(note).slice(0, 160), addedAt: iso(Date.now()) }, ...watch];
+    } else if (action === "remove") watch = watch.filter((x) => x.ticker !== t);
+    else if (action === "note" && i >= 0) watch[i] = { ...watch[i], note: String(note).slice(0, 160) };
+    else if (action === "move" && i >= 0) { const [it] = watch.splice(i, 1); watch.splice(Math.max(0, Math.min(watch.length, to)), 0, it); }
+    return { ok: true, items: structuredClone(watch) };
+  },
+});
+
 export const resetDemo = () => { db = seed(); db.automation.config.template = SAMPLE; };

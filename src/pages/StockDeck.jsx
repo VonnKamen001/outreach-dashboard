@@ -1,8 +1,9 @@
-// Stock deck: your stock pitch decks, front and center. Each deck has a viewer, a quick snapshot of the call
-// (ticker, long/short, target, return if right), and optional pitch notes in the 3-slide format.
+// Stock deck: a watchlist of up to 9 stocks with live TradingView charts (one big, the rest as cards),
+// plus a Pitch decks tab for your pitch decks with a viewer, the call at a glance, and optional notes.
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ChevronDown, ExternalLink, FileText, Loader2, Maximize2, Plus, Presentation, Trash2, Upload, X } from "lucide-react";
+import { ArrowUpRight, ChevronDown, ExternalLink, FileText, Loader2, Maximize2, Plus, Presentation, Trash2, Upload, X } from "lucide-react";
 import { api } from "../lib/api.js";
+import TradingView, { tvSymbolUrl } from "../components/TradingView.jsx";
 
 const BLANK = () => ({
   id: null, ticker: "", company: "", sector: "", call: "Long", price: "", target: "", horizon: "", status: "Draft",
@@ -24,7 +25,129 @@ export const upside = (p) => {
 // Rough speaking time at about 150 words a minute.
 const words = (p) => [p.overview, ...p.thesis, p.catalysts, p.risks].join(" ").split(/\s+/).filter(Boolean).length;
 
+const TABS = [{ id: "watch", label: "Stock deck" }, { id: "pitches", label: "Pitch decks" }];
+
 export default function StockDeck() {
+  const [tab, setTab] = useState(() => { try { return sessionStorage.getItem("deckTab") || "watch"; } catch { return "watch"; } });
+  const pick = (t) => { setTab(t); try { sessionStorage.setItem("deckTab", t); } catch {} };
+  return (
+    <div className="flex flex-col gap-4">
+      <header className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="display text-[28px] leading-tight sm:text-[32px]">Stock deck</h1>
+          <p className="muted text-[12px]">Stocks you're following, live, plus your pitch decks.</p>
+        </div>
+        <div className="tile flex rounded-full p-1" role="tablist">
+          {TABS.map((t) => (
+            <button key={t.id} role="tab" aria-selected={tab === t.id} onClick={() => pick(t.id)}
+              className={`rounded-full px-4 py-1.5 text-[12px] font-semibold transition ${tab === t.id ? "bg-[var(--p-deep)] text-white" : "muted"}`}>{t.label}</button>
+          ))}
+        </div>
+      </header>
+      {tab === "watch" ? <Watchlist /> : <PitchDecks />}
+    </div>
+  );
+}
+
+/* ───────────── watchlist ───────────── */
+
+function Watchlist() {
+  const [items, setItems] = useState(null);
+  const [focus, setFocus] = useState(null);
+  const [ticker, setTicker] = useState("");
+  const [note, setNote] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const big = useRef(null);
+
+  useEffect(() => {
+    api.watchlist().then((r) => { setItems(r.items); setFocus(r.items[0]?.ticker || null); }).catch((e) => { setError(e.message); setItems([]); });
+  }, []);
+
+  const act = async (action, extra) => {
+    setBusy(true); setError("");
+    try { const r = await api.watchAction(action, extra); setItems(r.items); return r.items; }
+    catch (e) { setError(e.message); return null; } finally { setBusy(false); }
+  };
+  const add = async (e) => {
+    e.preventDefault();
+    if (!ticker.trim()) return;
+    const next = await act("add", { ticker, note });
+    if (next) { setFocus(next[0].ticker); setTicker(""); setNote(""); }
+  };
+  const remove = async (t) => {
+    const next = await act("remove", { ticker: t });
+    if (next && focus === t) setFocus(next[0]?.ticker || null);
+  };
+  const show = (t) => { setFocus(t); big.current?.scrollIntoView({ behavior: "smooth", block: "start" }); };
+  const current = items?.find((x) => x.ticker === focus);
+  const full = (items?.length || 0) >= 9;
+
+  return (
+    <div className="flex flex-col gap-4">
+      <form onSubmit={add} className="tile flex flex-col gap-2 rounded-[20px] p-3 sm:p-4">
+        <div className="flex flex-col gap-2 sm:flex-row">
+          <input value={ticker} onChange={(e) => setTicker(e.target.value.toUpperCase())} placeholder="TICKER" maxLength={24} aria-label="Ticker" spellCheck={false}
+            className={`${inputCls} font-semibold uppercase sm:w-36`} />
+          <input value={note} onChange={(e) => setNote(e.target.value)} placeholder="Why you're watching it (optional)" maxLength={160} aria-label="Why you're watching it" className={`${inputCls} flex-1`} />
+          <button disabled={busy || !ticker.trim() || full} className="inline-flex items-center justify-center gap-1.5 rounded-full bg-[var(--p-deep)] px-5 py-2 text-[12px] font-semibold text-white disabled:opacity-40">
+            {busy && <Loader2 size={13} className="animate-spin" />} Add to deck
+          </button>
+        </div>
+        <p className="faint text-[11px]">{full ? "Your deck is full (9 stocks). Remove one to add another." : "Charts are live from TradingView and can be slightly delayed. Up to 9 stocks. Use EXCHANGE:TICKER (like NASDAQ:CRDO) if a chart doesn't load."}</p>
+        {error && <p className="text-[12px] text-red-600">{error}</p>}
+      </form>
+
+      {items === null ? <div className="tile h-[520px] animate-pulse rounded-[22px]" /> : !items.length ? (
+        <div className="tile faint grid h-56 place-items-center rounded-[22px] text-center text-[13px]">
+          <span><Presentation size={22} className="mx-auto mb-2" />Add a ticker above to start your deck.</span>
+        </div>
+      ) : (
+        <>
+          {current && (
+            <section ref={big} className="tile scroll-mt-24 overflow-hidden rounded-[22px]">
+              <div className="flex flex-wrap items-start justify-between gap-3 px-4 pt-4 sm:px-5">
+                <div className="min-w-0">
+                  <p className="text-[16px] font-semibold">{current.ticker}</p>
+                  <p className="faint flex items-center gap-1.5 text-[11px]"><i className="h-1.5 w-1.5 rounded-full bg-emerald-500" /> Live from TradingView · quotes can be slightly delayed{current.note ? <> · <span className="muted">{current.note}</span></> : null}</p>
+                </div>
+                <a href={tvSymbolUrl(current.ticker)} target="_blank" rel="noreferrer" className="muted inline-flex items-center gap-1 text-[12px] font-medium hover:underline">Full quote <ArrowUpRight size={13} /></a>
+              </div>
+              <div className="px-2 sm:px-3"><TradingView kind="info" symbol={current.ticker} height={180} /></div>
+              <div className="px-2 pb-3 sm:px-3"><TradingView kind="chart" symbol={current.ticker} height={440} /></div>
+            </section>
+          )}
+          <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+            {items.map((it) => {
+              const on = it.ticker === focus;
+              return (
+                <li key={it.ticker} className={`tile flex flex-col overflow-hidden rounded-[20px] transition ${on ? "ring-2 ring-[var(--p-strong)]" : ""}`}>
+                  <div className="flex items-start justify-between gap-2 px-4 pt-3.5">
+                    <span className="min-w-0">
+                      <span className="block text-[14px] font-semibold">{it.ticker}</span>
+                      <span className="faint block truncate text-[11px]">{it.note || "On your watchlist"}</span>
+                    </span>
+                    <button onClick={() => remove(it.ticker)} disabled={busy} className="faint text-[11px] hover:text-[var(--ink)]">Remove</button>
+                  </div>
+                  <div className="px-1"><TradingView kind="mini" symbol={it.ticker} height={200} /></div>
+                  <div className="mt-auto flex gap-2 px-4 pb-3.5">
+                    <button onClick={() => show(it.ticker)} disabled={on}
+                      className={`rounded-full px-3 py-1.5 text-[12px] font-medium ${on ? "bg-[var(--p-strong)] text-white" : "tile hover:bg-[var(--tile-hover)]"}`}>{on ? "Showing above" : "Open big chart"}</button>
+                    <a href={tvSymbolUrl(it.ticker)} target="_blank" rel="noreferrer" className="tile inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-[12px] font-medium hover:bg-[var(--tile-hover)]">Research <ArrowUpRight size={12} /></a>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </>
+      )}
+    </div>
+  );
+}
+
+/* ───────────── pitch decks ───────────── */
+
+function PitchDecks() {
   const [pitches, setPitches] = useState(null);
   const [draft, setDraft] = useState(null);
   const [dirty, setDirty] = useState(false);
@@ -61,15 +184,12 @@ export default function StockDeck() {
 
   return (
     <div className="flex flex-col gap-4">
-      <header className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="display text-[28px] leading-tight sm:text-[32px]">Stock deck</h1>
-          <p className="muted text-[12px]">Your pitch decks in one place, with the call and target next to each one.</p>
-        </div>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="muted text-[12px]">Your pitch decks, with the call and target next to each one.</p>
         <button onClick={() => open(null)} className="inline-flex items-center gap-1.5 rounded-full bg-[var(--p-deep)] px-4 py-2 text-[12px] font-semibold text-white">
-          <Plus size={14} /> New deck
+          <Plus size={14} /> New pitch deck
         </button>
-      </header>
+      </div>
 
       {pitches === null ? <div className="tile aspect-video animate-pulse rounded-[20px]" /> : (
         <>
@@ -92,7 +212,7 @@ export default function StockDeck() {
                 <div className="flex flex-col gap-4 px-3 pb-3 sm:px-4 sm:pb-4"><Notes p={draft} edit={edit} /></div>
               </details>
               <div className="sticky bottom-3 z-10 flex items-center justify-between gap-3 rounded-full bg-[var(--panel)] px-3 py-2 shadow-[var(--shadow)]">
-                <span className="faint pl-2 text-[11px]">{dirty ? "Unsaved changes" : draft.id ? "Saved" : "New deck: add a ticker, then upload"}</span>
+                <span className="faint pl-2 text-[11px]">{dirty ? "Unsaved changes" : draft.id ? "Saved" : "New pitch deck: add a ticker, then upload"}</span>
                 <span className="flex gap-2">
                   {draft.id && <button onClick={remove} disabled={!!busy} className="tile inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-[12px] font-medium"><Trash2 size={13} /> Delete</button>}
                   <button onClick={save} disabled={!!busy || (!dirty && draft.id)} className="inline-flex items-center gap-1.5 rounded-full bg-[var(--p-deep)] px-4 py-1.5 text-[12px] font-semibold text-white disabled:opacity-40">
