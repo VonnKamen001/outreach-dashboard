@@ -301,7 +301,7 @@ export const demoApi = {
   importClear: async () => ({ ok: true }),
 };
 
-/* stock pitches: one sample, with made-up numbers for a made-up company */
+/* stock deck: one sample deck (public/demo/sample-deck.pdf), made-up numbers for a made-up company */
 let pitches = [{
   id: "demo-pitch-1", ticker: "NWSC", company: "Northwind Semiconductor (sample)", sector: "Semiconductors", call: "Long",
   price: 42.1, target: 55, horizon: "Q1 2027", status: "Ready",
@@ -315,7 +315,7 @@ let pitches = [{
   catalysts: "Next earnings report; new hyperscaler customer announcement; product launch at the spring trade show.",
   risks: "Customer concentration; chip cycle downturn; export restrictions.",
   notes: "Sample pitch with made-up numbers, for the demo.",
-  deck: null, createdAt: iso(ago(6)), updatedAt: iso(ago(1)),
+  deck: { name: "NWSC stock deck (sample).pdf", kind: "pdf", size: 6100, uploadedAt: iso(ago(2)) }, createdAt: iso(ago(6)), updatedAt: iso(ago(1)),
 }];
 const deckFiles = new Map();
 Object.assign(demoApi, {
@@ -346,7 +346,7 @@ Object.assign(demoApi, {
     deckFiles.delete(id);
     return { ok: true, pitch: structuredClone(p) };
   },
-  deckUrl: (id) => deckFiles.get(id) || "#",
+  deckUrl: (id) => deckFiles.get(id) || (id === "demo-pitch-1" ? "/demo/sample-deck.pdf" : "#"),
 });
 
 export const resetDemo = () => { db = seed(); db.automation.config.template = SAMPLE; };

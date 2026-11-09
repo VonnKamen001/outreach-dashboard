@@ -26,7 +26,8 @@
   for = "/*"
   [headers.values]
     X-Robots-Tag            = "noindex, nofollow, noarchive"
-    X-Frame-Options         = "DENY"
+    # SAMEORIGIN (not DENY) so the Stock deck page can show your own PDFs; other sites still can't frame it
+    X-Frame-Options         = "SAMEORIGIN"
     X-Content-Type-Options  = "nosniff"
     Referrer-Policy         = "no-referrer"
     Permissions-Policy      = "camera=(), microphone=(), geolocation=()"

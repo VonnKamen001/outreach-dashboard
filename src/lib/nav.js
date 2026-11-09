@@ -17,7 +17,7 @@ export const NAV_GROUPS = [
   { label: "Insight", items: [
     { to: "/analytics", label: "Analytics", icon: BarChart3 },
     { to: "/leaderboard", label: "Leaderboard", icon: Trophy },
-    { to: "/pitches", label: "Stock pitches", icon: Presentation },
+    { to: "/deck", label: "Stock deck", icon: Presentation },
     { to: "/templates", label: "Templates", icon: FileText },
     { to: "/calendar", label: "Calendar", icon: CalendarDays },
   ] },

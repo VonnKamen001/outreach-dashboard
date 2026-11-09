@@ -131,7 +131,7 @@ function TopBar({ pathname, counts, light, toggle, onLogout, initials, first }) 
 const QUICK = [
   { to: "/compose", label: "New email", icon: Plus, primary: true },
   { to: "/leaderboard", label: "Leaderboard", icon: Trophy },
-  { to: "/pitches", label: "Stock pitches", icon: Presentation },
+  { to: "/deck", label: "Stock deck", icon: Presentation },
   { to: "/templates", label: "Templates", icon: FileText },
   { to: "/compose?template=", label: "Write from a template", icon: Send, hidden: true },
   { to: "/import", label: "Import from Gmail", icon: Download },

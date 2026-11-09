@@ -23,6 +23,8 @@ export default protect(async (req) => {
       "content-disposition": `${kind === "pdf" ? "inline" : "attachment"}; filename="${safe}"`,
       "cache-control": "private, no-store",
       "x-content-type-options": "nosniff",
+      "x-frame-options": "SAMEORIGIN", // shown inside the Stock deck page
+      "content-security-policy": "frame-ancestors 'self'",
     } });
   }
 

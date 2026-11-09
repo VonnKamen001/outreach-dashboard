@@ -163,10 +163,12 @@ saving and connecting are pretend and reset on reload. Use it for presenting.
 
 Runs every 15 minutes on Netlify's scheduler (`automation-run`); queued emails go out through the scheduled-send runner.
 
-## Stock pitches
+## Stock deck
 
-The **Stock pitches** page (presentation icon in the left bar) holds pitches in the club's
-3-slide format: company overview, comparable companies (with peer medians), and the call
-(long/short, price target, return if right, three reasons, catalysts, risks). A speaking-time
-bar estimates the 3-minute limit. Each pitch can keep its finished deck (PDF or .pptx, up to
-5 MB), stored privately in Netlify Blobs and opened through `/api/pitch-deck`.
+The **Stock deck** page (presentation icon in the left bar) keeps your stock pitch decks.
+The deck fills most of the page: PDFs show right in it (full screen in a new tab), PowerPoint
+files download. Beside it is a snapshot of the call: ticker, long/short, price, target, return
+if right, and status. Optional **Pitch notes** below hold the 3-slide outline (overview,
+comparable companies with peer medians, the call, catalysts, risks) with a speaking-time check.
+Decks (PDF or .pptx, up to 5 MB) are stored privately in Netlify Blobs and served by
+`/api/pitch-deck`; the site allows same-origin framing so the viewer can show them.
