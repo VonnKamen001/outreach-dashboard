@@ -3,7 +3,7 @@
 //   kind "firm":     {name, changes:{tier, offices, deadline, notes}}
 //   kind "event":    {action:"upsert"|"delete", event:{id, title, date, time, type, firm, notes}}
 //   kind "template": {action:"upsert"|"delete", template:{id, name, subject, body, abTest, b:{subject, body}}}
-//   kind "settings": {settings:{weeklyGoal, followUpDays}}
+//   kind "settings": {settings:{weeklyGoal, followUpDays, name, background, look, hobbies, onboarded}}
 import { randomUUID } from "node:crypto";
 import { getJSON, setJSON } from "./_lib/store.mjs";
 import { date, list, str, time } from "./_lib/clean.mjs";
@@ -11,6 +11,9 @@ import { protect } from "./_lib/http.mjs";
 import { json } from "./_lib/session.mjs";
 import { TEMPLATES } from "../../src/lib/templates.js";
 import { BACKGROUNDS } from "../../src/lib/backgrounds.js";
+
+// Hobby ids, kept in sync with src/lib/hobbies.js
+const HOBBY_IDS = ["stocks", "surfing", "hiking", "snow", "golf", "fishing", "fitness", "sports", "crypto"];
 
 export const STAGES = ["Sent", "Replied", "Call Scheduled", "Call Done", "Referral", "Closed"];
 const RELATIONSHIPS = ["", "Alumni", "Cold", "Referral", "Met at event", "Recruiter"];
@@ -124,6 +127,7 @@ async function saveSettings({ settings = {} }) {
     ...("name" in settings ? { name: str(settings.name, 60) } : {}),
     ...(BACKGROUNDS.some((b) => b.id === settings.background) ? { background: settings.background } : {}),
     ...(["workspace", "glass", "studio"].includes(settings.look) ? { ui: settings.look } : {}),
+    ...(Array.isArray(settings.hobbies) ? { hobbies: [...new Set(settings.hobbies.filter((h) => HOBBY_IDS.includes(h)))] } : {}),
     ...(settings.onboarded === true ? { onboardedAt: new Date().toISOString() } : {}),
     ...(settings.onboarded === false ? { onboardedAt: null } : {}),
   };

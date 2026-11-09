@@ -163,9 +163,30 @@ saving and connecting are pretend and reset on reload. Use it for presenting.
 
 Runs every 15 minutes on Netlify's scheduler (`automation-run`); queued emails go out through the scheduled-send runner.
 
+## Hobbies
+
+The **Hobbies** icon (compass) in the left bar opens a flyout of the hobbies you picked in
+setup (step 3) or in **Settings → Hobbies**. Each has its own page under `/hobbies/:id`:
+
+| Hobby | What it shows | Data |
+| --- | --- | --- |
+| Stock deck | Live stock watchlist (up to 9) + pitch decks | TradingView widgets, Netlify Blobs |
+| Surfing | Wave height with a 6' board for scale, swell, wind (offshore/onshore), water temp, 48-hour bars, tide chart | Open-Meteo Marine + forecast, NOAA tides |
+| Hiking | Best hours to hike, rain, wind, UV, air quality, week ahead | Open-Meteo forecast + air quality |
+| Snowboarding | Snow last 24 h / 3 days / next 7, summit temp and wind | Open-Meteo at summit elevation |
+| Golf | Best tee times, playable hours, wind, week ahead | Open-Meteo forecast |
+| Fishing | Bite windows (tide turns + dawn/dusk), tides, water temp, moon | NOAA tides, Open-Meteo |
+| Running & gym | Workout log, weekly miles vs goal, streak, bests | Netlify Blobs |
+| Sports teams | Last result and next games for teams you follow | ESPN public data |
+| Crypto | Live coin watchlist | TradingView widgets |
+
+Open-Meteo is called from the browser (free, no key). NOAA and ESPN go through
+`/api/feeds`, which only accepts fixed sources and checked parameters. Saved choices per
+hobby (spot, trail, teams, workout log) live in Blobs under `hobby/<id>` via `/api/hobby`.
+
 ## Stock deck
 
-The **Stock deck** page (presentation icon in the left bar) has two tabs:
+The **Stock deck** hobby has two tabs:
 
 - **Stock deck**: a watchlist of up to 9 tickers, each with an optional note on why you're
   watching it. The selected stock shows big (TradingView symbol info + chart), the rest as

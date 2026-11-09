@@ -342,6 +342,25 @@ body {
 }
 .ws-rail a:hover .ws-tip, .ws-rail a:focus-visible .ws-tip, .ws-rail button:hover .ws-tip { opacity: 1; transform: translate(0, -50%); }
 
+/* Hobbies: the flyout that slides out beside the rail */
+.ws-hobby { position: relative; }
+.ws-rail button.ws-ico.is-on { color: #fff; background: rgb(255 255 255 / 0.14); }
+.ws-flyout {
+  position: absolute; left: calc(100% + .9rem); top: -.6rem; width: 290px; padding: .35rem .35rem .45rem;
+  background: var(--p-deep); border-radius: 22px; box-shadow: 0 24px 50px -20px rgb(5 15 40 / 0.6);
+  opacity: 0; transform: translateX(-14px) scale(.98); transform-origin: left top; pointer-events: none; visibility: hidden;
+  transition: opacity .2s ease, transform .28s cubic-bezier(.22,1,.36,1), visibility 0s linear .28s;
+}
+.ws-flyout::before { content: ""; position: absolute; left: -1rem; top: 0; bottom: 0; width: 1rem; } /* keeps hover alive across the gap */
+.ws-flyout.is-open { opacity: 1; transform: none; pointer-events: auto; visibility: visible; transition: opacity .2s ease, transform .28s cubic-bezier(.22,1,.36,1), visibility 0s; }
+.ws-rail .ws-flyout a.ws-fly-item {
+  display: flex; width: auto; height: auto; place-items: initial; align-items: center; gap: .7rem; padding: .45rem .55rem; border-radius: 14px;
+  color: rgb(255 255 255 / 0.85);
+}
+.ws-rail .ws-flyout a.ws-fly-item:hover { background: rgb(255 255 255 / 0.09); }
+.ws-rail .ws-flyout a.ws-fly-item[aria-current="page"] { background: rgb(255 255 255 / 0.16); }
+.ws-rail .ws-flyout a:not(.ws-fly-item) { display: block; width: auto; height: auto; }
+
 /* cards that lift a little on hover */
 .ws-card { transition: transform .35s cubic-bezier(.22,1,.36,1), box-shadow .35s ease; }
 .ws-card:hover { transform: translateY(-5px); box-shadow: 0 2px 4px rgb(16 35 28 / 0.05), 0 22px 40px -18px rgb(16 35 28 / 0.28); }
@@ -410,3 +429,9 @@ body {
 .page-in { animation: page-in .3s cubic-bezier(.22,1,.36,1); }
 @keyframes page-in { from { opacity: .45; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .page-in { animation: none; } }
+
+/* Surfing: the forecast wave drifts sideways (the svg is twice as wide and shifts by half) */
+.surf-wave { animation: surf-drift 9s linear infinite; }
+.surf-wave-slow { animation: surf-drift 15s linear infinite reverse; }
+@keyframes surf-drift { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+@media (prefers-reduced-motion: reduce) { .surf-wave, .surf-wave-slow { animation: none; } }

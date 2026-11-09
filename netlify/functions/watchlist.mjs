@@ -1,18 +1,18 @@
 // Stock deck watchlist: up to 9 tickers with an optional note on why you're watching each.
-// GET /api/watchlist → { items }
+// GET /api/watchlist[?list=crypto] → { items }
 // POST /api/watchlist { action: "add", ticker, note } | { action: "remove", ticker } | { action: "note", ticker, note } | { action: "move", ticker, to }
 import { str } from "./_lib/clean.mjs";
 import { protect } from "./_lib/http.mjs";
 import { json } from "./_lib/session.mjs";
 import { getJSON, setJSON } from "./_lib/store.mjs";
 
-const KEY = "watchlist";
 export const MAX_WATCH = 9;
 // Plain tickers (AAPL, BRK.B) or TradingView's EXCHANGE:TICKER form (NASDAQ:CRDO).
 const TICKER = /^([A-Z]{2,12}:)?[A-Z0-9][A-Z0-9.\-]{0,11}$/;
 const clean = (t) => String(t || "").trim().toUpperCase().replace(/\s+/g, "");
 
 export default protect(async (req) => {
+  const KEY = new URL(req.url).searchParams.get("list") === "crypto" ? "watchlist-crypto" : "watchlist";
   const items = await getJSON(KEY, []);
   if (req.method === "GET") return json({ items });
   if (req.method !== "POST") return json({ error: "method not allowed" }, 405);

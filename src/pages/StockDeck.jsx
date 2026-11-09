@@ -51,7 +51,10 @@ export default function StockDeck() {
 
 /* ───────────── watchlist ───────────── */
 
-function Watchlist() {
+// list "stocks" or "crypto" (crypto tickers like BTC become COINBASE:BTCUSD so the charts load)
+export function Watchlist({ list = "stocks" }) {
+  const crypto = list === "crypto";
+  const noun = crypto ? "coins" : "stocks";
   const [items, setItems] = useState(null);
   const [focus, setFocus] = useState(null);
   const [ticker, setTicker] = useState("");
@@ -61,18 +64,20 @@ function Watchlist() {
   const big = useRef(null);
 
   useEffect(() => {
-    api.watchlist().then((r) => { setItems(r.items); setFocus(r.items[0]?.ticker || null); }).catch((e) => { setError(e.message); setItems([]); });
+    api.watchlist(list).then((r) => { setItems(r.items); setFocus(r.items[0]?.ticker || null); }).catch((e) => { setError(e.message); setItems([]); });
   }, []);
 
   const act = async (action, extra) => {
     setBusy(true); setError("");
-    try { const r = await api.watchAction(action, extra); setItems(r.items); return r.items; }
+    try { const r = await api.watchAction(action, extra, list); setItems(r.items); return r.items; }
     catch (e) { setError(e.message); return null; } finally { setBusy(false); }
   };
   const add = async (e) => {
     e.preventDefault();
     if (!ticker.trim()) return;
-    const next = await act("add", { ticker, note });
+    let t = ticker.trim().toUpperCase().replace(/\s+/g, "");
+    if (crypto && !t.includes(":")) t = `COINBASE:${t.replace(/[-/]?(USDT?|USD)$/, "")}USD`;
+    const next = await act("add", { ticker: t, note });
     if (next) { setFocus(next[0].ticker); setTicker(""); setNote(""); }
   };
   const remove = async (t) => {
@@ -87,20 +92,20 @@ function Watchlist() {
     <div className="flex flex-col gap-4">
       <form onSubmit={add} className="tile flex flex-col gap-2 rounded-[20px] p-3 sm:p-4">
         <div className="flex flex-col gap-2 sm:flex-row">
-          <input value={ticker} onChange={(e) => setTicker(e.target.value.toUpperCase())} placeholder="TICKER" maxLength={24} aria-label="Ticker" spellCheck={false}
+          <input value={ticker} onChange={(e) => setTicker(e.target.value.toUpperCase())} placeholder={crypto ? "COIN (BTC, ETH…)" : "TICKER"} maxLength={24} aria-label="Ticker" spellCheck={false}
             className={`${inputCls} font-semibold uppercase sm:w-36`} />
           <input value={note} onChange={(e) => setNote(e.target.value)} placeholder="Why you're watching it (optional)" maxLength={160} aria-label="Why you're watching it" className={`${inputCls} flex-1`} />
           <button disabled={busy || !ticker.trim() || full} className="inline-flex items-center justify-center gap-1.5 rounded-full bg-[var(--p-deep)] px-5 py-2 text-[12px] font-semibold text-white disabled:opacity-40">
             {busy && <Loader2 size={13} className="animate-spin" />} Add to deck
           </button>
         </div>
-        <p className="faint text-[11px]">{full ? "Your deck is full (9 stocks). Remove one to add another." : "Charts are live from TradingView and can be slightly delayed. Up to 9 stocks. Use EXCHANGE:TICKER (like NASDAQ:CRDO) if a chart doesn't load."}</p>
+        <p className="faint text-[11px]">{full ? `Your deck is full (9 ${noun}). Remove one to add another.` : crypto ? "Charts are live from TradingView (Coinbase prices). Type BTC, ETH, SOL… or EXCHANGE:PAIR like BINANCE:BTCUSDT. Up to 9 coins." : "Charts are live from TradingView and can be slightly delayed. Up to 9 stocks. Use EXCHANGE:TICKER (like NASDAQ:CRDO) if a chart doesn't load."}</p>
         {error && <p className="text-[12px] text-red-600">{error}</p>}
       </form>
 
       {items === null ? <div className="tile h-[520px] animate-pulse rounded-[22px]" /> : !items.length ? (
         <div className="tile faint grid h-56 place-items-center rounded-[22px] text-center text-[13px]">
-          <span><Presentation size={22} className="mx-auto mb-2" />Add a ticker above to start your deck.</span>
+          <span><Presentation size={22} className="mx-auto mb-2" />{crypto ? "Add a coin above, like BTC or ETH." : "Add a ticker above to start your deck."}</span>
         </div>
       ) : (
         <>

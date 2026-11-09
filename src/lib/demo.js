@@ -102,7 +102,7 @@ function seed() {
   return {
     emails, overrides, firms, events, scheduled,
     templates: TEMPLATES.map((t) => ({ ...t })),
-    settings: { weeklyGoal: 15, followUpDays: 5, name: "Alex Rivera", background: "la-jolla", ui: "workspace", onboardedAt: iso(ago(30)) },
+    settings: { weeklyGoal: 15, followUpDays: 5, name: "Alex Rivera", background: "la-jolla", ui: "workspace", hobbies: ["stocks", "surfing", "hiking", "snow", "golf", "fishing", "fitness", "sports", "crypto"], onboardedAt: iso(ago(30)) },
     keys: { apollo: true, brave: true, anthropic: true },
     automation: {
       config: { enabled: true, perDay: 8, time: "08:30", days: [1, 2, 3, 4, 5], timeZone: "America/Los_Angeles", locations: ["San Diego, CA", "Los Angeles, CA", "Irvine, CA"], titles: ["Investment Banking Analyst", "Investment Banking Associate"], school: "UC San Diego", description: "Ask for a 15-minute call about how they broke into banking and what they'd focus on as a first-year.", template: null },
@@ -164,6 +164,7 @@ const SAVE = {
     if ("name" in settings) { if (!String(settings.name).trim()) throw new Error("Please enter your name."); s.name = String(settings.name).trim(); }
     if (settings.background) s.background = settings.background;
     if (settings.look) s.ui = settings.look;
+    if (Array.isArray(settings.hobbies)) s.hobbies = [...new Set(settings.hobbies)];
     if (settings.onboarded === true) s.onboardedAt = iso(Date.now());
     if (settings.onboarded === false) s.onboardedAt = null;
     db.settings = s;
@@ -349,7 +350,8 @@ Object.assign(demoApi, {
   deckUrl: (id) => deckFiles.get(id) || (id === "demo-pitch-1" ? "/demo/sample-deck.pdf" : "#"),
 });
 
-/* stock deck watchlist */
+/* stock deck + crypto watchlists */
+let coins = [["COINBASE:BTCUSD", "The benchmark"], ["COINBASE:ETHUSD", ""], ["COINBASE:SOLUSD", ""]].map(([ticker, note], i) => ({ ticker, note, addedAt: new Date(Date.now() - (i + 1) * 864e5).toISOString() }));
 let watch = [
   ["NVDA", "AI chip leader; every bank's TMT group talks about it"],
   ["CRDO", "Connectivity chips for AI data centers"],
@@ -357,8 +359,10 @@ let watch = [
   ["AAPL", ""], ["MS", "Advisory + wealth mix"], ["TSLA", ""],
 ].map(([ticker, note], i) => ({ ticker, note, addedAt: iso(ago(i + 1)) }));
 Object.assign(demoApi, {
-  watchlist: async () => { await wait(100); return { items: structuredClone(watch) }; },
-  watchAction: async (action, { ticker = "", note = "", to = 0 } = {}) => {
+  watchlist: async (list = "stocks") => { await wait(100); return { items: structuredClone(list === "crypto" ? coins : watch) }; },
+  watchAction: async (action, extra = {}, list = "stocks") => {
+    if (list === "crypto") { const keep = watch; watch = coins; try { return await demoApi.watchAction(action, extra); } finally { coins = watch; watch = keep; } }
+    const { ticker = "", note = "", to = 0 } = extra;
     await wait(150);
     const t = String(ticker).trim().toUpperCase().replace(/\s+/g, "");
     const i = watch.findIndex((x) => x.ticker === t);
@@ -372,6 +376,21 @@ Object.assign(demoApi, {
     else if (action === "move" && i >= 0) { const [it] = watch.splice(i, 1); watch.splice(Math.max(0, Math.min(watch.length, to)), 0, it); }
     return { ok: true, items: structuredClone(watch) };
   },
+});
+
+/* hobby pages: saved choices and a sample workout log */
+const hobbyStore = {
+  fitness: { log: [
+    [0, "Run", 3.1, 26, "Easy loop around campus"], [1, "Gym", null, 55, "Push day"], [2, "Run", 4.0, 34, "La Jolla Shores to Scripps Pier"],
+    [3, "Gym", null, 60, "Legs"], [5, "Run", 6.2, 54, "Long run, Torrey Pines"], [6, "Gym", null, 50, "Pull day"], [8, "Run", 3.0, 25, ""],
+    [9, "Gym", null, 58, "Push day"], [11, "Run", 5.0, 43, "Tempo"], [13, "Run", 3.5, 30, ""], [15, "Gym", null, 52, "Legs"], [17, "Run", 7.0, 63, "Long run"],
+    [20, "Run", 4.2, 36, ""], [24, "Run", 5.5, 48, ""], [27, "Run", 3.1, 27, ""], [31, "Run", 6.0, 53, ""], [38, "Run", 4.0, 35, ""], [45, "Run", 5.0, 44, ""],
+  ].map(([d, type, miles, minutes, note], i) => ({ id: `w${i}`, date: new Date(Date.now() - d * 864e5).toISOString().slice(0, 10), type, miles, minutes, note })) },
+  sports: { teams: [{ league: "nba", id: "lal", name: "Los Angeles Lakers" }, { league: "nfl", id: "lac", name: "Los Angeles Chargers" }, { league: "mlb", id: "sd", name: "San Diego Padres" }] },
+};
+Object.assign(demoApi, {
+  hobbyData: async (id) => { await wait(80); return { data: structuredClone(hobbyStore[id] ?? null) }; },
+  saveHobby: async (id, data) => { await wait(120); hobbyStore[id] = structuredClone(data); return { ok: true, data }; },
 });
 
 export const resetDemo = () => { db = seed(); db.automation.config.template = SAMPLE; };

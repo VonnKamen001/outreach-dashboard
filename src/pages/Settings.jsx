@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { HobbyPicker } from "./Setup.jsx";
+import { useEffect, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { motion } from "framer-motion";
 import { Link } from "react-router-dom";
@@ -90,6 +91,7 @@ export default function Settings() {
       </section>
 
       <Profile />
+      <HobbySettings />
 
       <OtherConnections />
 
@@ -196,6 +198,24 @@ function Profile() {
       <div className="flex justify-end">
         <button onClick={rerun} className="tile rounded-full px-4 py-1.5 text-[12px] font-medium">Run setup again</button>
       </div>
+    </section>
+  );
+}
+
+function HobbySettings() {
+  const { settings, save } = useOutreach();
+  const [picked, setPicked] = useState(settings.hobbies || []);
+  useEffect(() => setPicked(settings.hobbies || []), [settings.hobbies]);
+  const change = (next) => { setPicked(next); save("settings", { settings: { hobbies: next } }, "Hobbies saved").catch(() => {}); };
+  const ref = useRef(null);
+  useEffect(() => { if (window.location.hash === "#hobbies") ref.current?.scrollIntoView({ behavior: "smooth", block: "start" }); }, []);
+  return (
+    <section ref={ref} id="hobbies" className="tile scroll-mt-24 flex flex-col gap-3 rounded-[20px] p-5">
+      <div>
+        <h2 className="text-[14px] font-medium">Hobbies</h2>
+        <p className="faint text-[11px]">What shows up under Hobbies in the left bar.</p>
+      </div>
+      <HobbyPicker value={picked} onChange={change} />
     </section>
   );
 }

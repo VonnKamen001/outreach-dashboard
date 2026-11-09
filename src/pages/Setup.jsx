@@ -1,12 +1,13 @@
-// First-run setup: Engage set up → your name → connections → the opening animation into the dashboard.
+// First-run setup: Engage set up → your name → connections → hobbies → the opening animation into the dashboard.
 // Shown once (until settings.onboardedAt is saved). The test site sets VITE_ONBOARDING_ALWAYS=true to replay it.
 import { useEffect, useRef, useState } from "react";
 import { ArrowRight, CalendarDays, Check, ExternalLink, Loader2, Mail, Search, Sparkles } from "lucide-react";
 import { LinkedInMark } from "../components/ContactDrawer.jsx";
+import { HOBBIES } from "../lib/hobbies.js";
 import { api } from "../lib/api.js";
 import GoogleSetup from "../components/GoogleSetup.jsx";
 
-const STEPS = ["intro", "name", "connections"];
+const STEPS = ["intro", "name", "connections", "hobbies"];
 const RESUME_KEY = "setupStep";
 
 const remember = (step) => { try { sessionStorage.setItem(RESUME_KEY, step); } catch {} };
@@ -71,7 +72,7 @@ function NameStep({ initial, onNext }) {
   return (
     <GlassBox>
       <form onSubmit={submit}>
-        <p className="faint text-[11px] font-semibold uppercase tracking-[0.16em]">Step 1 of 2</p>
+        <p className="faint text-[11px] font-semibold uppercase tracking-[0.16em]">Step 1 of 3</p>
         <h2 className="display mt-3 text-[34px] leading-tight">What is your name?</h2>
         <p className="muted mt-2 text-[14px]">It goes on your dashboard and on the emails you send.</p>
         <input ref={ref} value={name} onChange={(e) => setName(e.target.value)} maxLength={60} autoComplete="name"
@@ -153,7 +154,7 @@ function ConnectionsStep({ gmailResult, onNext }) {
 
   return (
     <GlassBox wide>
-      <p className="faint text-[11px] font-semibold uppercase tracking-[0.16em]">Step 2 of 2</p>
+      <p className="faint text-[11px] font-semibold uppercase tracking-[0.16em]">Step 2 of 3</p>
       <h2 className="display mt-3 text-[34px] leading-tight">Connections</h2>
       <p className="muted mt-2 text-[14px]">Connect what you use. You can do any of this later in Settings.</p>
       {gmailResult === "error" && <p className="mt-3 text-[13px] text-red-300">Gmail didn't connect. Try again, or skip it for now.</p>}
@@ -208,6 +209,56 @@ function ConnectionsStep({ gmailResult, onNext }) {
   );
 }
 
+/* ───────────── step 3: hobbies ───────────── */
+
+export function HobbyPicker({ value, onChange }) {
+  const toggle = (id) => onChange(value.includes(id) ? value.filter((x) => x !== id) : [...value, id]);
+  return (
+    <ul className="grid gap-2 sm:grid-cols-2">
+      {HOBBIES.map((h) => {
+        const on = value.includes(h.id);
+        return (
+          <li key={h.id}>
+            <button type="button" role="checkbox" aria-checked={on} onClick={() => toggle(h.id)}
+              className={`flex w-full items-center gap-3 rounded-[16px] border px-3 py-2.5 text-left transition ${on ? "border-[var(--p-strong)] bg-[color-mix(in_srgb,var(--p-strong)_14%,transparent)]" : "border-[var(--edge)] hover:bg-[var(--tile-hover)]"}`}>
+              <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl ${on ? "bg-[var(--p-deep)] text-white" : "tile"}`}><h.icon size={16} /></span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-[13px] font-semibold">{h.label}</span>
+                <span className="faint block truncate text-[11px]">{h.blurb}</span>
+              </span>
+              <span className={`grid h-5 w-5 shrink-0 place-items-center rounded-md border ${on ? "border-transparent bg-[var(--p-deep)] text-white" : "border-[var(--edge)]"}`}>{on && <Check size={12} strokeWidth={3} />}</span>
+            </button>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+function HobbiesStep({ initial, onNext }) {
+  const [picked, setPicked] = useState(() => (Array.isArray(initial) ? initial : []));
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const submit = async () => {
+    setBusy(true); setError("");
+    try { await api.save("settings", { settings: { hobbies: picked } }); onNext(); }
+    catch (e) { setError(e.message); setBusy(false); }
+  };
+  return (
+    <GlassBox wide>
+      <p className="faint text-[11px] font-semibold uppercase tracking-[0.16em]">Step 3 of 3</p>
+      <h2 className="display mt-3 text-[34px] leading-tight">What are you into?</h2>
+      <p className="muted mt-2 text-[14px]">Pick any. They show up under Hobbies in the left bar, and you can change them in Settings.</p>
+      <div className="mt-5"><HobbyPicker value={picked} onChange={setPicked} /></div>
+      {error && <p className="mt-3 text-[13px] text-red-300">{error}</p>}
+      <div className="mt-6 flex items-center justify-between gap-3">
+        <span className="faint text-[12px]">{picked.length ? `${picked.length} picked` : "You can skip this"}</span>
+        <Primary busy={busy} onClick={submit}>{picked.length ? "Finish" : "Skip and finish"} <ArrowRight size={15} /></Primary>
+      </div>
+    </GlassBox>
+  );
+}
+
 /* ───────────── the flow ───────────── */
 
 export default function Setup({ settings, onDone }) {
@@ -242,11 +293,12 @@ export default function Setup({ settings, onDone }) {
             <button type="button" onClick={() => next("name", 900)} className="engage-pill engage-pill--intro">
               Engage set up
             </button>
-            <p className="setup-ink max-w-xs text-[13px] text-white/85 [text-shadow:0_1px_12px_rgb(0_0_0/0.55)]">Takes about a minute. Add your name, connect your email, and you're in.</p>
+            <p className="setup-ink max-w-xs text-[13px] text-white/85 [text-shadow:0_1px_12px_rgb(0_0_0/0.55)]">Takes about a minute. Add your name, connect your email, pick your hobbies, and you're in.</p>
           </div>
         )}
         {step === "name" && <NameStep initial={name} onNext={(n) => { setName(n); next("connections"); }} />}
-        {step === "connections" && <ConnectionsStep gmailResult={gmailResult} onNext={() => { setLeaving(true); setTimeout(finish, 550); }} />}
+        {step === "connections" && <ConnectionsStep gmailResult={gmailResult} onNext={() => next("hobbies")} />}
+        {step === "hobbies" && <HobbiesStep initial={settings?.hobbies} onNext={() => { setLeaving(true); setTimeout(finish, 550); }} />}
       </div>
     </div>
   );

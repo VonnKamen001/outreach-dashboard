@@ -1,7 +1,8 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
-import { BarChart3, Bell, Building2, CalendarDays, Columns3, Download, FileText, Inbox, LogOut, Moon, Plus, Presentation, Search, Send, Settings, Sun, Sunrise, Trophy, Users, Zap } from "lucide-react";
+import { BarChart3, Bell, Building2, CalendarDays, Columns3, Compass, Download, FileText, Inbox, LogOut, Moon, Plus, Search, Send, Settings, Sun, Sunrise, Trophy, Users, Zap } from "lucide-react";
+import { hobbyPath, myHobbies } from "../lib/hobbies.js";
 import { NAV_GROUPS } from "../lib/nav.js";
 import { useTheme } from "../lib/theme.js";
 import { useLook } from "../lib/look.js";
@@ -131,7 +132,6 @@ function TopBar({ pathname, counts, light, toggle, onLogout, initials, first }) 
 const QUICK = [
   { to: "/compose", label: "New email", icon: Plus, primary: true },
   { to: "/leaderboard", label: "Leaderboard", icon: Trophy },
-  { to: "/deck", label: "Stock deck", icon: Presentation },
   { to: "/templates", label: "Templates", icon: FileText },
   { to: "/compose?template=", label: "Write from a template", icon: Send, hidden: true },
   { to: "/import", label: "Import from Gmail", icon: Download },
@@ -144,11 +144,52 @@ function QuickRail({ onSearch }) {
       <button onClick={onSearch} className="ws-ico" aria-label="Search">
         <Search size={16} /><span className="ws-tip">Search · ⌘K</span>
       </button>
-      {QUICK.filter((q) => !q.hidden).map(({ to, label, icon: Icon, primary }) => (
-        <NavLink key={to} to={to} end aria-label={label} className={primary ? "ws-primary" : undefined}>
-          <Icon size={16} /><span className="ws-tip">{label}</span>
-        </NavLink>
+      {QUICK.filter((q) => !q.hidden).map(({ to, label, icon: Icon, primary }, i) => (
+        <Fragment key={to}>
+          <NavLink to={to} end aria-label={label} className={primary ? "ws-primary" : undefined}>
+            <Icon size={16} /><span className="ws-tip">{label}</span>
+          </NavLink>
+          {i === 1 && <HobbiesFlyout />}
+        </Fragment>
       ))}
+    </div>
+  );
+}
+
+// Hobbies: hover or click the icon and your hobbies slide out beside the bar.
+function HobbiesFlyout() {
+  const { settings } = useOutreach();
+  const { pathname } = useLocation();
+  const mine = myHobbies(settings);
+  const [open, setOpen] = useState(false);
+  const timer = useRef(null);
+  const show = () => { clearTimeout(timer.current); setOpen(true); };
+  const hide = (ms = 220) => { clearTimeout(timer.current); timer.current = setTimeout(() => setOpen(false), ms); };
+  const here = pathname.startsWith("/hobbies");
+  useEffect(() => { setOpen(false); }, [pathname]);
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e) => { if (e.key === "Escape") setOpen(false); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open]);
+  useEffect(() => () => clearTimeout(timer.current), []);
+
+  return (
+    <div className="ws-hobby" onMouseEnter={show} onMouseLeave={() => hide()} onFocus={show} onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) hide(0); }}>
+      <button type="button" className={`ws-ico ${here || open ? "is-on" : ""}`} aria-label="Hobbies" aria-expanded={open} aria-haspopup="true" onClick={() => setOpen((o) => !o)}>
+        <Compass size={16} />{!open && <span className="ws-tip">Hobbies</span>}
+      </button>
+      <div className={`ws-flyout ${open ? "is-open" : ""}`} role="menu" aria-label="Your hobbies">
+        <p className="px-3 pb-1 pt-2 text-[10px] font-semibold uppercase tracking-[0.16em] text-white/50">Hobbies</p>
+        {mine.length ? mine.map((h) => (
+          <NavLink key={h.id} to={hobbyPath(h.id)} role="menuitem" className="ws-fly-item">
+            <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-white/10"><h.icon size={15} /></span>
+            <span className="min-w-0"><span className="block text-[13px] font-medium text-white">{h.label}</span><span className="block truncate text-[11px] text-white/55">{h.blurb}</span></span>
+          </NavLink>
+        )) : <p className="px-3 py-2 text-[12px] text-white/70">You haven't picked any hobbies yet.</p>}
+        <Link to="/settings#hobbies" role="menuitem" className="mx-1 mt-1 block rounded-xl px-3 py-2 text-[12px] font-medium text-white/70 hover:bg-white/10 hover:text-white">{mine.length ? "Edit hobbies" : "Pick hobbies"}</Link>
+      </div>
     </div>
   );
 }

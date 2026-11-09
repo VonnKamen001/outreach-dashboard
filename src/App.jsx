@@ -8,7 +8,7 @@ import Replies from "./pages/Replies.jsx";
 import Firms from "./pages/Firms.jsx";
 import Analytics from "./pages/Analytics.jsx";
 import Leaderboard from "./pages/Leaderboard.jsx";
-import StockDeck from "./pages/StockDeck.jsx";
+import Hobbies, { HobbyPage } from "./pages/Hobbies.jsx";
 import Templates from "./pages/Templates.jsx";
 import Calendar from "./pages/Calendar.jsx";
 import Pipeline from "./pages/Pipeline.jsx";
@@ -90,7 +90,9 @@ export default function App() {
             <Route path="/import" element={<Import />} />
             <Route path="/automation" element={<Automation />} />
             <Route path="/leaderboard" element={<Leaderboard />} />
-            <Route path="/deck" element={<StockDeck />} />
+            <Route path="/hobbies" element={<Hobbies />} />
+            <Route path="/hobbies/:id" element={<HobbyPage />} />
+            <Route path="/deck" element={<Navigate to="/hobbies/stocks" replace />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </Shell>
