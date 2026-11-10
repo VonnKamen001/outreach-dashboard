@@ -108,8 +108,8 @@ async function maxpreps(path) {
   const res = await fetch(`https://www.maxpreps.com${path}schedule/`, { headers: { ...UA, accept: "text/html" }, signal: AbortSignal.timeout(9000), redirect: "follow" });
   if (!res.ok) throw new Error(`MaxPreps answered ${res.status}`);
   const html = await res.text();
-  const m = html.match(/<script id="__NEXT_DATA__" type="application\/json">([\s\S]*?)<\/script>/);
-  if (!m) throw new Error("MaxPreps page didn't have team data");
+  const m = html.match(/<script[^>]*\bid="__NEXT_DATA__"[^>]*>([\s\S]*?)<\/script>/);
+  if (!m) throw new Error(`MaxPreps page didn't have team data (${(html.match(/<title>([^<]*)/) || [])[1]?.slice(0, 60) || "no title"})`);
   const pp = JSON.parse(m[1])?.props?.pageProps || {};
   const tc = pp.teamContext || {}, t = tc.data || {}, st = tc.standingsData || {};
   const me = (teams) => teams.find((x) => x?.[1] === pp.schoolId) || teams[0];
