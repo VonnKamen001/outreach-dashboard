@@ -4,6 +4,8 @@
 //   GET /api/feeds?kind=teams&league=nba                  → ESPN team list
 //   GET /api/feeds?kind=schedule&league=nba&team=lal      → ESPN schedule: last result + next games
 //   GET /api/feeds?kind=odds&league=nfl                   → ESPN scoreboard for the next few days with betting lines
+//   GET /api/feeds?kind=maxpreps&path=/ca/san-diego/cathedral-catholic-dons/football/
+//                                                         → a high school team's record, rankings and schedule, read from its MaxPreps page
 // Not behind the login: it returns only public data, and the site itself sits behind Netlify team login.
 import { json } from "./_lib/session.mjs";
 
@@ -98,6 +100,44 @@ async function odds(league) {
   return { league, games: games.sort((a, b) => a.date.localeCompare(b.date)) };
 }
 
+// MaxPreps has no public data feed, so this reads the data the team's schedule page already carries
+// (Next.js __NEXT_DATA__). Its games are positional arrays, so this is best-effort and may need updating
+// if MaxPreps changes the page.
+const MP_PATH = /^\/[a-z]{2}\/[a-z0-9-]+\/[a-z0-9-]+\/(?:[a-z0-9-]+\/){1,3}$/;
+async function maxpreps(path) {
+  const res = await fetch(`https://www.maxpreps.com${path}schedule/`, { headers: { ...UA, accept: "text/html" }, signal: AbortSignal.timeout(9000), redirect: "follow" });
+  if (!res.ok) throw new Error(`MaxPreps answered ${res.status}`);
+  const html = await res.text();
+  const m = html.match(/<script id="__NEXT_DATA__" type="application\/json">([\s\S]*?)<\/script>/);
+  if (!m) throw new Error("MaxPreps page didn't have team data");
+  const pp = JSON.parse(m[1])?.props?.pageProps || {};
+  const tc = pp.teamContext || {}, t = tc.data || {}, st = tc.standingsData || {};
+  const me = (teams) => teams.find((x) => x?.[1] === pp.schoolId) || teams[0];
+  const isDate = (v) => typeof v === "string" && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}$/.test(v);
+  const games = (pp.contests || []).filter((c) => Array.isArray(c?.[0]) && c[3] !== true).map((c) => {
+    const us = me(c[0]), them = c[0].find((x) => x !== us) || [];
+    return {
+      date: isDate(c[11]) ? c[11] : c.slice(3).find(isDate) || null, // local time at the school, no zone
+      home: us[4] === 1, result: us[5] || null, us: us[6] ?? null, them: them[6] ?? null,
+      opponent: them[14] || them[19] || "TBA", opponentCity: [them[15], them[16]].filter(Boolean).join(", "), opponentLogo: them[20] || null,
+      opponentUrl: typeof them[13] === "string" && them[13].startsWith("https://www.maxpreps.com/") ? them[13] : null,
+    };
+  }).sort((a, b) => String(a.date).localeCompare(String(b.date)));
+  const o = st.overallStanding || {}, l = st.leagueStanding || {};
+  return {
+    path,
+    team: {
+      school: t.schoolFormattedName || t.schoolName || null, mascot: t.schoolMascot || null, logo: t.schoolMascotUrl || null,
+      color: t.schoolColor1 ? `#${t.schoolColor1}` : null, season: t.formattedSportSeasonName || null, coach: t.coachName || null,
+      record: o.overallWinLossTies || null, home: o.homeWinLossTies || null, away: o.awayWinLossTies || null,
+      streak: o.streak ? `${o.streak}${o.streakResult || ""}` : null, pf: o.points ?? null, pa: o.pointsAgainst ?? null,
+      league: l.leagueName ? { name: l.leagueName, record: l.conferenceWinLossTies || null, place: l.conferenceStandingPlacement || null } : null,
+      rankings: (tc.rankingsData?.data || []).slice(0, 3).map((r) => ({ rank: r.rank, where: r.contextName, movement: r.movement || "" })),
+    },
+    games,
+  };
+}
+
 export default async (req) => {
   const q = new URL(req.url).searchParams;
   const kind = q.get("kind");
@@ -106,6 +146,11 @@ export default async (req) => {
       const station = q.get("station") || "";
       if (!/^\d{7}$/.test(station)) return json({ error: "Unknown tide station." }, 400);
       return cached(await tides(station));
+    }
+    if (kind === "maxpreps") {
+      const path = (q.get("path") || "").toLowerCase();
+      if (!MP_PATH.test(path)) return json({ error: "That isn't a MaxPreps team link." }, 400);
+      return json(await maxpreps(path), 200, { "cache-control": "public, max-age=1800" });
     }
     const league = q.get("league") || "";
     if (!LEAGUES[league]) return json({ error: "Unknown league." }, 400);

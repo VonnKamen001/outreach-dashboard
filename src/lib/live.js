@@ -88,3 +88,4 @@ export function moonPhase(d = new Date()) {
   return { phase: p, name: names[Math.round(p * 8) % 8], lit: Math.round((1 - Math.cos(2 * Math.PI * p)) / 2 * 100) };
 }
 export const oddsFeed = (league) => `/api/feeds?kind=odds&league=${league}`;
+export const maxprepsFeed = (url) => { try { return `/api/feeds?kind=maxpreps&path=${encodeURIComponent(new URL(url).pathname)}`; } catch { return null; } };

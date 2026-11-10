@@ -389,7 +389,7 @@ const hobbyStore = {
   sports: { teams: [{ league: "nba", id: "lal", name: "Los Angeles Lakers" }, { league: "nfl", id: "lac", name: "Los Angeles Chargers" }, { league: "mlb", id: "sd", name: "San Diego Padres" }] },
   school: {
     college: [{ league: "cbb", id: "28", name: "UC San Diego Tritons" }, { league: "cfb", id: "21", name: "San Diego State Aztecs" }, { league: "wvb", id: "28", name: "UC San Diego Tritons" }],
-    hs: [{ id: "hs1", school: "Cathedral Catholic", city: "San Diego, CA", sport: "Football", url: null }, { id: "hs2", school: "La Jolla High", city: "La Jolla, CA", sport: "Boys basketball", url: null }],
+    hs: [{ id: "hs1", school: "Cathedral Catholic", city: "San Diego, CA", sport: "Football", url: "https://www.maxpreps.com/ca/san-diego/cathedral-catholic-dons/football/" }, { id: "hs2", school: "La Jolla High", city: "La Jolla, CA", sport: "Boys basketball", url: null }],
   },
   betting: { league: "nfl", bets: [
     ["Chargers +3.5", -110, 20, "won", 9], ["Lakers moneyline", -150, 30, "won", 8], ["Over 47.5", -110, 15, "lost", 7], ["Padres +1.5", -130, 20, "lost", 6],
