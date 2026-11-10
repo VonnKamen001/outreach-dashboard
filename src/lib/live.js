@@ -87,3 +87,4 @@ export function moonPhase(d = new Date()) {
   const names = ["New moon", "Waxing crescent", "First quarter", "Waxing gibbous", "Full moon", "Waning gibbous", "Last quarter", "Waning crescent"];
   return { phase: p, name: names[Math.round(p * 8) % 8], lit: Math.round((1 - Math.cos(2 * Math.PI * p)) / 2 * 100) };
 }
+export const oddsFeed = (league) => `/api/feeds?kind=odds&league=${league}`;

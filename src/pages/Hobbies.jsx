@@ -10,6 +10,8 @@ import Snow from "./hobbies/Snow.jsx";
 import Fishing from "./hobbies/Fishing.jsx";
 import Fitness from "./hobbies/Fitness.jsx";
 import Sports from "./hobbies/Sports.jsx";
+import SchoolSports from "./hobbies/SchoolSports.jsx";
+import Betting from "./hobbies/Betting.jsx";
 
 const Crypto = () => (
   <div className="flex flex-col gap-4">
@@ -23,7 +25,7 @@ const Crypto = () => (
 
 const PAGES = {
   stocks: StockDeck, surfing: Surfing, hiking: () => <OutdoorDay cfg={HIKING} />, golf: () => <OutdoorDay cfg={GOLF} />,
-  snow: Snow, fishing: Fishing, fitness: Fitness, sports: Sports, crypto: Crypto,
+  snow: Snow, fishing: Fishing, fitness: Fitness, sports: Sports, school: SchoolSports, betting: Betting, crypto: Crypto,
 };
 
 export function HobbyPage() {

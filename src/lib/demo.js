@@ -102,7 +102,7 @@ function seed() {
   return {
     emails, overrides, firms, events, scheduled,
     templates: TEMPLATES.map((t) => ({ ...t })),
-    settings: { weeklyGoal: 15, followUpDays: 5, name: "Alex Rivera", background: "la-jolla", ui: "workspace", hobbies: ["stocks", "surfing", "hiking", "snow", "golf", "fishing", "fitness", "sports", "crypto"], onboardedAt: iso(ago(30)) },
+    settings: { weeklyGoal: 15, followUpDays: 5, name: "Alex Rivera", background: "la-jolla", ui: "workspace", hobbies: ["stocks", "surfing", "hiking", "snow", "golf", "fishing", "fitness", "sports", "school", "betting", "crypto"], onboardedAt: iso(ago(30)) },
     keys: { apollo: true, brave: true, anthropic: true },
     automation: {
       config: { enabled: true, perDay: 8, time: "08:30", days: [1, 2, 3, 4, 5], timeZone: "America/Los_Angeles", locations: ["San Diego, CA", "Los Angeles, CA", "Irvine, CA"], titles: ["Investment Banking Analyst", "Investment Banking Associate"], school: "UC San Diego", description: "Ask for a 15-minute call about how they broke into banking and what they'd focus on as a first-year.", template: null },
@@ -387,6 +387,14 @@ const hobbyStore = {
     [20, "Run", 4.2, 36, ""], [24, "Run", 5.5, 48, ""], [27, "Run", 3.1, 27, ""], [31, "Run", 6.0, 53, ""], [38, "Run", 4.0, 35, ""], [45, "Run", 5.0, 44, ""],
   ].map(([d, type, miles, minutes, note], i) => ({ id: `w${i}`, date: new Date(Date.now() - d * 864e5).toISOString().slice(0, 10), type, miles, minutes, note })) },
   sports: { teams: [{ league: "nba", id: "lal", name: "Los Angeles Lakers" }, { league: "nfl", id: "lac", name: "Los Angeles Chargers" }, { league: "mlb", id: "sd", name: "San Diego Padres" }] },
+  school: {
+    college: [{ league: "cbb", id: "28", name: "UC San Diego Tritons" }, { league: "cfb", id: "21", name: "San Diego State Aztecs" }, { league: "wvb", id: "28", name: "UC San Diego Tritons" }],
+    hs: [{ id: "hs1", school: "Cathedral Catholic", city: "San Diego, CA", sport: "Football", url: null }, { id: "hs2", school: "La Jolla High", city: "La Jolla, CA", sport: "Boys basketball", url: null }],
+  },
+  betting: { league: "nfl", bets: [
+    ["Chargers +3.5", -110, 20, "won", 9], ["Lakers moneyline", -150, 30, "won", 8], ["Over 47.5", -110, 15, "lost", 7], ["Padres +1.5", -130, 20, "lost", 6],
+    ["Celtics -4.5", -110, 25, "won", 4], ["Under 221.5", -105, 10, "push", 3], ["Aztecs moneyline", +145, 10, "won", 2], ["Chargers moneyline", +120, 15, "pending", 0],
+  ].map(([pick, odds, stake, result, d], i) => ({ id: `b${i}`, date: new Date(Date.now() - d * 864e5).toISOString().slice(0, 10), game: "", pick, odds, stake, result })) },
 };
 Object.assign(demoApi, {
   hobbyData: async (id) => { await wait(80); return { data: structuredClone(hobbyStore[id] ?? null) }; },

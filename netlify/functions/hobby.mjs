@@ -4,7 +4,7 @@ import { protect } from "./_lib/http.mjs";
 import { json } from "./_lib/session.mjs";
 import { getJSON, setJSON } from "./_lib/store.mjs";
 
-const IDS = ["stocks", "surfing", "hiking", "snow", "golf", "fishing", "fitness", "sports", "crypto"];
+const IDS = ["stocks", "surfing", "hiking", "snow", "golf", "fishing", "fitness", "sports", "school", "betting", "crypto"];
 const MAX = 60 * 1024;
 
 export default protect(async (req) => {

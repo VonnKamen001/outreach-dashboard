@@ -3,9 +3,10 @@ import { useEffect, useMemo, useState } from "react";
 import { Plus, Tv, X } from "lucide-react";
 import { Card, HobbyHeader, Problem, Skeleton } from "../../components/hobby/Kit.jsx";
 import { useHobbyData } from "../../lib/hobbyStore.js";
+import { LEAGUE_NAME, PRO } from "../../lib/leagues.js";
 import { feeds, getLive, useLive } from "../../lib/live.js";
 
-const LEAGUES = [["nfl", "NFL"], ["nba", "NBA"], ["mlb", "MLB"], ["nhl", "NHL"], ["wnba", "WNBA"], ["mls", "MLS"], ["cfb", "College football"], ["cbb", "College basketball"]];
+const LEAGUES = [...PRO, ["cfb", "College football"], ["cbb", "College basketball"]];
 const when = (iso) => new Date(iso).toLocaleString("en-US", { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
 
 export default function Sports() {
@@ -33,17 +34,17 @@ export default function Sports() {
   );
 }
 
-function AddTeam({ have, onAdd, onClose }) {
-  const [league, setLeague] = useState("nba");
+export function AddTeam({ have, onAdd, onClose, leagues = LEAGUES, title = "Add a team" }) {
+  const [league, setLeague] = useState(leagues[0][0]);
   const [list, setList] = useState(null);
   const [q, setQ] = useState("");
   const [err, setErr] = useState("");
   useEffect(() => { setList(null); setErr(""); getLive(feeds.teams(league)).then((r) => setList(r.teams)).catch((e) => setErr(e.message)); }, [league]);
   const shown = (list || []).filter((t) => !q || t.name.toLowerCase().includes(q.toLowerCase()) || t.abbr?.toLowerCase() === q.toLowerCase());
   return (
-    <Card title="Add a team" right={<button onClick={onClose} aria-label="Close" className="faint"><X size={16} /></button>}>
+    <Card title={title} right={<button onClick={onClose} aria-label="Close" className="faint"><X size={16} /></button>}>
       <div className="flex flex-wrap gap-1.5">
-        {LEAGUES.map(([id, name]) => <button key={id} onClick={() => setLeague(id)} className={`rounded-full px-3 py-1.5 text-[12px] font-medium ${league === id ? "bg-[var(--p-deep)] text-white" : "tile"}`}>{name}</button>)}
+        {leagues.map(([id, name]) => <button key={id} onClick={() => { setLeague(id); setQ(""); }} className={`rounded-full px-3 py-1.5 text-[12px] font-medium ${league === id ? "bg-[var(--p-deep)] text-white" : "tile"}`}>{name}</button>)}
       </div>
       <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search teams" className="tile mt-3 w-full rounded-xl px-3 py-2 text-[13px] outline-none" />
       {err && <p className="mt-2 text-[12px] text-red-600">{err}</p>}
@@ -61,7 +62,7 @@ function AddTeam({ have, onAdd, onClose }) {
   );
 }
 
-function TeamCard({ t, onRemove }) {
+export function TeamCard({ t, onRemove }) {
   const live = useLive({ s: feeds.schedule(t.league, t.id) });
   const data = live.data?.s;
   const { last, next } = useMemo(() => {
@@ -71,7 +72,7 @@ function TeamCard({ t, onRemove }) {
   }, [data]);
   const me = (g) => g.teams.find((x) => x.id === data?.team?.id) || g.teams.find((x) => x.abbr === data?.team?.abbr);
   const them = (g) => g.teams.find((x) => x !== me(g));
-  const league = LEAGUES.find(([id]) => id === t.league)?.[1];
+  const league = LEAGUE_NAME[t.league] || t.league.toUpperCase();
 
   return (
     <section className="tile flex flex-col gap-3 rounded-[22px] p-4">

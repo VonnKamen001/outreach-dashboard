@@ -178,6 +178,8 @@ setup (step 3) or in **Settings → Hobbies**. Each has its own page under `/hob
 | Fishing | Bite windows (tide turns + dawn/dusk), tides, water temp, moon | NOAA tides, Open-Meteo |
 | Running & gym | Workout log, weekly miles vs goal, streak, bests | Netlify Blobs |
 | Sports teams | Last result and next games for teams you follow | ESPN public data |
+| School sports | College teams in 13 sports (live), high school teams with MaxPreps schedule/roster links | ESPN public data, MaxPreps links |
+| Sports betting | Spread, total and moneyline (with implied chance) for upcoming games; a pick tracker with record, P/L and ROI | ESPN scoreboard odds, Netlify Blobs |
 | Crypto | Live coin watchlist | TradingView widgets |
 
 Open-Meteo is called from the browser (free, no key). NOAA and ESPN go through

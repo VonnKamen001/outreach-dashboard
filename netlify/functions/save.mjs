@@ -13,7 +13,7 @@ import { TEMPLATES } from "../../src/lib/templates.js";
 import { BACKGROUNDS } from "../../src/lib/backgrounds.js";
 
 // Hobby ids, kept in sync with src/lib/hobbies.js
-const HOBBY_IDS = ["stocks", "surfing", "hiking", "snow", "golf", "fishing", "fitness", "sports", "crypto"];
+const HOBBY_IDS = ["stocks", "surfing", "hiking", "snow", "golf", "fishing", "fitness", "sports", "school", "betting", "crypto"];
 
 export const STAGES = ["Sent", "Replied", "Call Scheduled", "Call Done", "Referral", "Closed"];
 const RELATIONSHIPS = ["", "Alumni", "Cold", "Referral", "Met at event", "Recruiter"];
