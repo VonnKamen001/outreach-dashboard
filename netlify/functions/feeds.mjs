@@ -67,28 +67,32 @@ async function schedule(league, team) {
   return { league, team: { id: String(t.id ?? ""), abbr: t.abbreviation, name: t.displayName, logo: logo(t), record: t.recordSummary || null, standing: t.standingSummary || null, color: t.color ? `#${t.color}` : null }, games };
 }
 
-// Betting lines come with ESPN's scoreboard (from its odds partner). Values are passed through as given.
-const num = (v) => (v == null || v === "" || Number.isNaN(Number(v)) ? null : Number(v));
-const americanOf = (x) => num(typeof x === "object" && x ? x.close?.odds ?? x.open?.odds ?? x.odds ?? x.american ?? x.value : x);
+// Betting lines come with ESPN's scoreboard (from its odds partner, e.g. DraftKings). Values are passed through as given.
+const num = (v) => { if (v == null || v === "") return null; if (/^even$/i.test(String(v))) return 100; const n = Number(String(v).replace(/^[ou]/i, "")); return Number.isNaN(n) ? null : n; };
+const priceOf = (x) => (x ? { line: num(x.close?.line ?? x.open?.line), odds: num(x.close?.odds ?? x.open?.odds) } : null);
 async function odds(league) {
   const fmt = (d) => d.toLocaleDateString("en-CA", { timeZone: "America/Los_Angeles" }).replaceAll("-", "");
-  const days = ["nfl", "cfb"].includes(league) ? 7 : 3;
+  const days = ["nfl", "cfb"].includes(league) ? 7 : 3; // ESPN rejects date ranges, so ask one day at a time
   const g = GROUPS[league] ? `&groups=${GROUPS[league]}` : "";
-  const d = await get(`${ESPN}/${LEAGUES[league]}/scoreboard?dates=${fmt(new Date())}-${fmt(new Date(Date.now() + days * 864e5))}&limit=300${g}`);
-  const games = (d.events || []).map((e) => {
+  const boards = await Promise.allSettled(Array.from({ length: days }, (_, i) => get(`${ESPN}/${LEAGUES[league]}/scoreboard?dates=${fmt(new Date(Date.now() + i * 864e5))}&limit=200${g}`)));
+  const events = new Map();
+  boards.forEach((b) => b.status === "fulfilled" && (b.value.events || []).forEach((e) => events.set(e.id, e)));
+  if (!events.size && boards.every((b) => b.status === "rejected")) throw boards[0].reason;
+  const games = [...events.values()].map((e) => {
     const c = e.competitions?.[0] || {};
     const o = c.odds?.[0] || null;
     const side = (h) => {
       const x = (c.competitors || []).find((t) => (t.homeAway === "home") === h) || {};
       const to = o ? (h ? o.homeTeamOdds : o.awayTeamOdds) || {} : {};
-      const ml = o ? americanOf(to.moneyLine) ?? americanOf(h ? o.moneyline?.home : o.moneyline?.away) : null;
-      return { abbr: x.team?.abbreviation, name: x.team?.displayName, short: x.team?.shortDisplayName, logo: logo(x.team), score: score(x.score), record: x.records?.[0]?.summary || null, ml, favorite: Boolean(to.favorite) };
+      const ml = o ? priceOf(h ? o.moneyline?.home : o.moneyline?.away)?.odds ?? num(to.moneyLine) : null;
+      const sp = o ? priceOf(h ? o.pointSpread?.home : o.pointSpread?.away) : null;
+      return { abbr: x.team?.abbreviation, name: x.team?.displayName, short: x.team?.shortDisplayName, logo: logo(x.team), score: score(x.score), record: x.records?.[0]?.summary || null, ml, spread: sp?.line ?? null, spreadOdds: sp?.odds ?? null, favorite: Boolean(to.favorite) };
     };
     const st = c.status?.type || e.status?.type || {};
     return {
       id: e.id, date: e.date, state: st.state || null, detail: st.shortDetail || "",
       away: side(false), home: side(true),
-      line: o ? { details: o.details || null, spread: num(o.spread), total: num(o.overUnder), provider: o.provider?.name || null } : null,
+      line: o ? { details: o.details || null, total: num(o.overUnder) ?? priceOf(o.total?.over)?.line, overOdds: priceOf(o.total?.over)?.odds ?? null, underOdds: priceOf(o.total?.under)?.odds ?? null, provider: o.provider?.displayName || o.provider?.name || null } : null,
     };
   });
   return { league, games: games.sort((a, b) => a.date.localeCompare(b.date)) };

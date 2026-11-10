@@ -84,10 +84,15 @@ function GameLine({ g, onPick, league }) {
       <div className="flex flex-wrap items-center gap-1.5 border-t border-[var(--edge)] pt-2.5 text-[12px]">
         {l ? (
           <>
-            {l.details && <button onClick={() => pick(l.details, -110)} className="tile rounded-full px-3 py-1 font-medium hover:bg-[var(--tile-hover)]">Spread {l.details}</button>}
+            {[g.away, g.home].filter((t) => t.spread != null).map((t) => (
+              <button key={t.abbr} onClick={() => pick(`${t.short || t.abbr} ${t.spread > 0 ? "+" : ""}${t.spread}`, t.spreadOdds)} className="tile rounded-full px-3 py-1 font-medium hover:bg-[var(--tile-hover)]">
+                {t.abbr} {t.spread > 0 ? "+" : ""}{t.spread}{t.spreadOdds != null && <span className="faint tabular"> {am(t.spreadOdds)}</span>}
+              </button>
+            ))}
+            {g.away.spread == null && l.details && <span className="tile rounded-full px-3 py-1 font-medium">{l.details}</span>}
             {l.total != null && <>
-              <button onClick={() => pick(`Over ${l.total}`, -110)} className="tile rounded-full px-3 py-1 font-medium hover:bg-[var(--tile-hover)]">Over {l.total}</button>
-              <button onClick={() => pick(`Under ${l.total}`, -110)} className="tile rounded-full px-3 py-1 font-medium hover:bg-[var(--tile-hover)]">Under {l.total}</button>
+              <button onClick={() => pick(`Over ${l.total}`, l.overOdds)} className="tile rounded-full px-3 py-1 font-medium hover:bg-[var(--tile-hover)]">O {l.total}{l.overOdds != null && <span className="faint tabular"> {am(l.overOdds)}</span>}</button>
+              <button onClick={() => pick(`Under ${l.total}`, l.underOdds)} className="tile rounded-full px-3 py-1 font-medium hover:bg-[var(--tile-hover)]">U {l.total}{l.underOdds != null && <span className="faint tabular"> {am(l.underOdds)}</span>}</button>
             </>}
             <span className="faint ml-auto text-[11px]">Tap a price to track it</span>
           </>
