@@ -5,6 +5,8 @@ import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import OutreachWalkthrough from "./OutreachWalkthrough.jsx";
 import SiteReveal from "./SiteReveal.jsx";
 import DashboardPreview from "./DashboardPreview.jsx";
+import AnimatedNumber from "../components/AnimatedNumber.jsx";
+import Disclosure from "../components/Disclosure.jsx";
 import Logo from "../components/Logo.jsx";
 import { DEMO } from "../lib/api.js";
 
@@ -20,6 +22,11 @@ const features = [
   { icon: CalendarDays, title: "Keep track of calls", description: "See networking calls and recruiting dates alongside your outreach." },
 ];
 const planIncludes = ["Gmail sending and email templates", "Contact pipeline and reply tracking", "Follow-up reminders and calendar"];
+const pricingQuestions = [
+  ["What’s included in the plan?", "You get Gmail sending, reusable email templates, a contact pipeline, reply tracking, follow-up reminders, and a calendar."],
+  ["Do I need to connect Gmail?", "Connect Gmail to send and track real email. The demo uses sample data and works without connecting an account."],
+  ["Can I subscribe now?", "Subscriptions are not open yet. You can explore the demo or go through setup first."],
+];
 function Brand() {
   return (
     <Link to="/" className="inline-flex w-fit items-center gap-2.5 rounded-md text-sm font-semibold text-[var(--p-deep)]">
@@ -172,9 +179,9 @@ export function Pricing() {
     <main className="site-hero flex-1">
       <div className="mx-auto w-full max-w-[530px] px-5 py-12 sm:px-8 sm:py-16">
         <h1 className="text-center text-[40px] font-semibold leading-tight tracking-tight text-[var(--p-deep)] sm:text-[50px]">Pricing</h1>
-        <section aria-labelledby="outreach-plan" className={`${card} mt-7 p-6 shadow-[0_24px_70px_-40px_#39588c80] sm:p-8`}>
+        <section aria-labelledby="outreach-plan" className={`${card} site-price-card mt-7 p-6 shadow-[0_24px_70px_-40px_#39588c80] sm:p-8`}>
           <h2 id="outreach-plan" className="text-lg font-semibold">Outreach plan</h2>
-          <p className="mt-3 text-[52px] font-semibold leading-none tracking-tight text-[var(--p-deep)]">$5<span className="ml-1.5 text-base font-medium tracking-normal text-slate-600">/ month</span></p>
+          <p className="mt-3 text-[52px] font-semibold leading-none tracking-tight text-[var(--p-deep)]">$<AnimatedNumber value={5} /><span className="ml-1.5 text-base font-medium tracking-normal text-slate-600">/ month</span></p>
           <ul className="my-6 grid gap-3 border-t border-slate-200 pt-5 text-sm">
             {planIncludes.map((item) => (
               <li key={item} className="flex items-center gap-3"><Check size={17} className="shrink-0 text-[var(--p-ink)]" aria-hidden="true" /> {item}</li>
@@ -183,6 +190,16 @@ export function Pricing() {
           <Link to="/setup" className={`${primary} site-setup-cta w-full`}>Start setup <ArrowRight size={17} aria-hidden="true" /></Link>
           <p className="mt-3 text-center text-[13px] text-slate-600">Subscriptions are not open yet.</p>
         </section>
+        <SiteReveal as="section" aria-labelledby="pricing-faq" className="mt-10">
+          <h2 id="pricing-faq" className="mb-3 text-xl font-semibold tracking-tight text-[var(--p-deep)]">Frequently asked questions</h2>
+          <div className="grid gap-2">
+            {pricingQuestions.map(([question, answer]) => (
+              <Disclosure key={question} label={question} className={`${card} px-4`} buttonClassName="py-3 text-sm font-semibold">
+                <p className="pb-4 pr-3 text-sm leading-relaxed text-slate-600">{answer}</p>
+              </Disclosure>
+            ))}
+          </div>
+        </SiteReveal>
       </div>
     </main>
   );

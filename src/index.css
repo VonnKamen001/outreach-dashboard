@@ -578,3 +578,8 @@ body {
 @media (prefers-reduced-motion: no-preference) {
   .site-header { transition: background-color 180ms ease-out, box-shadow 180ms ease-out; }
 }
+
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .site-price-card { transition: translate 180ms ease-out, box-shadow 200ms ease-out; }
+  .site-price-card:hover { translate: 0 -3px; box-shadow: 0 22px 52px -30px rgb(57 88 140 / .55); }
+}
