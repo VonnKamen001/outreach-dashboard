@@ -13,9 +13,9 @@ const secondary = "inline-flex min-h-11 items-center justify-center rounded-lg b
 const card = "rounded-2xl border border-slate-200 bg-white";
 const navigation = [["/", "Home"], ["/features", "Features"], ["/pricing", "Pricing"]];
 const features = [
-  { icon: Mail, title: "Send from Gmail", description: "Personalize a networking email template and send it from your connected Gmail account." },
-  { icon: MessageSquareReply, title: "Track replies", description: "See who wrote back and which conversations are waiting for your answer." },
-  { icon: Clock, title: "Follow up on time", description: "See who is due for a follow-up and pick up the conversation where you left it." },
+  { icon: Mail, effect: "mail", title: "Send from Gmail", description: "Personalize a networking email template and send it from your connected Gmail account." },
+  { icon: MessageSquareReply, effect: "reply", title: "Track replies", description: "See who wrote back and which conversations are waiting for your answer." },
+  { icon: Clock, effect: "clock", title: "Follow up on time", description: "See who is due for a follow-up and pick up the conversation where you left it." },
   { icon: CalendarDays, title: "Keep track of calls", description: "See networking calls and recruiting dates alongside your outreach." },
 ];
 const planIncludes = ["Gmail sending and email templates", "Contact pipeline and reply tracking", "Follow-up reminders and calendar"];
@@ -63,9 +63,9 @@ export function SiteLayout() {
 function FeatureCards({ items, className = "", heading: Heading = "h2" }) {
   return (
     <div className={`grid gap-4 ${className}`}>
-      {items.map(({ icon: Icon, title, description }, index) => (
-        <SiteReveal as="article" delay={index * 0.035} key={title} className={`${card} p-5 sm:p-6`}>
-          <span className="grid size-10 place-items-center rounded-lg bg-indigo-50 text-[var(--p-ink)]"><Icon size={19} aria-hidden="true" /></span>
+      {items.map(({ icon: Icon, effect, title, description }, index) => (
+        <SiteReveal as="article" delay={index * 0.035} key={title} className={`${card} site-feature-card p-5 sm:p-6`}>
+          <span data-icon={effect} className="site-feature-icon grid size-10 place-items-center rounded-lg bg-indigo-50 text-[var(--p-ink)]"><Icon size={19} aria-hidden="true" /></span>
           <Heading className="mt-4 text-base font-semibold">{title}</Heading>
           <p className="mt-2 text-sm leading-relaxed text-slate-600">{description}</p>
         </SiteReveal>

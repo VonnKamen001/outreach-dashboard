@@ -522,3 +522,21 @@ body {
   from { transform: translate3d(-2%, -2%, 0); }
   to { transform: translate3d(3%, 3%, 0); }
 }
+
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .site-feature-card { transition: translate 180ms ease-out, box-shadow 200ms ease-out, border-color 200ms ease-out; }
+  .site-feature-card:hover {
+    translate: 0 -3px;
+    border-color: #cfdcff;
+    box-shadow: 0 14px 28px -18px rgb(59 110 245 / .42);
+  }
+  .site-feature-card:hover [data-icon="mail"] svg { animation: site-mail 320ms ease-out; }
+  .site-feature-card:hover [data-icon="reply"] svg { animation: site-reply 260ms ease-out; }
+  .site-feature-card:hover [data-icon="clock"] svg :is(path, polyline) { transform-origin: center; animation: site-clock 350ms ease-out; }
+}
+@keyframes site-mail {
+  42% { transform: translate(5px, -4px) rotate(-9deg); opacity: .6; }
+  100% { transform: none; opacity: 1; }
+}
+@keyframes site-reply { 45% { scale: 1.17; } }
+@keyframes site-clock { to { transform: rotate(360deg); } }
