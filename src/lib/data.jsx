@@ -1,5 +1,5 @@
 // One shared copy of your outreach data for every page, plus the helpers that change it.
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { api } from "./api.js";
 import { calendarEvents, computeStats, deriveContacts, deriveFirms } from "./stats.js";
 
@@ -11,6 +11,9 @@ export function OutreachProvider({ children }) {
   const [drawer, setDrawer] = useState(null);     // email of the contact shown in the side drawer
   const [palette, setPalette] = useState(false);  // ⌘K search open
   const [toast, setToast] = useState(null);
+  const toastId = useRef(0);
+  const notify = useCallback((text, options = {}) => setToast({ id: ++toastId.current, text, ...options }), []);
+  const dismissToast = useCallback((id) => setToast((current) => current?.id === id ? null : current), []);
   const [googleEvents, setGoogleEvents] = useState([]);
   const [draftFor, setDraftFor] = useState(null); // email of the person you're writing a reply draft to
 
@@ -37,19 +40,13 @@ export function OutreachProvider({ children }) {
     try {
       const r = await api.save(kind, payload);
       await reload();
-      if (message) setToast({ text: message });
+      if (message) notify(message);
       return r;
     } catch (err) {
-      setToast({ text: err.message, error: true });
+      notify(err.message, { error: true });
       throw err;
     }
-  }, [reload]);
-
-  useEffect(() => {
-    if (!toast) return;
-    const id = setTimeout(() => setToast(null), 3200);
-    return () => clearTimeout(id);
-  }, [toast]);
+  }, [notify, reload]);
 
   const value = useMemo(() => {
     const contacts = deriveContacts(state.emails, state.overrides);
@@ -61,9 +58,9 @@ export function OutreachProvider({ children }) {
       reload, save, googleEvents, loadCalendar,
       draftFor, openDraft: setDraftFor, closeDraft: () => setDraftFor(null),
       drawer, openContact: setDrawer, closeContact: () => setDrawer(null),
-      palette, setPalette, toast, setToast,
+      palette, setPalette, toast, notify, dismissToast,
     };
-  }, [state, reload, save, drawer, palette, toast, googleEvents, loadCalendar, draftFor]);
+  }, [state, reload, save, drawer, palette, toast, notify, dismissToast, googleEvents, loadCalendar, draftFor]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

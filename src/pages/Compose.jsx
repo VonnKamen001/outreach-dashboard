@@ -13,7 +13,7 @@ const LABELS = { first_name: "First name", firm: "Firm", role: "Role", school: "
 const blank = { to: "", first_name: "", firm: "", role: "", school: "UC San Diego" };
 
 export default function Compose() {
-  const { emails: log, reload, templates, gmail, ai, scheduled = [] } = useOutreach();
+  const { emails: log, reload, notify, templates, gmail, ai, scheduled = [] } = useOutreach();
   const [linkedin, setLinkedin] = useState("");
   const [receipt, setReceipt] = useState(null);
   const inFlight = useRef(false);
@@ -66,7 +66,7 @@ export default function Compose() {
     setPhase("sending");
     setError("");
     try {
-      await api.send({
+      const result = await api.send({
         to: recipient, subject: preview.subject, body: preview.body,
         template: tpl?.name || "Custom", templateId: tpl?.id || null, variant, explanation,
         fields: { first_name: v.first_name, firm: v.firm, role: v.role, school: v.school },
@@ -74,6 +74,14 @@ export default function Compose() {
       });
       setExplanation(null);
       setReceipt({ at, recipient });
+      notify(at ? "Email scheduled" : DEMO ? "Demo email sent" : "Email sent", {
+        undo: result.scheduled?.id ? async () => {
+          await api.scheduledAction("cancel", result.scheduled.id);
+          setReceipt(null);
+          setPhase("edit");
+          await reload();
+        } : undefined,
+      });
       reload();
       setPhase("sent");
     } catch (err) {

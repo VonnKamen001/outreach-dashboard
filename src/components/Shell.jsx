@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
-import { AnimatePresence, motion } from "framer-motion";
+import { motion } from "framer-motion";
 import { BarChart3, Bell, Building2, CalendarDays, Columns3, Compass, Download, FileText, Inbox, LogOut, Moon, Plus, Search, Send, Settings, Sun, Sunrise, Trophy, Users, Zap } from "lucide-react";
 import { hobbyPath, myHobbies } from "../lib/hobbies.js";
 import { NAV_GROUPS } from "../lib/nav.js";
@@ -13,6 +13,7 @@ import ContactDrawer from "./ContactDrawer.jsx";
 import ReplyDraft from "./ReplyDraft.jsx";
 import PageBoundary from "./PageBoundary.jsx";
 import Logo from "./Logo.jsx";
+import Toast from "./Toast.jsx";
 
 const ALL = NAV_GROUPS.flatMap((g) => g.items);
 
@@ -201,7 +202,7 @@ export default function Shell({ children, onLogout }) {
   const workspace = look === "workspace";
   const [light, toggle] = useTheme();
   const { pathname } = useLocation();
-  const { stats, setPalette, toast, settings } = useOutreach();
+  const { stats, setPalette, toast, dismissToast, notify, settings } = useOutreach();
   const parts = (settings?.name || "").trim().split(/\s+/).filter(Boolean);
   const first = parts[0] || "";
   const initials = parts.length ? (parts[0][0] + (parts.length > 1 ? parts[parts.length - 1][0] : "")).toUpperCase() : "·";
@@ -284,14 +285,7 @@ export default function Shell({ children, onLogout }) {
       <ContactDrawer />
       <ReplyDraft />
 
-      <AnimatePresence>
-        {toast && (
-          <motion.div role="status" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 12 }}
-            className={`panel fixed inset-x-0 bottom-5 z-50 mx-auto w-fit max-w-[90vw] rounded-full px-4 py-2 text-[12px] ${toast.error ? "text-[var(--warn)]" : ""}`}>
-            {toast.text}
-          </motion.div>
-        )}
-      </AnimatePresence>
+      {toast && <Toast key={toast.id} toast={toast} onDismiss={dismissToast} notify={notify} />}
     </div>
   );
 }

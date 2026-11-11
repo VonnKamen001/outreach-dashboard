@@ -12,7 +12,7 @@ import { STAGES, STAGE_LABEL, daysIn } from "../lib/stats.js";
 const STUCK_DAYS = { Sent: null, Replied: 4, "Call Scheduled": 10, "Call Done": 7, Referral: 21, Closed: null };
 
 export default function Pipeline() {
-  const { contacts, stats, loading, save, openContact } = useOutreach();
+  const { contacts, stats, loading, save, notify, openContact } = useOutreach();
   const [params] = useSearchParams();
   const followUpsOnly = params.get("view") === "follow-ups";
   const [dragging, setDragging] = useState(null);
@@ -31,7 +31,14 @@ export default function Pipeline() {
     setCelebration(null);
     setPending((current) => ({ ...current, [email]: stage }));
     try {
-      await save("contact", { email, changes: { stage } }, `${contact.name} moved to ${STAGE_LABEL[stage]}`);
+      const result = await save("contact", { email, changes: { stage } });
+      const revision = result.contact?.stageHistory?.at(-1);
+      notify(`${contact.name} moved to ${STAGE_LABEL[stage]}`, {
+        undo: revision ? () => save("contact", {
+          email,
+          changes: { stage: contact.manualStage ? contact.stage : null, undoStage: revision },
+        }) : undefined,
+      });
       if (stage === "Replied" || stage === "Call Scheduled") setCelebration(email);
     } catch {
       // The shared save helper reports the error. Restore the original column.

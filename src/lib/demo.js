@@ -132,7 +132,19 @@ const connections = () => ({
 
 function saveContact({ email, changes = {} }) {
   const k = email.toLowerCase(), c = { ...(db.overrides[k] || {}) }, now = iso(Date.now());
-  if ("stage" in changes) { c.stage = changes.stage || null; c.stageHistory = [...(c.stageHistory || []), { stage: changes.stage || "auto", at: now }]; }
+  if ("stage" in changes) {
+    const history = c.stageHistory || [];
+    if (changes.undoStage) {
+      const last = history.at(-1);
+      if (!last || last.at !== changes.undoStage.at || last.stage !== changes.undoStage.stage) {
+        throw new Error("The contact stage has changed since that move.");
+      }
+      c.stageHistory = history.slice(0, -1);
+    } else {
+      c.stageHistory = [...history, { stage: changes.stage || "auto", at: now }].slice(-30);
+    }
+    c.stage = changes.stage || null;
+  }
   for (const f of ["firm", "role", "school", "group", "notes", "linkedin", "tags", "relationship"]) if (f in changes) c[f] = changes[f];
   if ("nextStep" in changes) c.nextStep = changes.nextStep?.at ? { label: changes.nextStep.label || "Next step", at: changes.nextStep.at, time: changes.nextStep.time || "" } : null;
   c.updatedAt = now;

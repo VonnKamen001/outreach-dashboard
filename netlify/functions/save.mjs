@@ -30,8 +30,17 @@ async function saveContact({ email, changes = {} }) {
 
   if ("stage" in changes) {
     if (changes.stage !== null && !STAGES.includes(changes.stage)) return bad("Unknown stage.");
+    const history = c.stageHistory || [];
+    if (changes.undoStage) {
+      const last = history.at(-1);
+      if (!last || last.at !== changes.undoStage.at || last.stage !== changes.undoStage.stage) {
+        return json({ error: "The contact stage has changed since that move." }, 409);
+      }
+      c.stageHistory = history.slice(0, -1);
+    } else {
+      c.stageHistory = [...history, { stage: changes.stage || "auto", at: now }].slice(-30);
+    }
     c.stage = changes.stage || null;
-    c.stageHistory = [...(c.stageHistory || []), { stage: changes.stage || "auto", at: now }].slice(-30);
   }
   for (const k of ["firm", "role", "school", "group"]) if (k in changes) c[k] = str(changes[k], 80);
   if ("notes" in changes) c.notes = str(changes.notes, 4000);
