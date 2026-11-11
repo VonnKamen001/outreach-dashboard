@@ -14,7 +14,7 @@ export default class PageBoundary extends Component {
         <p className="faint mt-1 text-[12px]">{String(this.state.error?.message || this.state.error).slice(0, 160)}</p>
         <div className="mt-4 flex justify-center gap-2">
           <button onClick={() => window.location.reload()} className="rounded-full bg-accent px-4 py-1.5 text-[12px] font-medium text-white">Reload</button>
-          <Link to="/" onClick={() => this.setState({ error: null })} className="tile rounded-full px-4 py-1.5 text-[12px] font-medium">Go to Overview</Link>
+          <Link to="/dashboard" onClick={() => this.setState({ error: null })} className="tile rounded-full px-4 py-1.5 text-[12px] font-medium">Go to Overview</Link>
         </div>
       </div>
     );

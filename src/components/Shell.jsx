@@ -60,7 +60,7 @@ function NavPill({ navRef, pathname }) {
 // Workspace look, top bar: brand, the main pages as tabs, and quick controls on the right.
 // The white tab highlight stretches sideways: its leading edge runs ahead and the trailing edge catches up.
 const TOP_TABS = [
-  { to: "/", label: "Overview", icon: Sunrise, badge: "today" },
+  { to: "/dashboard", label: "Overview", icon: Sunrise, badge: "today" },
   { to: "/replies", label: "Replies", icon: Inbox, badge: "owe" },
   { to: "/pipeline", label: "Pipeline", icon: Columns3 },
   { to: "/contacts", label: "Contacts", icon: Users },
@@ -97,7 +97,7 @@ function TopBar({ pathname, counts, light, toggle, onLogout, initials, first }) 
   const needs = counts.today || 0;
   return (
     <header className="ws-top hidden lg:flex">
-      <Link to="/" className="flex shrink-0 items-center gap-2.5 pr-2">
+      <Link to="/dashboard" className="flex shrink-0 items-center gap-2.5 pr-2">
         <span className="grid h-9 w-9 place-items-center rounded-[11px] bg-white text-[var(--p-deep)]"><Logo size={20} /></span>
         <span className="leading-tight">
           <span className="block text-[14px] font-semibold text-white">{first ? `${first}'s Outreach` : "Outreach"}</span>
@@ -279,7 +279,7 @@ export default function Shell({ children, onLogout }) {
         </div>
       </main>
 
-      {!(workspace && pathname === "/") && <WidgetRail route={pathname} />}
+      {!(workspace && pathname === "/dashboard") && <WidgetRail route={pathname} />}
       <CommandPalette />
       <ContactDrawer />
       <ReplyDraft />

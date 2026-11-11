@@ -1,14 +1,12 @@
-// First-run setup: Engage set up → your name → connections → hobbies → the opening animation into the dashboard.
-// Shown once (until settings.onboardedAt is saved). The test site sets VITE_ONBOARDING_ALWAYS=true to replay it.
 import { useEffect, useRef, useState } from "react";
-import { ArrowRight, CalendarDays, Check, Clock, ExternalLink, Loader2, Mail, Search, Sparkles } from "lucide-react";
-import { Avatar } from "../components/Card.jsx";
+import { ArrowRight, CalendarDays, Check, ExternalLink, Loader2, Mail, Search, Sparkles } from "lucide-react";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { LinkedInMark } from "../components/ContactDrawer.jsx";
 import { HOBBIES } from "../lib/hobbies.js";
 import { api, DEMO } from "../lib/api.js";
 import GoogleSetup from "../components/GoogleSetup.jsx";
 
-const STEPS = ["intro", "name", "connections", "hobbies"];
+const STEPS = ["name", "connections", "hobbies"];
 const RESUME_KEY = "setupStep";
 
 const remember = (step) => { try { sessionStorage.setItem(RESUME_KEY, step); } catch {} };
@@ -16,8 +14,8 @@ const resumeStep = () => {
   try {
     const s = sessionStorage.getItem(RESUME_KEY);
     if (DEMO && s === "hobbies") return "connections";
-    return STEPS.includes(s) ? s : "intro";
-  } catch { return "intro"; }
+    return STEPS.includes(s) ? s : "name";
+  } catch { return "name"; }
 };
 
 /* ───────────── shared pieces ───────────── */
@@ -49,45 +47,6 @@ function Quiet({ children, onClick }) {
 }
 
 /* ───────────── steps ───────────── */
-
-function DemoWelcome({ onExplore, onSetup }) {
-  return (
-    <main className="grid w-full max-w-[1000px] items-center gap-8 px-2 sm:px-5 md:grid-cols-[1.25fr_1fr] md:gap-14">
-      <div>
-        <p className="setup-ink text-[12px] font-semibold uppercase tracking-[0.2em] text-white/85">Outreach Dashboard</p>
-        <h1 className="setup-ink mt-4 text-[38px] font-semibold leading-[1.04] tracking-[-0.045em] text-white sm:text-[52px]">
-          Manage your internship outreach
-        </h1>
-        <p className="setup-ink mt-4 max-w-[34em] text-[16px] leading-relaxed text-white/85 sm:text-[17px]">
-          Send networking emails from Gmail, track who replies, and see who needs a follow-up.
-        </p>
-        <div className="mt-7 flex flex-wrap items-center gap-x-5 gap-y-3">
-          <button type="button" onClick={onExplore} className="engage-pill">
-            Explore the demo <ArrowRight size={18} aria-hidden="true" />
-          </button>
-          <button type="button" onClick={onSetup} className="setup-ink rounded-sm py-2 text-[14px] font-semibold text-white/85 underline underline-offset-4 hover:text-white">
-            Start setup
-          </button>
-        </div>
-        <p className="setup-ink mt-4 text-[13px] text-white/80">Uses sample data. No email is sent.</p>
-      </div>
-      <section aria-labelledby="sample-contact" className="panel w-full max-w-[390px] rounded-[26px] p-5 sm:p-6">
-        <p className="faint text-[11px] font-semibold uppercase tracking-[0.16em]">Sample contact</p>
-        <div className="mt-4 flex items-center gap-3">
-          <Avatar name="Ava Chen" size={44} />
-          <div>
-            <h2 id="sample-contact" className="text-[17px] font-semibold leading-tight">Ava Chen</h2>
-            <p className="muted text-[13px]">Analyst at Moelis</p>
-          </div>
-        </div>
-        <div className="mt-5 grid gap-3 border-t border-[var(--edge)] pt-4">
-          <p className="muted flex items-center gap-2.5 text-[13px]"><Mail size={16} aria-hidden="true" /> Email sent Monday</p>
-          <p className="flex items-center gap-2.5 rounded-xl border border-accent/15 bg-accent/10 px-3 py-2.5 text-[13px] font-semibold"><Clock size={16} aria-hidden="true" /> Follow up Thursday</p>
-        </div>
-      </section>
-    </main>
-  );
-}
 
 function NameStep({ initial, onNext }) {
   const [name, setName] = useState(initial || "");
@@ -183,7 +142,7 @@ const SmallButton = ({ children, onClick }) => (
   </button>
 );
 
-function ConnectionsStep({ gmailResult, onNext }) {
+function ConnectionsStep({ gmailResult, onNext, finishing }) {
   const [c, setC] = useState(null);
   const [open, setOpen] = useState(null);
   const [error, setError] = useState("");
@@ -243,8 +202,8 @@ function ConnectionsStep({ gmailResult, onNext }) {
       ) : null}
 
       <div className="mt-7 flex items-center justify-end gap-2">
-        <Quiet onClick={onNext}>Skip for now</Quiet>
-        <Primary onClick={onNext}>{DEMO ? "Open dashboard" : "Continue"} <ArrowRight size={15} /></Primary>
+        {!finishing && <Quiet onClick={onNext}>Skip for now</Quiet>}
+        <Primary busy={finishing} onClick={onNext}>{DEMO ? "Open dashboard" : "Continue"} <ArrowRight size={15} /></Primary>
       </div>
     </GlassBox>
   );
@@ -276,14 +235,15 @@ export function HobbyPicker({ value, onChange }) {
   );
 }
 
-function HobbiesStep({ initial, onNext }) {
+function HobbiesStep({ initial, onNext, finishing }) {
   const [picked, setPicked] = useState(() => (Array.isArray(initial) ? initial : []));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const submit = async () => {
     setBusy(true); setError("");
-    try { await api.save("settings", { settings: { hobbies: picked } }); onNext(); }
-    catch (e) { setError(e.message); setBusy(false); }
+    try { await api.save("settings", { settings: { hobbies: picked } }); await onNext(); }
+    catch (e) { setError(e.message); }
+    finally { setBusy(false); }
   };
   return (
     <GlassBox wide>
@@ -294,7 +254,7 @@ function HobbiesStep({ initial, onNext }) {
       {error && <p className="mt-3 text-[13px] text-red-300">{error}</p>}
       <div className="mt-6 flex items-center justify-between gap-3">
         <span className="faint text-[12px]">{picked.length ? `${picked.length} picked` : "You can skip this"}</span>
-        <Primary busy={busy} onClick={submit}>{picked.length ? "Finish" : "Skip and finish"} <ArrowRight size={15} /></Primary>
+        <Primary busy={busy || finishing} onClick={submit}>{picked.length ? "Finish" : "Skip and finish"} <ArrowRight size={15} /></Primary>
       </div>
     </GlassBox>
   );
@@ -302,52 +262,49 @@ function HobbiesStep({ initial, onNext }) {
 
 /* ───────────── the flow ───────────── */
 
-export default function Setup({ settings, onDone, onExplore }) {
-  const params = new URLSearchParams(window.location.search);
-  const gmailResult = params.get("gmail");
+export default function Setup({ settings, onDone }) {
+  const { search } = useLocation();
+  const navigate = useNavigate();
+  const [gmailResult] = useState(() => new URLSearchParams(search).get("gmail"));
   const [step, setStep] = useState(() => (gmailResult ? "connections" : resumeStep()));
-  const [leaving, setLeaving] = useState(false);
   const [name, setName] = useState(settings?.name || "");
+  const [finishing, setFinishing] = useState(false);
+  const [error, setError] = useState("");
 
   useEffect(() => {
-    if (gmailResult) window.history.replaceState(null, "", window.location.pathname);
-  }, [gmailResult]);
+    if (search && new URLSearchParams(search).has("gmail")) navigate("/setup", { replace: true });
+  }, [navigate, search]);
 
-  const next = (to, delay = 550) => {
-    setLeaving(true);
-    setTimeout(() => { setStep(to); remember(to); setLeaving(false); }, delay);
+  const next = (to) => {
+    setStep(to);
+    remember(to);
   };
 
   const finish = async () => {
-    try { sessionStorage.removeItem(RESUME_KEY); } catch {}
-    try { await api.save("settings", { settings: { onboarded: true } }); } catch {}
-    await onDone();
-  };
-
-  const finishWithTransition = () => {
-    if (leaving) return;
-    setLeaving(true);
-    setTimeout(finish, 550);
+    if (finishing) return;
+    setFinishing(true);
+    setError("");
+    try {
+      await api.save("settings", { settings: { onboarded: true } });
+      try { sessionStorage.removeItem(RESUME_KEY); } catch {}
+      await onDone();
+    } catch (err) {
+      setError(err.message);
+      setFinishing(false);
+    }
   };
 
   return (
-    <div className="setup-root fixed inset-0 z-40 grid place-items-center overflow-y-auto px-4 py-10">
-      <div key={step} className={`setup-step flex w-full justify-center ${leaving ? (step === "intro" ? "is-fading-far" : "is-leaving") : ""}`}>
-        {step === "intro" && (onExplore ? (
-          <DemoWelcome onExplore={() => { if (!leaving) onExplore(); }} onSetup={() => { if (!leaving) next("name", 900); }} />
-        ) : (
-          <div className="flex flex-col items-center gap-6 text-center">
-            <p className="setup-ink text-[12px] font-semibold uppercase tracking-[0.22em] text-white/80 [text-shadow:0_1px_12px_rgb(0_0_0/0.5)]">Outreach Dashboard</p>
-            <button type="button" onClick={() => next("name", 900)} className="engage-pill engage-pill--intro">
-              Engage set up
-            </button>
-            <p className="setup-ink max-w-xs text-[13px] text-white/85 [text-shadow:0_1px_12px_rgb(0_0_0/0.55)]">Takes about a minute. Add your name, connect your email, pick your hobbies, and you're in.</p>
-          </div>
-        ))}
-        {step === "name" && <NameStep initial={name} onNext={(n) => { setName(n); next("connections"); }} />}
-        {step === "connections" && <ConnectionsStep gmailResult={gmailResult} onNext={DEMO ? finishWithTransition : () => next("hobbies")} />}
-        {step === "hobbies" && <HobbiesStep initial={settings?.hobbies} onNext={finishWithTransition} />}
+    <main className="setup-root grid min-h-dvh content-center justify-items-center gap-4 px-4 py-10">
+      <div className="w-full max-w-[520px]">
+        <Link to="/" className="setup-ink text-sm font-semibold text-white underline underline-offset-4">Back to homepage</Link>
       </div>
-    </div>
+      <div key={step} className="setup-step flex w-full justify-center">
+        {step === "name" && <NameStep initial={name} onNext={(value) => { setName(value); next("connections"); }} />}
+        {step === "connections" && <ConnectionsStep gmailResult={gmailResult} onNext={DEMO ? finish : () => next("hobbies")} finishing={finishing} />}
+        {step === "hobbies" && <HobbiesStep initial={settings?.hobbies} onNext={finish} finishing={finishing} />}
+      </div>
+      {error && <p role="alert" className="panel rounded-xl px-4 py-2 text-sm">{error}</p>}
+    </main>
   );
 }

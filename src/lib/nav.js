@@ -4,7 +4,7 @@ import {
 
 export const NAV_GROUPS = [
   { label: "Work", items: [
-    { to: "/", label: "Today", icon: Sunrise, badge: "today" },
+    { to: "/dashboard", label: "Today", icon: Sunrise, badge: "today" },
     { to: "/replies", label: "Replies", icon: Inbox, badge: "owe" },
     { to: "/compose", label: "Compose", icon: PenLine },
     { to: "/automation", label: "Automation", icon: Zap },

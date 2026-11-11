@@ -89,7 +89,7 @@ function FollowUps({ i }) {
       <div className="muted flex items-center gap-1.5 text-[12px] font-medium"><BellRing size={13} /> Needs you</div>
       <div className="mt-2 grid grid-cols-2 gap-2">
         <Link to="/replies" className="tile rounded-2xl p-2.5"><p className="display tabular text-[26px] leading-none">{stats.owe.length}</p><p className="faint mt-1 text-[10px]">replies to answer</p></Link>
-        <Link to="/" className="tile rounded-2xl p-2.5"><p className="display tabular text-[26px] leading-none">{stats.followUps.length}</p><p className="faint mt-1 text-[10px]">follow-ups due</p></Link>
+        <Link to="/dashboard" className="tile rounded-2xl p-2.5"><p className="display tabular text-[26px] leading-none">{stats.followUps.length}</p><p className="faint mt-1 text-[10px]">follow-ups due</p></Link>
       </div>
     </motion.section>
   );

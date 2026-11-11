@@ -170,7 +170,7 @@ function Profile() {
   const rerun = async () => {
     await save("settings", { settings: { onboarded: false } }).catch(() => {});
     try { sessionStorage.removeItem("setupStep"); } catch {}
-    window.location.assign("/");
+    window.location.assign("/setup");
   };
   return (
     <section className="tile flex flex-col gap-4 rounded-[20px] p-5">

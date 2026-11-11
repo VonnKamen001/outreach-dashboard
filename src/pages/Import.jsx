@@ -216,7 +216,7 @@ export default function Import() {
               {error && <p role="alert" className="text-[12px] text-[var(--warn)]">It stopped early: {error}. Run the scan again to pick up the rest.</p>}
               <p className="muted text-[12px]">Replies were checked as they came in, and new replies are picked up every hour.</p>
               <div className="flex gap-2">
-                <Link to="/" className="rounded-full bg-accent px-4 py-2 text-[12px] font-medium text-white">See the dashboard</Link>
+                <Link to="/dashboard" className="rounded-full bg-accent px-4 py-2 text-[12px] font-medium text-white">See the dashboard</Link>
                 <button onClick={() => setPhase("start")} className="tile rounded-full px-4 py-2 text-[12px] font-medium">Scan again</button>
               </div>
             </motion.div>

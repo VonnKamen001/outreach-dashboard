@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Navigate, Route, Routes, useNavigate } from "react-router-dom";
+import { Navigate, Route, Routes, useLocation, useMatch, useNavigate } from "react-router-dom";
 import { api, DEMO } from "./lib/api.js";
 import Shell from "./components/Shell.jsx";
 import Login from "./pages/Login.jsx";
@@ -18,53 +18,45 @@ import Settings from "./pages/Settings.jsx";
 import Import from "./pages/Import.jsx";
 import Automation from "./pages/Automation.jsx";
 import Setup from "./pages/Setup.jsx";
+import { Features, Homepage, Pricing, SiteLayout } from "./pages/Site.jsx";
 import { OutreachProvider, useOutreach } from "./lib/data.jsx";
 import { applyBackground } from "./lib/backgrounds.js";
 import { setLook, useLook } from "./lib/look.js";
 import Intro from "./components/Intro.jsx";
 
 
-// The test site sets this so setup plays on every visit.
-const ALWAYS_SETUP = import.meta.env?.VITE_ONBOARDING_ALWAYS === "true";
+function Loading() {
+  return <div className="grid min-h-screen place-items-center muted">Loading…</div>;
+}
 
-// Shows first-run setup until it has been finished once, then the dashboard.
 function Gate({ children }) {
   const { loading, error, settings, reload } = useOutreach();
   const navigate = useNavigate();
-  const [setup, setSetup] = useState(null); // null = deciding
-  const [entered, setEntered] = useState(false);
-  const [exploringDemo, setExploringDemo] = useState(false);
+  const { state, pathname, search, hash } = useLocation();
+  const setup = Boolean(useMatch("/setup"));
   const look = useLook();
 
   useEffect(() => {
-    if (loading || setup !== null) return;
-    const forced = new URLSearchParams(window.location.search).has("gmail") && sessionStorage.getItem("setupStep");
-    setSetup(!error && (ALWAYS_SETUP || !settings.onboardedAt || Boolean(forced)));
-  }, [loading, error, settings, setup]);
+    if (!loading && !setup && settings.background) applyBackground(settings.background);
+    if (!loading && !setup && settings.ui) setLook(settings.ui);
+  }, [loading, settings.background, settings.ui, setup]);
 
-  // Use the background saved on the server (so it follows you between devices).
-  useEffect(() => { if (!loading && settings.background && !setup) applyBackground(settings.background); }, [loading, settings.background, setup]);
-  useEffect(() => { if (!loading && settings.ui && !setup) setLook(settings.ui); }, [loading, settings.ui, setup]);
-
-  if (setup === null) return <div className="grid min-h-screen place-items-center muted">Loading…</div>;
+  if (loading) return <Loading />;
   if (setup) return (
-    <Setup
-      settings={settings}
-      onDone={async () => { await reload(); setEntered(true); setSetup(false); }}
-      onExplore={DEMO ? () => {
-        navigate("/", { replace: true });
-        setExploringDemo(true);
-        setSetup(false);
-      } : undefined}
-    />
+    <Setup settings={settings} onDone={async () => {
+      await reload();
+      navigate(state?.returnTo || "/dashboard", { replace: true, state: { finishedSetup: true } });
+    }} />
   );
-  if (exploringDemo) return children;
-  // Finishing setup always plays the opening animation into the dashboard.
-  if (look === "workspace") return <Intro force={entered}>{children}</Intro>;
-  return <div className={entered ? "dash-in" : undefined}>{children}</div>;
+  if (!DEMO && !error && !settings.onboardedAt) {
+    return <Navigate to="/setup" replace state={{ returnTo: pathname + search + hash }} />;
+  }
+
+  if (look === "workspace") return <Intro force={Boolean(state?.finishedSetup)} skip={DEMO && !state?.finishedSetup}>{children}</Intro>;
+  return <div className={state?.finishedSetup ? "dash-in" : undefined}>{children}</div>;
 }
 
-export default function App() {
+function DashboardApp() {
   // null = checking, false = locked, true = unlocked
   const [authed, setAuthed] = useState(null);
   const [noLogin, setNoLogin] = useState(false);
@@ -82,7 +74,7 @@ export default function App() {
     <>
       <div className="backdrop" aria-hidden />
       {authed === null ? (
-        <div className="grid min-h-screen place-items-center muted">Loading…</div>
+        <Loading />
       ) : !authed ? (
         <Login onSuccess={() => setAuthed(true)} />
       ) : (
@@ -90,7 +82,7 @@ export default function App() {
         <Gate>
         <Shell onLogout={noLogin ? null : logout}>
           <Routes>
-            <Route path="/" element={<Today />} />
+            <Route path="/dashboard" element={<Today />} />
             <Route path="/replies" element={<Replies />} />
             <Route path="/firms" element={<Firms />} />
             <Route path="/templates" element={<Templates />} />
@@ -106,12 +98,29 @@ export default function App() {
             <Route path="/hobbies" element={<Hobbies />} />
             <Route path="/hobbies/:id" element={<HobbyPage />} />
             <Route path="/deck" element={<Navigate to="/hobbies/stocks" replace />} />
-            <Route path="*" element={<Navigate to="/" replace />} />
+            <Route path="*" element={<Navigate to="/dashboard" replace />} />
           </Routes>
         </Shell>
         </Gate>
         </OutreachProvider>
       )}
     </>
+  );
+}
+
+export default function App() {
+  const { search } = useLocation();
+  // Gmail still returns setup connections to the old homepage URL.
+  const gmailCallback = new URLSearchParams(search).has("gmail");
+
+  return (
+    <Routes>
+      <Route element={<SiteLayout />}>
+        <Route index element={gmailCallback ? <Navigate to={{ pathname: "/setup", search }} replace /> : <Homepage />} />
+        <Route path="features" element={<Features />} />
+        <Route path="pricing" element={<Pricing />} />
+      </Route>
+      <Route path="*" element={<DashboardApp />} />
+    </Routes>
   );
 }

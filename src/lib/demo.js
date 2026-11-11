@@ -1,6 +1,6 @@
 // Demo mode: a made-up outreach history that lives only in the browser, for presenting the dashboard.
 // Turned on by VITE_DEMO=true at build time. Nothing here talks to Gmail, Apollo, AI or the server:
-// "sending" adds a pretend email, and every change resets when the page reloads.
+// "Sending" adds a pretend email. Only the profile name survives a reload in the same tab.
 import { TEMPLATES } from "./templates.js";
 
 const H = 36e5, D = 24 * H;
@@ -112,7 +112,9 @@ function seed() {
   };
 }
 
+const DEMO_NAME_KEY = "outreach-demo-name";
 let db = seed();
+try { db.settings.name = sessionStorage.getItem(DEMO_NAME_KEY) || db.settings.name; } catch {}
 
 const SAMPLE = {
   subject: "{school} student, quick question about {firm}",
@@ -167,6 +169,9 @@ const SAVE = {
     if (Array.isArray(settings.hobbies)) s.hobbies = [...new Set(settings.hobbies)];
     if (settings.onboarded === true) s.onboardedAt = iso(Date.now());
     if (settings.onboarded === false) s.onboardedAt = null;
+    if ("name" in settings) {
+      try { sessionStorage.setItem(DEMO_NAME_KEY, s.name); } catch {}
+    }
     db.settings = s;
     return { ok: true, settings: s };
   },
