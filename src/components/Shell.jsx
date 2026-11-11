@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import { motion } from "framer-motion";
-import { BarChart3, Bell, Building2, CalendarDays, Columns3, Compass, Download, FileText, Inbox, LogOut, Moon, Plus, Search, Send, Settings, Sun, Sunrise, Trophy, Users, Zap } from "lucide-react";
+import { BarChart3, Bell, Building2, CalendarDays, Columns3, Compass, CircleHelp, Download, FileText, Inbox, LogOut, Moon, Plus, Search, Send, Settings, Sun, Sunrise, Trophy, Users, Zap } from "lucide-react";
 import { hobbyPath, myHobbies } from "../lib/hobbies.js";
 import { NAV_GROUPS } from "../lib/nav.js";
 import { useTheme } from "../lib/theme.js";
@@ -14,6 +14,7 @@ import ReplyDraft from "./ReplyDraft.jsx";
 import PageBoundary from "./PageBoundary.jsx";
 import Logo from "./Logo.jsx";
 import Toast from "./Toast.jsx";
+import Shortcuts from "./Shortcuts.jsx";
 
 const ALL = NAV_GROUPS.flatMap((g) => g.items);
 
@@ -139,7 +140,7 @@ const QUICK = [
   { to: "/settings", label: "Settings", icon: Settings },
 ];
 
-function QuickRail({ onSearch }) {
+function QuickRail({ onSearch, onShortcuts }) {
   return (
     <div className="ws-rail hidden lg:flex" aria-label="Quick actions">
       <button onClick={onSearch} className="ws-ico" aria-label="Search">
@@ -153,6 +154,9 @@ function QuickRail({ onSearch }) {
           {i === 1 && <HobbiesFlyout />}
         </Fragment>
       ))}
+      <button type="button" onClick={onShortcuts} className="ws-ico" aria-label="Keyboard shortcuts">
+        <CircleHelp size={16} /><span className="ws-tip">Keyboard shortcuts · ?</span>
+      </button>
     </div>
   );
 }
@@ -197,6 +201,7 @@ function HobbiesFlyout() {
 
 export default function Shell({ children, onLogout }) {
   const navRef = useRef(null);
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const look = useLook();
   const studio = look === "studio";
   const workspace = look === "workspace";
@@ -208,18 +213,10 @@ export default function Shell({ children, onLogout }) {
   const initials = parts.length ? (parts[0][0] + (parts.length > 1 ? parts[parts.length - 1][0] : "")).toUpperCase() : "·";
   const counts = { today: stats.owe.length + stats.followUps.length, owe: stats.owe.length };
 
-  useEffect(() => {
-    const onKey = (e) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") { e.preventDefault(); setPalette(true); }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [setPalette]);
-
   return (
     <div className="shell-wrap mx-auto flex min-h-screen max-w-[1560px] flex-col gap-4 px-4 py-4 lg:flex-row lg:items-start lg:gap-5 lg:p-6">
       {workspace && <TopBar pathname={pathname} counts={counts} light={light} toggle={toggle} onLogout={onLogout} initials={initials} first={first} />}
-      {workspace && <QuickRail onSearch={() => setPalette(true)} />}
+      {workspace && <QuickRail onSearch={() => setPalette(true)} onShortcuts={() => setShortcutsOpen(true)} />}
       {/* Sidebar (desktop) */}
       <aside className={`${workspace ? "!hidden" : ""} shell-sidebar panel sticky top-6 hidden max-h-[calc(100vh-3rem)] w-56 shrink-0 flex-col overflow-y-auto rounded-[26px] p-3 lg:flex`}>
         <div className="flex items-center gap-3 px-2 pb-4 pt-2">
@@ -270,6 +267,7 @@ export default function Shell({ children, onLogout }) {
             <span className="faint min-w-0 flex-1 truncate">Search people, firms, pages…</span>
             <kbd className="faint hidden rounded-md border border-[var(--edge)] px-1.5 text-[10px] sm:inline">⌘K</kbd>
           </button>
+          <button type="button" onClick={() => setShortcutsOpen(true)} aria-label="Keyboard shortcuts" className="tile grid size-8 shrink-0 place-items-center rounded-full"><CircleHelp size={14} /></button>
           <Link to="/compose" className="ml-auto flex shrink-0 items-center gap-1.5 rounded-full bg-accent px-3.5 py-2 text-[12px] font-medium text-white shadow-[0_6px_20px_-6px_rgb(61_124_245/.8)] transition hover:brightness-110">
             <Plus size={14} /> New email
           </Link>
@@ -282,6 +280,7 @@ export default function Shell({ children, onLogout }) {
 
       {!(workspace && pathname === "/dashboard") && <WidgetRail route={pathname} />}
       <CommandPalette />
+      <Shortcuts open={shortcutsOpen} setOpen={setShortcutsOpen} />
       <ContactDrawer />
       <ReplyDraft />
 
