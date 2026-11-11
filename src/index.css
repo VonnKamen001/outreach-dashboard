@@ -475,3 +475,7 @@ body {
   .list-in { animation: page-in 150ms ease-out var(--row-delay, 0ms) both; }
 }
 @keyframes shimmer { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+
+@media (prefers-reduced-motion: no-preference) {
+  .explanation-in { animation: page-in 180ms ease-out both; }
+}

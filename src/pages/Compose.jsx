@@ -6,7 +6,7 @@ import { Chip, StatusPill } from "../components/Card.jsx";
 import Explainer from "../components/Explainer.jsx";
 import { api, DEMO } from "../lib/api.js";
 import { useOutreach } from "../lib/data.jsx";
-import { FIELDS, fill, missingFields } from "../lib/templates.js";
+import { FIELDS, fill, missingFields, previewParts } from "../lib/templates.js";
 import { openSlots, slotsText } from "../lib/slots.js";
 
 const LABELS = { first_name: "First name", firm: "Firm", role: "Role", school: "School" };
@@ -22,7 +22,7 @@ export default function Compose() {
   const [variant, setVariant] = useState(null);
   const [subject, setSubject] = useState("");
   const [body, setBody] = useState("");
-  const [explanation, setExplanation] = useState(null);
+  const [breakdown, setBreakdown] = useState(null);
   const [v, setV] = useState(() => {
     const p = new URLSearchParams(window.location.search);
     const pre = Object.fromEntries(["to", ...FIELDS].map((k) => [k, p.get(k) || ""]).filter(([, x]) => x));
@@ -43,7 +43,7 @@ export default function Compose() {
     const w = which || pickVariant(t);
     setTplId(t.id); setVariant(t.abTest ? w : null);
     setSubject(w === "B" ? t.b.subject : t.subject); setBody(w === "B" ? t.b.body : t.body);
-    setExplanation(null); setPhase("edit");
+    setBreakdown(null); setPhase("edit");
   };
   useEffect(() => {
     if (tplId || !templates.length) return;
@@ -55,7 +55,9 @@ export default function Compose() {
   const set = (k) => (e) => { setV({ ...v, [k]: e.target.value }); setPhase("edit"); setError(""); };
 
   const preview = useMemo(() => ({ subject: fill(subject, v), body: fill(body, v) }), [subject, body, v]);
-  const missing = missingFields(subject + body, v);
+  const draftKey = JSON.stringify([preview.subject, preview.body]);
+  const explanation = breakdown?.key === draftKey ? breakdown.value : null;
+  const missing = missingFields(subject + "\n" + body, v);
   const validTo = /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(v.to.trim());
   const ready = gmail?.connected && validTo && !missing.length && preview.subject.trim() && preview.body.trim();
 
@@ -72,13 +74,12 @@ export default function Compose() {
         fields: { first_name: v.first_name, firm: v.firm, role: v.role, school: v.school },
         linkedin, ...(at ? { sendAt: at.toISOString() } : {}),
       });
-      setExplanation(null);
-      setReceipt({ at, recipient });
+      setBreakdown(null);
+      setReceipt({ at, recipient, scheduledId: result.scheduled?.id });
       notify(at ? "Email scheduled" : DEMO ? "Demo email sent" : "Email sent", {
         undo: result.scheduled?.id ? async () => {
           await api.scheduledAction("cancel", result.scheduled.id);
-          setReceipt(null);
-          setPhase("edit");
+          setReceipt((current) => current?.scheduledId === result.scheduled.id ? { ...current, canceled: true } : current);
           await reload();
         } : undefined,
       });
@@ -149,16 +150,16 @@ export default function Compose() {
         {/* Editor */}
         <section className="tile flex min-w-0 flex-col gap-3 rounded-[20px] p-4">
           <Field id="to" label="To" value={v.to} onChange={set("to")} placeholder="name@firm.com" type="email" invalid={v.to && !validTo} />
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2">
             {FIELDS.map((f) => (
               <Field key={f} id={f} label={LABELS[f]} value={v[f]} onChange={set(f)} placeholder={`{${f}}`} invalid={missing.includes(f)} />
             ))}
           </div>
           <FindEmail first={v.first_name} firm={v.firm} onFound={(r) => { setLinkedin(r.linkedin || ""); setV((cur) => ({ ...cur, to: r.email, first_name: cur.first_name || r.first_name, firm: cur.firm || r.firm, role: cur.role || r.title })); setPhase("edit"); }} />
-          <Field id="subject" label="Subject" value={subject} onChange={(e) => { setSubject(e.target.value); setExplanation(null); setPhase("edit"); }} />
+          <Field id="subject" label="Subject" value={subject} onChange={(e) => { setSubject(e.target.value); setBreakdown(null); setPhase("edit"); }} />
           <label htmlFor="body" className="flex flex-col gap-1.5">
             <span className="faint flex items-center justify-between gap-2 text-[11px]">
-              <span>Message · merge fields like {"{first_name}"} fill in automatically</span>
+              <span>Message · personalization like {"{name}"} fills in automatically</span>
               {gmail?.calendar && (
                 <button type="button" onClick={addTimes} disabled={timesBusy} className="tile inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-medium text-[var(--ink)]">
                   {timesBusy ? <Loader2 size={12} className="animate-spin" /> : <CalendarDays size={12} />} Add my open times
@@ -166,7 +167,7 @@ export default function Compose() {
               )}
             </span>
             <textarea
-              id="body" value={body} onChange={(e) => { setBody(e.target.value); setExplanation(null); setPhase("edit"); }} rows={12}
+              id="body" value={body} onChange={(e) => { setBody(e.target.value); setBreakdown(null); setPhase("edit"); }} rows={12}
               className="tile resize-y rounded-2xl px-3.5 py-3 text-[13px] leading-relaxed outline-none"
             />
           </label>
@@ -175,19 +176,19 @@ export default function Compose() {
         {/* Preview + send */}
         <section className="panel flex min-w-0 flex-col rounded-[20px] p-4">
           <div className="flex items-center justify-between">
-            <h2 className="text-[13px] font-medium">Preview</h2>
+            <h2 id="email-preview" className="scroll-mt-4 text-[13px] font-medium">Live preview</h2>
             <Mail size={14} className="faint" />
           </div>
           <dl className="mt-3 grid grid-cols-[52px_1fr] gap-y-1.5 border-b border-[var(--edge)] pb-3 text-[12px]">
             <dt className="faint">From</dt><dd className="truncate">{gmail?.email || "your Gmail"}</dd>
             <dt className="faint">To</dt><dd className="truncate">{v.to || "—"}</dd>
-            <dt className="faint">Subject</dt><dd className="font-medium">{highlight(preview.subject)}</dd>
+            <dt className="faint">Subject</dt><dd className="min-w-0 break-words font-medium">{highlight(subject, v)}</dd>
           </dl>
-          <div className="mt-3 flex-1 whitespace-pre-wrap text-[13px] leading-relaxed">{highlight(preview.body)}</div>
+          <div className="mt-3 flex-1 whitespace-pre-wrap break-words text-[13px] leading-relaxed">{highlight(body, v)}</div>
 
           <div className="mt-3 border-t border-[var(--edge)] pt-3">
             {ai || explanation ? (
-              <Explainer key={`${preview.subject}|${preview.body.length}|${explanation ? 1 : 0}`} subject={preview.subject} body={preview.body} initial={explanation} onResult={setExplanation} compact />
+              <Explainer key={draftKey} subject={preview.subject} body={preview.body} initial={explanation} onResult={(value) => setBreakdown({ key: draftKey, value })} compact />
             ) : (
               <p className="faint text-[11px]">Connect an AI key in Settings to get a plain-language breakdown of each email before you send it.</p>
             )}
@@ -224,7 +225,7 @@ export default function Compose() {
                 <div key="d" className="sent-receipt flex flex-col items-center gap-2">
                   <p className="flex items-center gap-2 text-center text-[13px]" role="status">
                     <span className="sent-check grid size-7 shrink-0 place-items-center rounded-full bg-[var(--good)]/15 text-[var(--good)]"><Check size={15} aria-hidden="true" /></span>
-                    {receipt.at ? `Scheduled for ${whenLabel(receipt.at)}.` : DEMO ? `Demo email sent to ${receipt.recipient}.` : `Sent to ${receipt.recipient}. It’s in your Gmail Sent folder.`}
+                    {receipt.canceled ? "Scheduled email canceled." : receipt.at ? `Scheduled for ${whenLabel(receipt.at)}.` : DEMO ? `Demo email sent to ${receipt.recipient}.` : `Sent to ${receipt.recipient}. It’s in your Gmail Sent folder.`}
                   </p>
                   <button onClick={next} className="tile rounded-full px-4 py-2 text-[12px] font-medium">Write the next one</button>
                 </div>
@@ -381,11 +382,10 @@ function Field({ id, label, invalid, ...props }) {
   );
 }
 
-// Shows unfilled merge fields as highlighted chips in the preview.
-function highlight(text) {
-  return text.split(/(\{(?:first_name|firm|role|school)\})/g).map((part, i) =>
-    /^\{\w+\}$/.test(part)
-      ? <mark key={i} className="rounded bg-[var(--warn)]/25 px-1 text-[var(--ink)]">{part}</mark>
-      : part
-  );
+function highlight(text, values) {
+  return previewParts(text, values).map((part, index) => part.field ? (
+    <mark key={index} title={LABELS[part.field]} className={`rounded-md px-1.5 py-0.5 text-[var(--ink)] ${part.missing ? "bg-[var(--warn)]/25" : "bg-accent/12"}`}>
+      {part.text}
+    </mark>
+  ) : part.text);
 }

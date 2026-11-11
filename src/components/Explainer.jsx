@@ -1,6 +1,7 @@
 // AI breakdown of an email: purpose, tone, the ask, and when to follow up.
-import { Fragment, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { CalendarClock, Loader2, RefreshCw, Sparkles } from "lucide-react";
+import Skeleton from "./Skeleton.jsx";
 import { api } from "../lib/api.js";
 import { fmtDate } from "../lib/stats.js";
 
@@ -8,19 +9,27 @@ export default function Explainer({ emailId, subject, body, initial, onResult, c
   const [x, setX] = useState(initial || null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const mounted = useRef(false);
+  useEffect(() => {
+    mounted.current = true;
+    return () => { mounted.current = false; };
+  }, []);
 
   const run = async (refresh = false) => {
     setBusy(true); setError("");
     try {
       const r = await api.explain(emailId ? { emailId, refresh } : { subject, body });
+      if (!mounted.current) return;
       setX(r.explanation);
       onResult?.(r.explanation);
     } catch (err) {
-      setError(err.message);
+      if (mounted.current) setError(err.message);
     } finally {
-      setBusy(false);
+      if (mounted.current) setBusy(false);
     }
   };
+
+  if (!x && busy) return <Skeleton rows={2} label="Reading the email" />;
 
   if (!x) {
     return (
@@ -36,7 +45,7 @@ export default function Explainer({ emailId, subject, body, initial, onResult, c
 
   const rows = [["Purpose", x.purpose], ["Tone", x.tone], ["The ask", x.ask]];
   return (
-    <div className={`rounded-2xl border border-[var(--edge)] ${compact ? "p-3" : "p-4"}`}>
+    <div className={`explanation-in rounded-2xl border border-[var(--edge)] ${compact ? "p-3" : "p-4"}`}>
       <div className="flex items-start justify-between gap-2">
         <p className="flex items-center gap-1.5 text-[12px] font-medium"><Sparkles size={13} className="text-accent" /> {x.summary}</p>
         {emailId && (

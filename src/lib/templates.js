@@ -60,8 +60,26 @@ UC San Diego '30`,
   },
 ];
 
+const TOKEN = /\{(name|first_name|firm|role|school)\}/g;
+const fieldName = (key) => key === "name" ? "first_name" : key;
+
 export const fill = (text, values) =>
-  text.replace(/\{(first_name|firm|role|school)\}/g, (m, key) => (values[key]?.trim() ? values[key].trim() : m));
+  text.replace(TOKEN, (token, key) => values[fieldName(key)]?.trim() || token);
 
 export const missingFields = (text, values) =>
-  FIELDS.filter((f) => text.includes(`{${f}}`) && !values[f]?.trim());
+  [...new Set(Array.from(text.matchAll(TOKEN), ([, key]) => fieldName(key)))].filter((field) => !values[field]?.trim());
+
+export function previewParts(text, values) {
+  const parts = [];
+  let from = 0;
+  for (const match of text.matchAll(TOKEN)) {
+    const [token, key] = match;
+    if (match.index > from) parts.push({ text: text.slice(from, match.index) });
+    const field = fieldName(key);
+    const value = values[field]?.trim();
+    parts.push({ text: value || token, field, missing: !value });
+    from = match.index + token.length;
+  }
+  if (from < text.length) parts.push({ text: text.slice(from) });
+  return parts;
+}
