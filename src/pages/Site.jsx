@@ -2,6 +2,7 @@ import { Fragment } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import { ArrowRight, CalendarDays, Check, Clock, Mail, MessageSquareReply } from "lucide-react";
 import { Link, NavLink, Outlet } from "react-router-dom";
+import SiteReveal from "./SiteReveal.jsx";
 import DashboardPreview from "./DashboardPreview.jsx";
 import Logo from "../components/Logo.jsx";
 import { DEMO } from "../lib/api.js";
@@ -62,12 +63,12 @@ export function SiteLayout() {
 function FeatureCards({ items, className = "", heading: Heading = "h2" }) {
   return (
     <div className={`grid gap-4 ${className}`}>
-      {items.map(({ icon: Icon, title, description }) => (
-        <article key={title} className={`${card} p-5 sm:p-6`}>
+      {items.map(({ icon: Icon, title, description }, index) => (
+        <SiteReveal as="article" delay={index * 0.035} key={title} className={`${card} p-5 sm:p-6`}>
           <span className="grid size-10 place-items-center rounded-lg bg-indigo-50 text-[var(--p-ink)]"><Icon size={19} aria-hidden="true" /></span>
           <Heading className="mt-4 text-base font-semibold">{title}</Heading>
           <p className="mt-2 text-sm leading-relaxed text-slate-600">{description}</p>
-        </article>
+        </SiteReveal>
       ))}
     </div>
   );
@@ -114,20 +115,20 @@ export function Homepage() {
         </div>
       </section>
       <section className={`${container} py-11 sm:py-14`} aria-labelledby="workflow-title">
-        <div className="mb-6 flex flex-wrap items-end justify-between gap-x-5 gap-y-2">
+        <SiteReveal className="mb-6 flex flex-wrap items-end justify-between gap-x-5 gap-y-2">
           <h2 id="workflow-title" className="text-[27px] font-semibold tracking-tight text-[var(--p-deep)] sm:text-[34px]">From first email to follow-up</h2>
           <Link to="/features" className="inline-flex items-center gap-2 text-sm font-semibold text-[var(--p-ink)] hover:underline">See all features <ArrowRight size={15} aria-hidden="true" /></Link>
-        </div>
+        </SiteReveal>
         <FeatureCards items={features.slice(0, 3)} className="sm:grid-cols-3" heading="h3" />
       </section>
       <section className="border-t border-slate-200 bg-slate-50" aria-labelledby="homepage-pricing">
-        <div className={`${container} flex flex-wrap items-center justify-between gap-5 py-9 sm:py-12`}>
+        <SiteReveal className={`${container} flex flex-wrap items-center justify-between gap-5 py-9 sm:py-12`}>
           <div>
             <h2 id="homepage-pricing" className="text-2xl font-semibold tracking-tight text-[var(--p-deep)]">One plan for $5 a month</h2>
             <p className="mt-1.5 text-sm text-slate-600">Gmail sending, reply tracking, and follow-up reminders in one workspace.</p>
           </div>
           <Link to="/pricing" className={secondary}>See pricing <ArrowRight size={15} aria-hidden="true" className="ml-2" /></Link>
-        </div>
+        </SiteReveal>
       </section>
     </main>
   );
