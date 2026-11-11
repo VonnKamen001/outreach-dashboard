@@ -55,8 +55,8 @@ function DemoWelcome({ onExplore, onSetup }) {
     <main className="grid w-full max-w-[1000px] items-center gap-8 px-2 sm:px-5 md:grid-cols-[1.25fr_1fr] md:gap-14">
       <div>
         <p className="setup-ink text-[12px] font-semibold uppercase tracking-[0.2em] text-white/85">Outreach Dashboard</p>
-        <h1 className="setup-ink mt-4 max-w-[12em] text-[38px] font-semibold leading-[1.04] tracking-[-0.045em] text-white sm:text-[52px] lg:text-[62px]">
-          Manage your internship outreach in one place
+        <h1 className="setup-ink mt-4 text-[38px] font-semibold leading-[1.04] tracking-[-0.045em] text-white sm:text-[52px]">
+          Manage your internship outreach
         </h1>
         <p className="setup-ink mt-4 max-w-[34em] text-[16px] leading-relaxed text-white/85 sm:text-[17px]">
           Send networking emails from Gmail, track who replies, and see who needs a follow-up.
@@ -82,7 +82,7 @@ function DemoWelcome({ onExplore, onSetup }) {
         </div>
         <div className="mt-5 grid gap-3 border-t border-[var(--edge)] pt-4">
           <p className="muted flex items-center gap-2.5 text-[13px]"><Mail size={16} aria-hidden="true" /> Email sent Monday</p>
-          <p className="tile flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-[13px] font-semibold"><Clock size={16} aria-hidden="true" /> Follow up Thursday</p>
+          <p className="flex items-center gap-2.5 rounded-xl border border-accent/15 bg-accent/10 px-3 py-2.5 text-[13px] font-semibold"><Clock size={16} aria-hidden="true" /> Follow up Thursday</p>
         </div>
       </section>
     </main>
