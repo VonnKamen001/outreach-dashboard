@@ -540,3 +540,10 @@ body {
 }
 @keyframes site-reply { 45% { scale: 1.17; } }
 @keyframes site-clock { to { transform: rotate(360deg); } }
+
+@media (prefers-reduced-motion: no-preference) {
+  .site-walkthrough-step { min-height: clamp(76px, 14vh, 115px); }
+}
+@media (max-height: 600px) and (max-width: 767px) {
+  .site-walkthrough-card { position: relative; top: auto; }
+}

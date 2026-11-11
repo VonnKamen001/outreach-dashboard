@@ -2,6 +2,7 @@ import { Fragment } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import { ArrowRight, CalendarDays, Check, Clock, Mail, MessageSquareReply } from "lucide-react";
 import { Link, NavLink, Outlet } from "react-router-dom";
+import OutreachWalkthrough from "./OutreachWalkthrough.jsx";
 import SiteReveal from "./SiteReveal.jsx";
 import DashboardPreview from "./DashboardPreview.jsx";
 import Logo from "../components/Logo.jsx";
@@ -121,6 +122,7 @@ export function Homepage() {
         </SiteReveal>
         <FeatureCards items={features.slice(0, 3)} className="sm:grid-cols-3" heading="h3" />
       </section>
+      <OutreachWalkthrough className={`${container} py-11 sm:py-14`} />
       <section className="border-t border-slate-200 bg-slate-50" aria-labelledby="homepage-pricing">
         <SiteReveal className={`${container} flex flex-wrap items-center justify-between gap-5 py-9 sm:py-12`}>
           <div>
