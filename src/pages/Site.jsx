@@ -89,6 +89,24 @@ export function SiteLayout() {
   );
 }
 
+function SampleStats() {
+  return (
+    <section className="border-b border-slate-200 bg-white" aria-labelledby="sample-activity-heading">
+      <SiteReveal className={`${container} grid gap-3 py-6 sm:grid-cols-[1fr_2fr] sm:items-center`}>
+        <h2 id="sample-activity-heading" className="text-sm font-semibold text-slate-600">Sample dashboard activity</h2>
+        <dl className="grid grid-cols-3 divide-x divide-slate-200">
+          {[[6, "", "Emails sent"], [17, "%", "Reply rate"], [2, "", "Calls booked"]].map(([value, suffix, label]) => (
+            <div key={label} className="flex flex-col-reverse gap-0.5 px-2 first:pl-0 sm:px-5">
+              <dt className="text-[11px] text-slate-600 sm:text-xs">{label}</dt>
+              <dd className="text-xl font-semibold tabular-nums text-[var(--p-deep)] sm:text-2xl"><AnimatedNumber value={value} suffix={suffix} /></dd>
+            </div>
+          ))}
+        </dl>
+      </SiteReveal>
+    </section>
+  );
+}
+
 function FeatureCards({ items, className = "", heading: Heading = "h2" }) {
   return (
     <div className={`grid gap-4 ${className}`}>
@@ -143,6 +161,7 @@ export function Homepage() {
           <motion.div {...entrance(0.23, 14)} className="min-w-0"><DashboardPreview /></motion.div>
         </div>
       </section>
+      <SampleStats />
       <section className={`${container} py-11 sm:py-14`} aria-labelledby="workflow-title">
         <SiteReveal className="mb-6 flex flex-wrap items-end justify-between gap-x-5 gap-y-2">
           <h2 id="workflow-title" className="text-[27px] font-semibold tracking-tight text-[var(--p-deep)] sm:text-[34px]">From first email to follow-up</h2>
