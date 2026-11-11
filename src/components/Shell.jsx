@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
-import { motion } from "framer-motion";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { BarChart3, Bell, Building2, CalendarDays, Columns3, Compass, CircleHelp, Download, FileText, Inbox, LogOut, Moon, Plus, Search, Send, Settings, Sun, Sunrise, Trophy, Users, Zap } from "lucide-react";
 import { hobbyPath, myHobbies } from "../lib/hobbies.js";
 import { NAV_GROUPS } from "../lib/nav.js";
@@ -167,34 +167,60 @@ function HobbiesFlyout() {
   const { pathname } = useLocation();
   const mine = myHobbies(settings);
   const [open, setOpen] = useState(false);
+  const reduced = useReducedMotion();
+  const pinned = useRef(false);
   const timer = useRef(null);
-  const show = () => { clearTimeout(timer.current); setOpen(true); };
-  const hide = (ms = 220) => { clearTimeout(timer.current); timer.current = setTimeout(() => setOpen(false), ms); };
+  const wrapper = useRef(null);
+  const trigger = useRef(null);
   const here = pathname.startsWith("/hobbies");
-  useEffect(() => { setOpen(false); }, [pathname]);
+  const show = () => { clearTimeout(timer.current); setOpen(true); };
+  const hide = () => { clearTimeout(timer.current); pinned.current = false; setOpen(false); };
+
+  useEffect(hide, [pathname]);
+  useEffect(() => () => clearTimeout(timer.current), []);
   useEffect(() => {
     if (!open) return;
-    const onKey = (e) => { if (e.key === "Escape") setOpen(false); };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    const onKey = (event) => {
+      if (event.key !== "Escape") return;
+      if (wrapper.current?.contains(document.activeElement)) trigger.current?.focus();
+      hide();
+    };
+    const onPointer = (event) => { if (!wrapper.current?.contains(event.target)) hide(); };
+    document.addEventListener("keydown", onKey);
+    document.addEventListener("pointerdown", onPointer);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.removeEventListener("pointerdown", onPointer);
+    };
   }, [open]);
-  useEffect(() => () => clearTimeout(timer.current), []);
 
   return (
-    <div className="ws-hobby" onMouseEnter={show} onMouseLeave={() => hide()} onFocus={show} onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) hide(0); }}>
-      <button type="button" className={`ws-ico ${here || open ? "is-on" : ""}`} aria-label="Hobbies" aria-expanded={open} aria-haspopup="true" onClick={() => setOpen((o) => !o)}>
+    <div ref={wrapper} className="ws-hobby" onPointerEnter={(event) => { if (event.pointerType === "mouse") show(); }}
+      onPointerLeave={(event) => {
+        if (event.pointerType !== "mouse" || pinned.current || wrapper.current?.contains(document.activeElement)) return;
+        timer.current = setTimeout(hide, 120);
+      }}
+      onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) hide(); }}>
+      <button ref={trigger} type="button" className={`ws-ico ${here || open ? "is-on" : ""}`} aria-label="Hobbies" aria-expanded={open}
+        onClick={() => { if (pinned.current) hide(); else { pinned.current = true; show(); } }}>
         <Compass size={16} />{!open && <span className="ws-tip">Hobbies</span>}
       </button>
-      <div className={`ws-flyout ${open ? "is-open" : ""}`} role="menu" aria-label="Your hobbies">
+      <AnimatePresence>
+        {open && <motion.nav className="ws-flyout" aria-label="Your hobbies"
+          initial={reduced ? false : { opacity: 0, x: -7, scale: 0.985 }} animate={{ opacity: 1, x: 0, scale: 1 }} exit={{ opacity: 0, x: -5 }}
+          transition={reduced ? { duration: 0 } : { type: "spring", stiffness: 560, damping: 43, mass: 0.65, opacity: { duration: 0.12 } }}>
+          <div className="max-h-[min(60dvh,460px)] overflow-y-auto">
         <p className="px-3 pb-1 pt-2 text-[10px] font-semibold uppercase tracking-[0.16em] text-white/50">Hobbies</p>
         {mine.length ? mine.map((h) => (
-          <NavLink key={h.id} to={hobbyPath(h.id)} role="menuitem" className="ws-fly-item">
+          <NavLink key={h.id} to={hobbyPath(h.id)} className="ws-fly-item">
             <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-white/10"><h.icon size={15} /></span>
             <span className="min-w-0"><span className="block text-[13px] font-medium text-white">{h.label}</span><span className="block truncate text-[11px] text-white/55">{h.blurb}</span></span>
           </NavLink>
         )) : <p className="px-3 py-2 text-[12px] text-white/70">You haven't picked any hobbies yet.</p>}
-        <Link to="/settings#hobbies" role="menuitem" className="mx-1 mt-1 block rounded-xl px-3 py-2 text-[12px] font-medium text-white/70 hover:bg-white/10 hover:text-white">{mine.length ? "Edit hobbies" : "Pick hobbies"}</Link>
-      </div>
+        <Link to="/settings#hobbies" className="mx-1 mt-1 block rounded-xl px-3 py-2 text-[12px] font-medium text-white/70 hover:bg-white/10 hover:text-white">{mine.length ? "Edit hobbies" : "Pick hobbies"}</Link>
+          </div>
+        </motion.nav>}
+      </AnimatePresence>
     </div>
   );
 }

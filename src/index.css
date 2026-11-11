@@ -318,11 +318,9 @@ body {
 .ws-flyout {
   position: absolute; left: calc(100% + .9rem); top: -.6rem; width: 290px; padding: .35rem .35rem .45rem;
   background: var(--p-deep); border-radius: 22px; box-shadow: 0 24px 50px -20px rgb(5 15 40 / 0.6);
-  opacity: 0; transform: translateX(-14px) scale(.98); transform-origin: left top; pointer-events: none; visibility: hidden;
-  transition: opacity .2s ease, transform .28s cubic-bezier(.22,1,.36,1), visibility 0s linear .28s;
+  transform-origin: left top;
 }
 .ws-flyout::before { content: ""; position: absolute; left: -1rem; top: 0; bottom: 0; width: 1rem; } /* keeps hover alive across the gap */
-.ws-flyout.is-open { opacity: 1; transform: none; pointer-events: auto; visibility: visible; transition: opacity .2s ease, transform .28s cubic-bezier(.22,1,.36,1), visibility 0s; }
 .ws-rail .ws-flyout a.ws-fly-item {
   display: flex; width: auto; height: auto; place-items: initial; align-items: center; gap: .7rem; padding: .45rem .55rem; border-radius: 14px;
   color: rgb(255 255 255 / 0.85);
@@ -331,9 +329,6 @@ body {
 .ws-rail .ws-flyout a.ws-fly-item[aria-current="page"] { background: rgb(255 255 255 / 0.16); }
 .ws-rail .ws-flyout a:not(.ws-fly-item) { display: block; width: auto; height: auto; }
 
-/* cards that lift a little on hover */
-.ws-card { transition: transform .35s cubic-bezier(.22,1,.36,1), box-shadow .35s ease; }
-.ws-card:hover { transform: translateY(-5px); box-shadow: 0 2px 4px rgb(16 35 28 / 0.05), 0 22px 40px -18px rgb(16 35 28 / 0.28); }
 
 /* ───────────── opening animation ───────────── */
 .intro { position: fixed; inset: 0; z-index: 90; pointer-events: none; color: var(--p-soft); }
@@ -478,4 +473,9 @@ body {
 
 @media (prefers-reduced-motion: no-preference) {
   .explanation-in { animation: page-in 180ms ease-out both; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ws-tip, .nav-pill, .tab-pill { transition: none; }
+  .shell-wrap .animate-spin, .shell-wrap .animate-pulse { animation: none; }
 }

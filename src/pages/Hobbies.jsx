@@ -1,5 +1,6 @@
 // /hobbies — your hobbies as cards; /hobbies/:id — that hobby's page.
 import { Link, Navigate, useParams } from "react-router-dom";
+import Disclosure from "../components/Disclosure.jsx";
 import { ArrowRight, Settings } from "lucide-react";
 import { useOutreach } from "../lib/data.jsx";
 import { HOBBIES, hobbyPath, myHobbies } from "../lib/hobbies.js";
@@ -51,12 +52,16 @@ export default function Hobbies() {
       {mine.length ? (
         <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {mine.map((h) => (
-            <li key={h.id}>
-              <Link to={hobbyPath(h.id)} className="tile ws-card flex items-center gap-3 rounded-[20px] p-4">
-                <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-[var(--p-deep)] text-white"><h.icon size={18} /></span>
-                <span className="min-w-0 flex-1"><span className="block text-[14px] font-semibold">{h.label}</span><span className="faint block truncate text-[11px]">{h.blurb}</span></span>
-                <ArrowRight size={15} className="faint" />
-              </Link>
+            <li key={h.id} className="tile ws-card self-start rounded-[20px] p-3">
+              <Disclosure buttonClassName="p-1" label={<span className="flex items-center gap-3 text-[14px] font-semibold">
+                <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-[var(--p-deep)] text-white"><h.icon size={17} aria-hidden="true" /></span>
+                {h.label}
+              </span>}>
+                <p className="muted px-2 pt-3 text-[12px]">{h.blurb}.</p>
+                <Link to={hobbyPath(h.id)} className="mx-2 mb-1 mt-2 inline-flex items-center gap-1.5 text-[12px] font-semibold hover:underline">
+                  Open {h.label} <ArrowRight size={13} aria-hidden="true" />
+                </Link>
+              </Disclosure>
             </li>
           ))}
         </ul>
