@@ -405,3 +405,24 @@ body {
 .surf-wave-slow { animation: surf-drift 15s linear infinite reverse; }
 @keyframes surf-drift { from { transform: translateX(0); } to { transform: translateX(-50%); } }
 @media (prefers-reduced-motion: reduce) { .surf-wave, .surf-wave-slow { animation: none; } }
+
+/* Small feedback on dashboard controls and cards. */
+@media (prefers-reduced-motion: no-preference) {
+  .shell-wrap :is(button, .ws-pill, .ws-rail a) {
+    scale: 1;
+    transition: scale 110ms ease-out;
+  }
+  .shell-wrap :is(button:not(:disabled), .ws-pill, .ws-rail a):active { scale: .97; }
+  .ws-rail :is(a, button) > svg { transition: scale 150ms ease-out; }
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .shell-wrap :is(.ws-card, .card-lift, a.tile, button.tile) {
+    transition: translate 150ms ease-out, box-shadow 150ms ease-out, scale 110ms ease-out;
+  }
+  .shell-wrap :is(.ws-card, .card-lift, a.tile, button.tile:not(:disabled)):hover {
+    translate: 0 -2px;
+    box-shadow: 0 8px 22px -12px rgb(15 25 54 / .35);
+  }
+  .ws-rail :is(a, button):hover > svg { scale: 1.12; }
+}
+.ws-rail button:focus-visible .ws-tip { opacity: 1; transform: translate(0, -50%); }

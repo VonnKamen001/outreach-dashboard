@@ -1,12 +1,9 @@
-import { motion } from "framer-motion";
 import { ArrowUpRight, ArrowDownRight, GripVertical } from "lucide-react";
 
 export function Tile({ title, right, className = "", children, lift = true }) {
   return (
-    <motion.section
-      whileHover={lift ? { y: -3 } : undefined}
-      transition={{ type: "spring", stiffness: 300, damping: 24 }}
-      className={`tile flex flex-col rounded-[20px] p-4 ${className}`}
+    <section
+      className={`tile flex flex-col rounded-[20px] p-4 ${lift ? "card-lift" : ""} ${className}`}
     >
       {(title || right) && (
         <div className="mb-3 flex items-center justify-between gap-3">
@@ -15,7 +12,7 @@ export function Tile({ title, right, className = "", children, lift = true }) {
         </div>
       )}
       {children}
-    </motion.section>
+    </section>
   );
 }
 
