@@ -87,7 +87,7 @@ export default function Pipeline() {
       {loading ? <Skeleton className="h-64" /> : !shown.length ? (
         followUpsOnly ? <Empty title="No follow-ups due" note="You're all caught up." compact /> : <Empty />
       ) : (
-        <div className="flex snap-x gap-3 overflow-x-auto pb-2">
+        <div className="relative flex snap-x gap-3 overflow-x-auto overscroll-x-contain pb-2">
           {STAGES.map((stage, si) => {
             const cards = shown.filter((c) => (pending[c.email] || c.stage) === stage);
             if (followUpsOnly && !cards.length) return null;
