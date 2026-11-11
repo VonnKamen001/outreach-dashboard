@@ -1,7 +1,7 @@
-import { Fragment, useState } from "react";
+import { Fragment, useLayoutEffect, useState } from "react";
 import { motion, useMotionValueEvent, useReducedMotion, useScroll } from "framer-motion";
 import { ArrowRight, CalendarDays, Check, Clock, Mail, MessageSquareReply } from "lucide-react";
-import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
+import { Link, NavLink, Outlet, useLocation, useNavigationType } from "react-router-dom";
 import OutreachWalkthrough from "./OutreachWalkthrough.jsx";
 import SiteReveal from "./SiteReveal.jsx";
 import DashboardPreview from "./DashboardPreview.jsx";
@@ -71,10 +71,22 @@ function SiteHeader() {
 }
 
 export function SiteLayout() {
+  const { pathname } = useLocation();
+  const navigationType = useNavigationType();
+  const reduced = useReducedMotion();
+
+  useLayoutEffect(() => {
+    if (navigationType !== "POP") window.scrollTo({ top: 0, behavior: "instant" });
+  }, [navigationType, pathname]);
+
   return (
     <div className="site-layout flex min-h-dvh flex-col text-[var(--p-text)]">
       <SiteHeader />
-      <Outlet />
+      <motion.div key={pathname} className="flex min-w-0 flex-1 flex-col"
+        initial={reduced ? false : { opacity: 0.7 }} animate={{ opacity: 1 }}
+        transition={{ duration: reduced ? 0 : 0.18, ease: "easeOut" }}>
+        <Outlet />
+      </motion.div>
       <footer className="mt-auto border-t border-slate-200 bg-white">
         <div className={`${container} flex flex-wrap items-center justify-between gap-4 py-7`}>
           <Brand />
