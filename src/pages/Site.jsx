@@ -1,7 +1,7 @@
-import { Fragment } from "react";
-import { motion, useReducedMotion } from "framer-motion";
+import { Fragment, useState } from "react";
+import { motion, useMotionValueEvent, useReducedMotion, useScroll } from "framer-motion";
 import { ArrowRight, CalendarDays, Check, Clock, Mail, MessageSquareReply } from "lucide-react";
-import { Link, NavLink, Outlet } from "react-router-dom";
+import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import OutreachWalkthrough from "./OutreachWalkthrough.jsx";
 import SiteReveal from "./SiteReveal.jsx";
 import DashboardPreview from "./DashboardPreview.jsx";
@@ -12,7 +12,7 @@ const container = "mx-auto w-full max-w-[1184px] px-5 sm:px-8";
 const primary = "inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-[var(--p-deep)] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[var(--p-deep-2)]";
 const secondary = "inline-flex min-h-11 items-center justify-center rounded-lg border border-slate-300 bg-white px-5 py-2.5 text-sm font-semibold text-[var(--p-deep)] transition hover:border-[var(--p-ink)] hover:bg-slate-50";
 const card = "rounded-2xl border border-slate-200 bg-white";
-const navigation = [["/", "Home"], ["/features", "Features"], ["/pricing", "Pricing"]];
+const navigation = [["/", "Home"], ["/features", "Features"], ["/pricing", "Pricing"], ["/dashboard", "Dashboard"]];
 const features = [
   { icon: Mail, effect: "mail", title: "Send from Gmail", description: "Personalize a networking email template and send it from your connected Gmail account." },
   { icon: MessageSquareReply, effect: "reply", title: "Track replies", description: "See who wrote back and which conversations are waiting for your answer." },
@@ -29,23 +29,44 @@ function Brand() {
   );
 }
 
+function SiteHeader() {
+  const { pathname } = useLocation();
+  const [hovered, setHovered] = useState(null);
+  const [scrolled, setScrolled] = useState(() => window.scrollY > 12);
+  const { scrollY } = useScroll();
+  const reduced = useReducedMotion();
+  useMotionValueEvent(scrollY, "change", (value) => setScrolled(value > 12));
+  const underlined = hovered || pathname.replace(/\/$/, "") || "/";
+
+  return (
+    <header className={`site-header sticky top-0 z-30 border-b border-slate-200 ${scrolled ? "is-scrolled" : ""}`}>
+      <div className={`${container} flex flex-wrap items-center justify-between gap-x-5 gap-y-3 py-4`}>
+        <Brand />
+        <Link to="/setup" className={`${primary} site-setup-cta order-2 sm:order-3`}>Start setup <ArrowRight size={15} aria-hidden="true" /></Link>
+        <nav aria-label="Website" className="order-3 flex w-full flex-wrap items-center gap-x-4 gap-y-2 text-sm sm:order-2 sm:w-auto sm:gap-x-6"
+          onPointerLeave={() => setHovered(null)}
+          onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setHovered(null); }}>
+          {navigation.map(([to, label]) => (
+            <NavLink key={to} end to={to} className="site-nav-link relative py-1 font-medium text-slate-600 hover:text-[var(--p-ink)] aria-[current=page]:text-[var(--p-ink)]"
+              onPointerEnter={(event) => { if (event.pointerType === "mouse") setHovered(to); }} onFocus={() => setHovered(to)} onClick={() => setHovered(null)}>
+              {label}
+              {underlined === to && (
+                <motion.span aria-hidden="true" layoutId={reduced ? undefined : "site-nav-underline"}
+                  transition={{ duration: reduced ? 0 : 0.17, ease: "easeOut" }}
+                  className="absolute inset-x-0 bottom-0 h-0.5 rounded-full bg-[var(--p-ink)]" />
+              )}
+            </NavLink>
+          ))}
+        </nav>
+      </div>
+    </header>
+  );
+}
+
 export function SiteLayout() {
   return (
     <div className="site-layout flex min-h-dvh flex-col text-[var(--p-text)]">
-      <header className="border-b border-slate-200 bg-white">
-        <div className={`${container} flex flex-wrap items-center justify-between gap-x-5 gap-y-3 py-4`}>
-          <Brand />
-          <Link to="/setup" className={`${primary} site-setup-cta order-2 sm:order-3`}>Start setup <ArrowRight size={15} aria-hidden="true" /></Link>
-          <nav aria-label="Website" className="order-3 flex w-full flex-wrap items-center gap-x-4 gap-y-2 text-sm sm:order-2 sm:w-auto sm:gap-x-6">
-            {navigation.map(([to, label]) => (
-              <NavLink key={to} end to={to} className={({ isActive }) => `py-1 transition hover:text-[var(--p-ink)] ${isActive ? "font-semibold text-[var(--p-ink)]" : "text-slate-600"}`}>
-                {label}
-              </NavLink>
-            ))}
-            <Link to="/dashboard" className="py-1 text-slate-600 hover:text-[var(--p-ink)]">Dashboard</Link>
-          </nav>
-        </div>
-      </header>
+      <SiteHeader />
       <Outlet />
       <footer className="mt-auto border-t border-slate-200 bg-white">
         <div className={`${container} flex flex-wrap items-center justify-between gap-4 py-7`}>
