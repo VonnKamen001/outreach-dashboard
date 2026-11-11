@@ -1,3 +1,4 @@
+import Skeleton from "../components/Skeleton.jsx";
 import { useState } from "react";
 import { motion } from "framer-motion";
 import AnimatedNumber from "../components/AnimatedNumber.jsx";
@@ -22,7 +23,7 @@ export default function Analytics() {
         <h1 className="display text-[28px] leading-tight sm:text-[32px]">Analytics</h1>
         <p className="muted text-[12px]">{stats.sent ? <><AnimatedNumber value={stats.sent} /> emails to <AnimatedNumber value={stats.contacts} /> people</> : "What's working and what isn't"}</p>
       </header>
-      {loading ? <div className="tile h-64 animate-pulse rounded-[20px]" /> : !stats.sent ? <Empty /> : (
+      {loading ? <Skeleton className="h-64" /> : !stats.sent ? <Empty /> : (
         <>
           <div className="grid gap-4 md:grid-cols-3">
             <motion.div {...rise(1)} className="min-w-0">

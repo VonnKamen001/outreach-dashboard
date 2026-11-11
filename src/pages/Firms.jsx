@@ -1,3 +1,4 @@
+import Skeleton from "../components/Skeleton.jsx";
 import { useEffect, useMemo, useState } from "react";
 import { motion } from "framer-motion";
 import { Building2, ChevronDown, MapPin, Plus, Search } from "lucide-react";
@@ -48,7 +49,7 @@ export default function Firms() {
         </form>
       </header>
 
-      {loading ? <div className="tile h-64 animate-pulse rounded-[20px]" /> : !firmList.length ? <Empty title="No firms yet" note="Firms fill in from the people you email. You can also add firms you want to target." compact /> : (
+      {loading ? <Skeleton className="h-64" /> : !firmList.length ? <Empty title="No firms yet" note="Firms fill in from the people you email. You can also add firms you want to target." compact /> : (
         <>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap gap-1">{tiersPresent.map((t) => <Chip key={t} active={tier === t} onClick={() => setTier(t)}>{t}</Chip>)}</div>

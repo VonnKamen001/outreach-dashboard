@@ -1,3 +1,4 @@
+import Skeleton from "./components/Skeleton.jsx";
 import { useEffect, useState } from "react";
 import { Navigate, Route, Routes, useLocation, useMatch, useNavigate } from "react-router-dom";
 import { api, DEMO } from "./lib/api.js";
@@ -26,7 +27,7 @@ import Intro from "./components/Intro.jsx";
 
 
 function Loading() {
-  return <div className="grid min-h-screen place-items-center muted">Loading…</div>;
+  return <div className="mx-auto grid w-full max-w-5xl gap-4 px-4 py-6" aria-label="Loading dashboard"><Skeleton rows={1} /><Skeleton className="min-h-64" rows={5} /></div>;
 }
 
 function Gate({ children }) {

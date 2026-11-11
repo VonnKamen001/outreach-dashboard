@@ -1,3 +1,4 @@
+import LoadingSkeleton from "../Skeleton.jsx";
 // Shared pieces for the Hobbies pages: header with a place picker, stat tiles, an hourly bar strip,
 // a line chart with a "now" marker, and source notes.
 import { useId } from "react";
@@ -134,4 +135,4 @@ export function Sources({ children }) {
   return <p className="faint text-[11px] leading-relaxed">{children}</p>;
 }
 
-export const Skeleton = ({ h = 320 }) => <div className="tile animate-pulse rounded-[22px]" style={{ height: h }} />;
+export const Skeleton = ({ h = 320 }) => <LoadingSkeleton label="Loading hobby data" style={{ minHeight: h }} />;

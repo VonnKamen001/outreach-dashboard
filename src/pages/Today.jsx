@@ -1,3 +1,4 @@
+import Skeleton from "../components/Skeleton.jsx";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
@@ -53,7 +54,7 @@ export default function Today() {
       <div className="flex flex-col gap-4">
         <motion.div {...rise(0)}><StudioHeader summary={summary} right={syncButton} /></motion.div>
         {error && <p role="alert" className="tile rounded-[16px] p-3 text-[12px] text-[var(--warn)]">Couldn't load your data: {error}</p>}
-        {loading ? <div className="tile h-64 animate-pulse rounded-[18px]" /> : !contacts.length ? <Empty /> : (
+        {loading ? <Skeleton className="h-64" /> : !contacts.length ? <Empty /> : (
           <>
             <motion.div {...rise(1)}><StudioHero /></motion.div>
             <motion.div {...rise(2)}><NeedsYou /></motion.div>
@@ -82,7 +83,7 @@ export default function Today() {
 
       {error && <p role="alert" className="tile rounded-[16px] p-3 text-[12px] text-[var(--warn)]">Couldn't load your data: {error}</p>}
 
-      {loading ? <div className="tile h-64 animate-pulse rounded-[20px]" /> : !contacts.length ? <Empty /> : (
+      {loading ? <Skeleton className="h-64" /> : !contacts.length ? <Empty /> : (
         <>
           <motion.div {...rise(1)}><NeedsYou limit={5} title="Up next" /></motion.div>
         </>

@@ -1,3 +1,4 @@
+import Skeleton from "../components/Skeleton.jsx";
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
@@ -54,7 +55,7 @@ export default function Templates() {
         <button onClick={startNew} className="flex items-center gap-1.5 rounded-full bg-accent px-3.5 py-1.5 text-[12px] font-medium text-white"><Plus size={13} /> New template</button>
       </header>
 
-      {loading ? <div className="tile h-64 animate-pulse rounded-[20px]" /> : (
+      {loading ? <Skeleton className="h-64" /> : (
         <div className="grid gap-4 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
           <ul className="flex flex-col gap-2">
             {rows.map(({ t, s }, i) => (

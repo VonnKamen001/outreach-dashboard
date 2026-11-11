@@ -1,3 +1,4 @@
+import Skeleton from "../components/Skeleton.jsx";
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
@@ -46,7 +47,7 @@ export default function Contacts() {
         </div>
       </header>
 
-      {loading ? <div className="tile h-64 animate-pulse rounded-[20px]" /> : !contacts.length ? <Empty /> : (
+      {loading ? <Skeleton className="h-64" /> : !contacts.length ? <Empty /> : (
         <>
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             {tiles.map((s, i) => (
@@ -81,8 +82,8 @@ export default function Contacts() {
               </thead>
               <tbody>
                 {rows.map((c, i) => (
-                  <motion.tr key={c.email} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: Math.min(i, 20) * 0.02 }}
-                    className="border-t border-[var(--edge)] transition-colors hover:bg-[var(--tile)]">
+                  <tr key={c.email} style={{ "--row-delay": `${Math.min(i, 8) * 12}ms` }}
+                    className="list-in border-t border-[var(--edge)] transition-colors hover:bg-[var(--tile)]">
                     <td className="py-2.5 pl-4 pr-3">
                       <span className="flex items-center gap-2">
                       <button onClick={() => openContact(c.email)} className="flex items-center gap-2.5 text-left">
@@ -108,7 +109,7 @@ export default function Contacts() {
                         {due.has(c.email) ? "Follow up" : "Email"}
                       </Link>
                     </td>
-                  </motion.tr>
+                  </tr>
                 ))}
                 {!rows.length && <tr><td colSpan={7} className="faint px-4 py-10 text-center">No contacts match.</td></tr>}
               </tbody>

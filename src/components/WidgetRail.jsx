@@ -1,3 +1,4 @@
+import Skeleton from "./Skeleton.jsx";
 // The floating widgets on the right. What they show depends on the page.
 import AnimatedNumber from "./AnimatedNumber.jsx";
 import { motion } from "framer-motion";
@@ -16,7 +17,7 @@ const float = (i) => ({
 
 export default function WidgetRail({ route }) {
   const { stats, loading } = useOutreach();
-  if (loading) return <aside className="hidden w-64 shrink-0 xl:block" />;
+  if (loading) return <aside className="hidden w-64 shrink-0 xl:block"><Skeleton rows={3} /></aside>;
   const today = route === "/";
   return (
     <aside className="shell-rail hidden w-64 shrink-0 flex-col gap-4 xl:sticky xl:top-6 xl:flex">

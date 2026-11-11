@@ -1,3 +1,4 @@
+import Skeleton from "./Skeleton.jsx";
 // Writes a reply to someone's latest message, lets you edit it, then saves it as a draft in that Gmail thread.
 import { useEffect, useState } from "react";
 import { CalendarDays, Check, ExternalLink, Loader2, RefreshCw, Sparkles, X } from "lucide-react";
@@ -84,7 +85,7 @@ function Body({ c, gmail, ai, close, toast }) {
         )}
 
         {state.loading ? (
-          <div className="muted flex h-48 items-center justify-center gap-2 text-[13px]"><Loader2 size={15} className="animate-spin" /> Writing a reply…</div>
+          <Skeleton label="Writing a reply" />
         ) : (
           <>
             <label htmlFor="reply-text" className="sr-only">Your reply</label>

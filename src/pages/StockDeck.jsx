@@ -1,3 +1,4 @@
+import Skeleton from "../components/Skeleton.jsx";
 // Stock deck: a watchlist of up to 9 stocks with live TradingView charts (one big, the rest as cards),
 // plus a Pitch decks tab for your pitch decks with a viewer, the call at a glance, and optional notes.
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -103,7 +104,7 @@ export function Watchlist({ list = "stocks" }) {
         {error && <p className="text-[12px] text-red-600">{error}</p>}
       </form>
 
-      {items === null ? <div className="tile h-[520px] animate-pulse rounded-[22px]" /> : !items.length ? (
+      {items === null ? <Skeleton className="h-[520px]" /> : !items.length ? (
         <div className="tile faint grid h-56 place-items-center rounded-[22px] text-center text-[13px]">
           <span><Presentation size={22} className="mx-auto mb-2" />{crypto ? "Add a coin above, like BTC or ETH." : "Add a ticker above to start your deck."}</span>
         </div>
@@ -196,7 +197,7 @@ function PitchDecks() {
         </button>
       </div>
 
-      {pitches === null ? <div className="tile aspect-video animate-pulse rounded-[20px]" /> : (
+      {pitches === null ? <Skeleton className="aspect-video" /> : (
         <>
           <Shelf pitches={pitches} current={draft?.id} onOpen={open} />
           {draft && (

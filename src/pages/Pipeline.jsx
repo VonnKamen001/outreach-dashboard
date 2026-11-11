@@ -1,3 +1,4 @@
+import Skeleton from "../components/Skeleton.jsx";
 import { useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { motion, useReducedMotion } from "framer-motion";
@@ -83,7 +84,7 @@ export default function Pipeline() {
           : <span className="tile rounded-full px-3 py-1.5 text-[11px]">Follow up after {stats.followUpDays} days without a reply</span>}
       </header>
 
-      {loading ? <div className="tile h-64 animate-pulse rounded-[20px]" /> : !shown.length ? (
+      {loading ? <Skeleton className="h-64" /> : !shown.length ? (
         followUpsOnly ? <Empty title="No follow-ups due" note="You're all caught up." compact /> : <Empty />
       ) : (
         <div className="flex snap-x gap-3 overflow-x-auto pb-2">

@@ -1,5 +1,5 @@
+import Skeleton from "../components/Skeleton.jsx";
 import { useMemo, useState } from "react";
-import { motion } from "framer-motion";
 import { ExternalLink, PenLine } from "lucide-react";
 import { Avatar, Chip, StatusPill } from "../components/Card.jsx";
 import Empty from "../components/Empty.jsx";
@@ -30,7 +30,7 @@ export default function Replies() {
         <p className="muted text-[12px]">Everyone who wrote back. Answer the red ones first; log how each conversation turned out.</p>
       </header>
 
-      {loading ? <div className="tile h-64 animate-pulse rounded-[20px]" /> : !replied.length ? (
+      {loading ? <Skeleton className="h-64" /> : !replied.length ? (
         <Empty title="No replies yet" note="When someone answers one of your emails, the conversation shows up here. Replies are checked every hour." compact />
       ) : (
         <>
@@ -42,8 +42,8 @@ export default function Replies() {
 
           <ul className="flex flex-col gap-2">
             {shown.map((c, i) => (
-              <motion.li key={c.email} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: Math.min(i, 12) * 0.03 }}
-                className={`tile rounded-[20px] p-4 ${c.owe ? "border-l-2 border-l-[#f87171]" : ""}`}>
+              <li key={c.email} style={{ "--row-delay": `${Math.min(i, 8) * 12}ms` }}
+                    className={`list-in tile rounded-[20px] p-4 ${c.owe ? "border-l-2 border-l-[#f87171]" : ""}`}>
                 <div className="flex flex-wrap items-start gap-3">
                   <button onClick={() => openContact(c.email)} aria-label={`Open ${c.name}`}><Avatar name={c.name} size={36} /></button>
                   <div className="min-w-0 flex-1">
@@ -84,7 +84,7 @@ export default function Replies() {
                     </button>
                   ))}
                 </div>
-              </motion.li>
+              </li>
             ))}
             {!shown.length && <li className="faint tile rounded-[20px] p-8 text-center text-[12px]">{view === "owe" ? "You're caught up on replies." : "Nothing here."}</li>}
           </ul>

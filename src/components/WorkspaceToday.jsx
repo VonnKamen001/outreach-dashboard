@@ -1,3 +1,4 @@
+import Skeleton from "./Skeleton.jsx";
 // Workspace look's home screen: welcome banner, people / response time / reply rate cards, the week,
 // what's next on the calendar, automation, and a right column with the week strip, firms and "Up next".
 import { useMemo, useState } from "react";
@@ -323,7 +324,7 @@ function UpNext() {
 
 export default function WorkspaceToday() {
   const { loading, contacts, error } = useOutreach();
-  if (loading) return <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_360px]"><div className="tile h-72 animate-pulse rounded-[22px]" /><div className="tile h-72 animate-pulse rounded-[22px]" /></div>;
+  if (loading) return <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_360px]"><Skeleton className="h-72" /><Skeleton className="h-72" /></div>;
   return (
     <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_360px]">
       <div className="flex min-w-0 flex-col gap-4">
