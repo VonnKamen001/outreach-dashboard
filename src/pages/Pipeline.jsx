@@ -17,6 +17,7 @@ export default function Pipeline() {
   const followUpsOnly = params.get("view") === "follow-ups";
   const [dragging, setDragging] = useState(null);
   const [over, setOver] = useState(null);
+  const [celebration, setCelebration] = useState(null);
   const [pending, setPending] = useState({});
   const locked = useRef(new Set());
   const reduced = useReducedMotion();
@@ -27,9 +28,11 @@ export default function Pipeline() {
     const contact = contacts.find((item) => item.email === email);
     if (!contact || contact.stage === stage || locked.current.has(email)) return;
     locked.current.add(email);
+    setCelebration(null);
     setPending((current) => ({ ...current, [email]: stage }));
     try {
       await save("contact", { email, changes: { stage } }, `${contact.name} moved to ${STAGE_LABEL[stage]}`);
+      if (stage === "Replied" || stage === "Call Scheduled") setCelebration(email);
     } catch {
       // The shared save helper reports the error. Restore the original column.
     } finally {
@@ -98,7 +101,7 @@ export default function Pipeline() {
                       <motion.li key={c.email} layout={!reduced && "position"} initial={reduced ? false : { opacity: 0.65, y: 4 }} animate={{ opacity: 1, y: 0 }}
                         transition={{ delay: Math.min(si * 0.04 + i * 0.02, 0.5) }}
                         draggable={!pending[c.email]} onDragStart={(e) => startDrag(e, c)} onDragEnd={endDrag}
-                        className={`panel cursor-grab rounded-2xl p-3 active:cursor-grabbing ${dragging === c.email ? "pipeline-dragging opacity-45" : ""} ${stuck ? "ring-1 ring-[var(--warn)]" : ""}`}>
+                        className={`panel cursor-grab rounded-2xl p-3 active:cursor-grabbing ${dragging === c.email ? "pipeline-dragging opacity-45" : ""} ${celebration === c.email ? "pipeline-celebrate" : ""} ${stuck ? "ring-1 ring-[var(--warn)]" : ""}`}>
                         <button onClick={() => openContact(c.email)} className="flex w-full items-center gap-2.5 text-left">
                           <Avatar name={c.name} size={26} />
                           <span className="min-w-0">

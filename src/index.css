@@ -444,3 +444,18 @@ body {
 @media (prefers-reduced-motion: no-preference) {
   .pipeline-dragging { rotate: -3deg; }
 }
+
+@media (prefers-reduced-motion: no-preference) {
+  .pipeline-celebrate { animation: stage-glow 440ms ease-out; }
+  .sent-receipt { animation: page-in 160ms ease-out; }
+  .sent-check { animation: sent-check 300ms ease-out; }
+}
+@keyframes stage-glow {
+  0%, 100% { box-shadow: var(--shadow); }
+  30% { box-shadow: 0 0 0 2px var(--good), 0 0 20px color-mix(in srgb, var(--good) 32%, transparent); }
+}
+@keyframes sent-check {
+  0% { scale: .8; opacity: .4; }
+  60% { scale: 1.1; opacity: 1; }
+  100% { scale: 1; }
+}

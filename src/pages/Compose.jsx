@@ -1,10 +1,10 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import { AlertTriangle, CalendarDays, Check, Clock, FlaskConical, Loader2, Mail, RefreshCw, Search, Send, X } from "lucide-react";
 import { Chip, StatusPill } from "../components/Card.jsx";
 import Explainer from "../components/Explainer.jsx";
-import { api } from "../lib/api.js";
+import { api, DEMO } from "../lib/api.js";
 import { useOutreach } from "../lib/data.jsx";
 import { FIELDS, fill, missingFields } from "../lib/templates.js";
 import { openSlots, slotsText } from "../lib/slots.js";
@@ -15,7 +15,8 @@ const blank = { to: "", first_name: "", firm: "", role: "", school: "UC San Dieg
 export default function Compose() {
   const { emails: log, reload, templates, gmail, ai, scheduled = [] } = useOutreach();
   const [linkedin, setLinkedin] = useState("");
-  const [sendAt, setSendAt] = useState(null); // when it was scheduled for, after scheduling
+  const [receipt, setReceipt] = useState(null);
+  const inFlight = useRef(false);
   const [timesBusy, setTimesBusy] = useState(false);
   const [tplId, setTplId] = useState(null);
   const [variant, setVariant] = useState(null);
@@ -59,26 +60,31 @@ export default function Compose() {
   const ready = gmail?.connected && validTo && !missing.length && preview.subject.trim() && preview.body.trim();
 
   const send = async (at = null) => {
+    if (inFlight.current || !ready) return;
+    inFlight.current = true;
+    const recipient = v.to.trim();
     setPhase("sending");
     setError("");
     try {
       await api.send({
-        to: v.to.trim(), subject: preview.subject, body: preview.body,
+        to: recipient, subject: preview.subject, body: preview.body,
         template: tpl?.name || "Custom", templateId: tpl?.id || null, variant, explanation,
         fields: { first_name: v.first_name, firm: v.firm, role: v.role, school: v.school },
         linkedin, ...(at ? { sendAt: at.toISOString() } : {}),
       });
       setExplanation(null);
-      setSendAt(at);
+      setReceipt({ at, recipient });
       reload();
       setPhase("sent");
     } catch (err) {
       setError(err.message);
       setPhase("edit");
+    } finally {
+      inFlight.current = false;
     }
   };
 
-  const next = () => { setV({ ...blank, school: v.school }); setLinkedin(""); setSendAt(null); setPhase("edit"); };
+  const next = () => { setV({ ...blank, school: v.school }); setLinkedin(""); setReceipt(null); setPhase("edit"); };
 
   // Adds a few open times from your Google Calendar to the end of the message.
   const addTimes = async () => {
@@ -185,7 +191,7 @@ export default function Compose() {
           {error && <p role="alert" className="mt-3 text-[12px] text-[var(--warn)]">{error}</p>}
 
           <div className="mt-4">
-            <AnimatePresence mode="wait">
+            <AnimatePresence initial={false}>
               {phase === "edit" && (
                 <motion.button key="a" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
                   disabled={!ready} onClick={() => setPhase("confirm")}
@@ -206,13 +212,14 @@ export default function Compose() {
               {phase === "sending" && (
                 <motion.p key="c" className="flex items-center justify-center gap-2 py-2.5 text-[13px]"><Loader2 size={14} className="animate-spin" /> Sending…</motion.p>
               )}
-              {phase === "sent" && (
-                <motion.div key="d" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className="flex flex-col items-center gap-2">
-                  <p className="flex items-center gap-2 text-center text-[13px]"><Check size={15} className="shrink-0 text-[var(--good)]" />
-                    {sendAt ? <>Scheduled for {whenLabel(sendAt)}. It'll send from Gmail then, even with this page closed.</> : <>Sent to {v.to}. It's in your Gmail Sent folder.</>}
+              {phase === "sent" && receipt && (
+                <div key="d" className="sent-receipt flex flex-col items-center gap-2">
+                  <p className="flex items-center gap-2 text-center text-[13px]" role="status">
+                    <span className="sent-check grid size-7 shrink-0 place-items-center rounded-full bg-[var(--good)]/15 text-[var(--good)]"><Check size={15} aria-hidden="true" /></span>
+                    {receipt.at ? `Scheduled for ${whenLabel(receipt.at)}.` : DEMO ? `Demo email sent to ${receipt.recipient}.` : `Sent to ${receipt.recipient}. It’s in your Gmail Sent folder.`}
                   </p>
                   <button onClick={next} className="tile rounded-full px-4 py-2 text-[12px] font-medium">Write the next one</button>
-                </motion.div>
+                </div>
               )}
             </AnimatePresence>
           </div>
