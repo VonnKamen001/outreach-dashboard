@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { motion, AnimatePresence, useInView, useReducedMotion } from "framer-motion";
+import { motion, AnimatePresence, useInView, useReducedMotion, useSpring } from "framer-motion";
 import { CalendarDays, Columns3, Inbox, LayoutDashboard, MessageSquareReply, Pause, Play } from "lucide-react";
 import AnimatedNumber from "../components/AnimatedNumber.jsx";
 import Logo from "../components/Logo.jsx";
@@ -63,6 +63,24 @@ export default function DashboardPreview() {
   const inView = useInView(preview);
   const reduced = useReducedMotion();
   const playing = !reduced && !paused;
+  const rotateX = useSpring(0, { stiffness: 225, damping: 32 });
+  const rotateY = useSpring(0, { stiffness: 225, damping: 32 });
+
+  const tilt = (event) => {
+    if (reduced || event.pointerType !== "mouse" || !window.matchMedia("(hover: hover) and (pointer: fine)").matches) return;
+    const { left, top, width, height } = event.currentTarget.getBoundingClientRect();
+    const x = (event.clientX - left) / width;
+    const y = (event.clientY - top) / height;
+    rotateX.set((0.5 - y) * 6);
+    rotateY.set((x - 0.5) * 8);
+    event.currentTarget.style.setProperty("--glare-x", `${x * 100}%`);
+    event.currentTarget.style.setProperty("--glare-y", `${y * 100}%`);
+  };
+
+  const resetTilt = () => {
+    rotateX.set(0);
+    rotateY.set(0);
+  };
 
   useEffect(() => {
     if (!playing || !inView) return;
@@ -82,8 +100,8 @@ export default function DashboardPreview() {
   const overview = active === "Overview";
   const pipeline = overview || active === "Pipeline";
   return (
-    <figure ref={preview} className="relative min-w-0">
-      <div className="relative overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_24px_70px_-28px_#39588c75]">
+    <figure ref={preview} className="site-preview relative min-w-0" onPointerMove={tilt} onPointerLeave={resetTilt} onPointerCancel={resetTilt}>
+      <motion.div style={reduced ? undefined : { rotateX, rotateY }} className="relative overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_24px_70px_-28px_#39588c75]">
         <div className="flex items-center justify-between gap-2 bg-[var(--p-deep)] px-3 py-3 text-white sm:px-4">
           <div className="flex items-center gap-2 text-xs font-semibold"><Logo size={16} /> Alex’s Outreach</div>
           <div className="flex items-center gap-2">
@@ -136,7 +154,8 @@ export default function DashboardPreview() {
             <MessageSquareReply size={14} aria-hidden="true" /> New reply from Ava Chen
           </motion.div>}
         </AnimatePresence>
-      </div>
+        <div className="site-preview-glare" aria-hidden="true" />
+      </motion.div>
       <figcaption className="mt-3 text-right text-xs text-slate-600">Dashboard preview · Sample data</figcaption>
     </figure>
   );
