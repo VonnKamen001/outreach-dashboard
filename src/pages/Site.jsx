@@ -1,3 +1,5 @@
+import { Fragment } from "react";
+import { motion, useReducedMotion } from "framer-motion";
 import { ArrowRight, CalendarDays, Check, Clock, Columns3, Inbox, LayoutDashboard, Mail, MessageSquareReply } from "lucide-react";
 import { Link, NavLink, Outlet } from "react-router-dom";
 import Logo from "../components/Logo.jsx";
@@ -125,24 +127,32 @@ function FeatureCards({ items, className = "", heading: Heading = "h2" }) {
 }
 
 export function Homepage() {
+  const reduced = useReducedMotion();
+  const entrance = (delay, y = 9) => ({
+    initial: reduced ? false : { opacity: 0, y },
+    animate: { opacity: 1, y: 0 },
+    transition: { delay: reduced ? 0 : delay, duration: reduced ? 0 : 0.22, ease: "easeOut" },
+  });
   return (
     <main>
       <section className="site-hero border-b border-slate-200" aria-labelledby="homepage-title">
         <div className={`${container} grid items-center gap-10 py-12 md:grid-cols-[minmax(0,0.88fr)_minmax(0,1.12fr)] md:gap-10 lg:gap-14 lg:py-20`}>
           <div>
             <h1 id="homepage-title" className="max-w-[11em] text-balance text-[39px] font-semibold leading-[1.04] tracking-[-0.055em] text-[var(--p-deep)] sm:text-[54px] lg:text-[62px]">
-              Manage your internship outreach
+              {"Manage your internship outreach".split(" ").map((word, index) => (
+                <Fragment key={word}>{index > 0 && " "}<motion.span className="inline-block" {...entrance(index * 0.045, 8)}>{word}</motion.span></Fragment>
+              ))}
             </h1>
-            <p className="mt-5 max-w-[31rem] text-base leading-relaxed text-slate-600 sm:text-lg">
+            <motion.p {...entrance(0.14)} className="mt-5 max-w-[31rem] text-base leading-relaxed text-slate-600 sm:text-lg">
               Send networking emails from Gmail, track who replies, and see who needs a follow-up.
-            </p>
-            <div className="mt-7 flex flex-wrap gap-3">
+            </motion.p>
+            <motion.div {...entrance(0.19)} className="mt-7 flex flex-wrap gap-3">
               <Link to="/setup" className={primary}>Start setup <ArrowRight size={16} aria-hidden="true" /></Link>
               {DEMO && <Link to="/dashboard" className={secondary}>Explore the demo</Link>}
-            </div>
+            </motion.div>
             {DEMO && <p className="mt-3 text-xs text-slate-600">The demo uses sample data. No email is sent.</p>}
           </div>
-          <DashboardPreview />
+          <motion.div {...entrance(0.23, 14)} className="min-w-0"><DashboardPreview /></motion.div>
         </div>
       </section>
       <section className={`${container} py-11 sm:py-14`} aria-labelledby="workflow-title">
