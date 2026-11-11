@@ -8,7 +8,9 @@ import { json } from "./_lib/session.mjs";
 export default protect(async (req) => {
   if (req.method === "POST") {
     const { action, id } = await req.json().catch(() => ({}));
-    if (action === "cancel") await cancelScheduled(id);
+    if (action === "cancel") {
+      if (!(await cancelScheduled(id))) return json({ error: "That email is no longer available to cancel." }, 409);
+    }
     else if (action === "retry" || action === "sendNow") {
       const all = await getJSON("scheduled", []);
       const item = all.find((x) => x.id === id);

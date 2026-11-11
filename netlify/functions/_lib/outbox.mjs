@@ -61,7 +61,10 @@ export async function schedule(e, sendAt) {
 
 export async function cancelScheduled(id) {
   const all = await listScheduled();
+  const item = all.find((x) => x.id === id);
+  if (!item || item.status === "sending" || (item.status === "pending" && +new Date(item.sendAt) <= Date.now())) return false;
   await setJSON(KEY, all.filter((x) => x.id !== id));
+  return true;
 }
 
 // Sends everything that's due. Failures stay in the list with the reason.

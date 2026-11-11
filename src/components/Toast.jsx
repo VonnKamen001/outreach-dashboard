@@ -22,7 +22,7 @@ export default function Toast({ toast, onDismiss, notify }) {
   };
   const Icon = toast.error ? AlertCircle : Check;
   return (
-    <div className="dashboard-toast panel fixed inset-x-0 bottom-5 z-50 mx-auto flex w-fit max-w-[calc(100%-2rem)] items-center gap-2 rounded-2xl px-3 py-2 text-[13px]"
+    <div className="dashboard-toast panel fixed right-4 top-[5.25rem] z-50 flex w-fit max-w-[calc(100%-2rem)] items-center gap-2 rounded-2xl px-3 py-2 text-[13px]"
       onPointerEnter={() => setHovered(true)} onPointerLeave={() => setHovered(false)} onFocus={() => setFocused(true)}
       onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false); }}>
       <Icon size={15} aria-hidden="true" className={`shrink-0 ${toast.error ? "text-[var(--warn)]" : "text-[var(--good)]"}`} />

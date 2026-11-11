@@ -287,7 +287,10 @@ export const demoApi = {
   scheduledAction: async (action, id) => {
     await wait(200);
     const item = db.scheduled.find((x) => x.id === id);
-    if (action === "cancel") db.scheduled = db.scheduled.filter((x) => x.id !== id);
+    if (action === "cancel") {
+      if (!item) throw new Error("That email is no longer available to cancel.");
+      db.scheduled = db.scheduled.filter((x) => x.id !== id);
+    }
     else if ((action === "sendNow" || action === "retry") && item) { record({ ...item.email, body: item.email.body || "" }); db.scheduled = db.scheduled.filter((x) => x.id !== id); }
     return { items: structuredClone(db.scheduled) };
   },
