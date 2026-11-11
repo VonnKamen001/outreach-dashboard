@@ -4,11 +4,11 @@ import { CalendarDays, Check, Mail, MailOpen, MessageSquareReply, PenLine, Send 
 import SiteReveal from "./SiteReveal.jsx";
 
 const steps = [
-  { title: "Write the email", icon: PenLine, detail: "Start with a template and add a personal reason for reaching out." },
-  { title: "Send from Gmail", icon: Send, detail: "Send from your connected inbox and track the contact in your pipeline." },
-  { title: "Mark it opened", icon: MailOpen, detail: "Move the contact to Opened when you know they’ve read your note." },
-  { title: "Get a reply", icon: MessageSquareReply, detail: "See who wrote back and pick up the conversation." },
-  { title: "Schedule a call", icon: CalendarDays, detail: "Put the call on your calendar and keep the contact’s history together." },
+  { title: "Write the email", status: "Draft", icon: PenLine, detail: "Start with a template and add a personal reason for reaching out." },
+  { title: "Send from Gmail", status: "Sent from Gmail", icon: Send, detail: "Send from your connected inbox and track the contact in your pipeline." },
+  { title: "Mark it opened", status: "Marked opened", icon: MailOpen, detail: "Move the contact to Opened when you know they’ve read your note." },
+  { title: "Get a reply", status: "Replied", icon: MessageSquareReply, detail: "See who wrote back and pick up the conversation." },
+  { title: "Schedule a call", status: "Call scheduled", icon: CalendarDays, detail: "Put the call on your calendar and keep the contact’s history together." },
 ];
 
 export default function OutreachWalkthrough({ className = "" }) {
@@ -19,7 +19,7 @@ export default function OutreachWalkthrough({ className = "" }) {
   useMotionValueEvent(scrollYProgress, "change", (progress) => {
     if (!reduced) setActive(Math.min(Math.floor(progress * steps.length), steps.length - 1));
   });
-  const { icon: Icon, title } = steps[active];
+  const { icon: Icon, status } = steps[active];
   const progress = active / (steps.length - 1);
 
   return (
@@ -39,13 +39,19 @@ export default function OutreachWalkthrough({ className = "" }) {
               <p className="mt-1 font-semibold">Quick question about your path to Moelis</p>
               <motion.div key={active} initial={reduced ? false : { opacity: 0.4, y: 4 }} animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: reduced ? 0 : 0.19 }} className="mt-3">
-                {active < 3 && <p className="text-slate-700">Hi Ava, I’m exploring investment banking internships and would love to hear how you got started. Would you have 15 minutes for a quick call?</p>}
-                {active === 3 && <p className="rounded-lg bg-blue-50 p-2 text-blue-900"><strong>Ava replied:</strong> Happy to chat. Does Thursday work?</p>}
+                {active < 3 && <p className="text-slate-700">
+                  Hi Ava, I’m exploring investment banking internships and would love to hear how you got started.{" "}
+                  <motion.span initial={active === 0 && !reduced ? { opacity: 0 } : false} animate={{ opacity: 1 }}
+                    transition={{ duration: reduced ? 0 : 0.16, delay: active === 0 && !reduced ? 0.12 : 0 }}>
+                    Would you have 15 minutes for a quick call?
+                  </motion.span>
+                </p>}
+                {active === 3 && <p className="rounded-lg bg-blue-50 p-2 text-blue-900"><strong className="block">Ava replied</strong> Happy to chat. Does Thursday work?</p>}
                 {active === 4 && <p className="rounded-lg bg-emerald-50 p-2 text-emerald-900"><strong>Networking call with Ava</strong><br />Thursday at 3:00 PM</p>}
               </motion.div>
             </div>
             <div className="mt-2 flex items-center gap-2 text-xs font-semibold text-[var(--p-ink)]">
-              <Icon size={15} aria-hidden="true" /> {title}
+              <Icon size={15} aria-hidden="true" /> {status}
             </div>
             <div role="progressbar" aria-label="Outreach pipeline progress" aria-valuemin={0} aria-valuemax={4} aria-valuenow={active}
               className="mt-2 h-1.5 overflow-hidden rounded-full bg-indigo-100">
