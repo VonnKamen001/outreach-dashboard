@@ -495,3 +495,30 @@ body {
   }
   .site-preview:hover .site-preview-glare { opacity: 1; }
 }
+
+.site-hero-atmosphere {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  pointer-events: none;
+  background-image: linear-gradient(rgb(91 126 196 / .08) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(91 126 196 / .08) 1px, transparent 1px);
+  background-size: 32px 32px;
+  mask-image: radial-gradient(ellipse at 75% 42%, #000 5%, transparent 72%);
+}
+.site-hero-glow {
+  position: absolute;
+  inset: -18%;
+  background: radial-gradient(ellipse at 77% 45%, rgb(140 176 255 / .32), transparent 48%);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .site-hero-glow {
+    translate: var(--hero-x, 0px) var(--hero-y, 0px);
+    transition: translate 280ms ease-out;
+    animation: site-glow-drift 22s ease-in-out infinite alternate;
+  }
+}
+@keyframes site-glow-drift {
+  from { transform: translate3d(-2%, -2%, 0); }
+  to { transform: translate3d(3%, 3%, 0); }
+}

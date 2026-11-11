@@ -75,6 +75,12 @@ function FeatureCards({ items, className = "", heading: Heading = "h2" }) {
 
 export function Homepage() {
   const reduced = useReducedMotion();
+  const moveGlow = (event) => {
+    if (reduced || event.pointerType !== "mouse" || !window.matchMedia("(hover: hover) and (pointer: fine)").matches) return;
+    const { left, top, width, height } = event.currentTarget.getBoundingClientRect();
+    event.currentTarget.style.setProperty("--hero-x", `${((event.clientX - left) / width - 0.5) * 34}px`);
+    event.currentTarget.style.setProperty("--hero-y", `${((event.clientY - top) / height - 0.5) * 26}px`);
+  };
   const entrance = (delay, y = 9) => ({
     initial: reduced ? false : { opacity: 0, y },
     animate: { opacity: 1, y: 0 },
@@ -82,7 +88,12 @@ export function Homepage() {
   });
   return (
     <main>
-      <section className="site-hero border-b border-slate-200" aria-labelledby="homepage-title">
+      <section className="site-hero relative isolate overflow-hidden border-b border-slate-200" aria-labelledby="homepage-title"
+        onPointerMove={moveGlow} onPointerLeave={(event) => {
+          event.currentTarget.style.removeProperty("--hero-x");
+          event.currentTarget.style.removeProperty("--hero-y");
+        }}>
+        <div className="site-hero-atmosphere" aria-hidden="true"><div className="site-hero-glow" /></div>
         <div className={`${container} grid items-center gap-10 py-12 md:grid-cols-[minmax(0,0.88fr)_minmax(0,1.12fr)] md:gap-10 lg:gap-14 lg:py-20`}>
           <div>
             <h1 id="homepage-title" className="max-w-[11em] text-balance text-[39px] font-semibold leading-[1.04] tracking-[-0.055em] text-[var(--p-deep)] sm:text-[54px] lg:text-[62px]">
