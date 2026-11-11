@@ -136,7 +136,7 @@ function FeatureCards({ items, className = "", heading: Heading = "h2" }) {
 export function Homepage() {
   const reduced = useReducedMotion();
   const moveGlow = (event) => {
-    if (reduced || event.pointerType !== "mouse" || !window.matchMedia("(hover: hover) and (pointer: fine)").matches) return;
+    if (reduced || event.pointerType !== "mouse" || !window.matchMedia("(min-width: 768px) and (hover: hover) and (pointer: fine)").matches) return;
     const { left, top, width, height } = event.currentTarget.getBoundingClientRect();
     event.currentTarget.style.setProperty("--hero-x", `${((event.clientX - left) / width - 0.5) * 34}px`);
     event.currentTarget.style.setProperty("--hero-y", `${((event.clientY - top) / height - 0.5) * 26}px`);

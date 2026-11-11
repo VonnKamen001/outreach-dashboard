@@ -67,7 +67,7 @@ export default function DashboardPreview() {
   const rotateY = useSpring(0, { stiffness: 225, damping: 32 });
 
   const tilt = (event) => {
-    if (reduced || event.pointerType !== "mouse" || !window.matchMedia("(hover: hover) and (pointer: fine)").matches) return;
+    if (reduced || event.pointerType !== "mouse" || !window.matchMedia("(min-width: 768px) and (hover: hover) and (pointer: fine)").matches) return;
     const { left, top, width, height } = event.currentTarget.getBoundingClientRect();
     const x = (event.clientX - left) / width;
     const y = (event.clientY - top) / height;
