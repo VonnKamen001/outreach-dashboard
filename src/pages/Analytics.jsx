@@ -1,18 +1,11 @@
 import Skeleton from "../components/Skeleton.jsx";
 import { useState } from "react";
-import { motion } from "framer-motion";
 import AnimatedNumber from "../components/AnimatedNumber.jsx";
 import { Tile } from "../components/Card.jsx";
 import Empty from "../components/Empty.jsx";
 import { useOutreach } from "../lib/data.jsx";
 import { BLOCKS, DAYS, fmtHours } from "../lib/stats.js";
 import { Activity } from "./Today.jsx";
-
-const rise = (i) => ({
-  initial: { opacity: 0.4, y: 12 },
-  animate: { opacity: 1, y: 0 },
-  transition: { delay: Math.min(0.02 * i, 0.06), duration: 0.18, ease: [0.22, 1, 0.36, 1] },
-});
 
 export default function Analytics() {
   const { stats, loading } = useOutreach();
@@ -26,32 +19,32 @@ export default function Analytics() {
       {loading ? <Skeleton className="h-64" /> : !stats.sent ? <Empty /> : (
         <>
           <div className="grid gap-4 md:grid-cols-3">
-            <motion.div {...rise(1)} className="min-w-0">
+            <div className="min-w-0">
               <Meter title="Reply rate" value={Math.round(stats.replyRate * 100)} note={`${stats.replied} of ${stats.sent} replied`} fill={stats.replyRate} color="bg-[var(--p-strong-2)]" />
-            </motion.div>
-            <motion.div {...rise(2)} className="min-w-0">
+            </div>
+            <div className="min-w-0">
               <Meter title="Delivered" value={Math.round(stats.delivered * 100)} note={stats.bounced ? `${stats.bounced} bounced` : "No bounces"} fill={stats.delivered} color="bg-accent" />
-            </motion.div>
-            <motion.div {...rise(3)} className="min-w-0">
+            </div>
+            <div className="min-w-0">
               <Meter title="Open rate (manual)" value={markedOpened ? Math.round(markedOpened / stats.contacts * 100) : null} note={markedOpened ? `${markedOpened} contacts marked opened` : "Mark opens in Pipeline"} fill={markedOpened / stats.contacts} color="bg-[var(--p-strong-3)]" />
-            </motion.div>
+            </div>
           </div>
-          <motion.div {...rise(3)} className="min-w-0"><Funnel steps={stats.funnel} /></motion.div>
+          <div className="min-w-0"><Funnel steps={stats.funnel} /></div>
           <div className="grid gap-4 lg:grid-cols-2">
-            <motion.div {...rise(4)} className="min-w-0"><Heatmap heat={stats.heat} /></motion.div>
-            <motion.div {...rise(5)} className="min-w-0"><Speed speed={stats.speed} median={stats.medianResponseHours} share={stats.followUpShare} /></motion.div>
+            <div className="min-w-0"><Heatmap heat={stats.heat} /></div>
+            <div className="min-w-0"><Speed speed={stats.speed} median={stats.medianResponseHours} share={stats.followUpShare} /></div>
           </div>
-          <motion.div {...rise(6)} className="min-w-0"><MonthlyBars months={stats.months} median={stats.medianResponseHours} /></motion.div>
+          <div className="min-w-0"><MonthlyBars months={stats.months} median={stats.medianResponseHours} /></div>
           <div className="grid gap-4 md:grid-cols-2">
-            <motion.div {...rise(7)} className="min-w-0"><TemplateDonut templates={stats.templates} total={stats.sent} /></motion.div>
-            <motion.div {...rise(8)} className="min-w-0"><TopFirms firms={stats.topFirms} /></motion.div>
+            <div className="min-w-0"><TemplateDonut templates={stats.templates} total={stats.sent} /></div>
+            <div className="min-w-0"><TopFirms firms={stats.topFirms} /></div>
           </div>
           <div className="grid gap-4 lg:grid-cols-3">
-            <motion.div {...rise(9)} className="min-w-0"><Breakdown title="By firm tier" rows={stats.byTier} unit="contacts" /></motion.div>
-            <motion.div {...rise(10)} className="min-w-0"><Breakdown title="Alumni vs. cold" rows={stats.byRelationship} unit="contacts" /></motion.div>
-            <motion.div {...rise(11)} className="min-w-0"><Breakdown title="By subject length" rows={stats.subjects.map((x) => ({ ...x, contacts: x.sent }))} unit="emails" /></motion.div>
+            <div className="min-w-0"><Breakdown title="By firm tier" rows={stats.byTier} unit="contacts" /></div>
+            <div className="min-w-0"><Breakdown title="Alumni vs. cold" rows={stats.byRelationship} unit="contacts" /></div>
+            <div className="min-w-0"><Breakdown title="By subject length" rows={stats.subjects.map((x) => ({ ...x, contacts: x.sent }))} unit="emails" /></div>
           </div>
-          <motion.div {...rise(12)} className="min-w-0"><Activity /></motion.div>
+          <div className="min-w-0"><Activity /></div>
         </>
       )}
     </div>
@@ -74,8 +67,8 @@ function Funnel({ steps }) {
               </div>
               <p className="display tabular text-[28px] leading-tight">{st.n}</p>
               <div className="track mt-1 h-2.5 overflow-hidden rounded-full">
-                <motion.div initial={{ width: 0 }} animate={{ width: `${(st.n / top) * 100}%` }} transition={{ delay: 0.2 + i * 0.1, duration: 0.7 }}
-                  className={`h-full rounded-full ${colors[i]}`} />
+                <div style={{ width: `${st.n / top * 100}%` }}
+                  className={`chart-meter-in h-full rounded-full ${colors[i]}`} />
               </div>
             </div>
           );
@@ -127,7 +120,7 @@ function Speed({ speed, median, share }) {
           <li key={s.label} className="grid grid-cols-[72px_1fr_28px] items-center gap-3 text-[12px]">
             <span className="faint">{s.label}</span>
             <span className="track h-2.5 overflow-hidden rounded-full">
-              <motion.span initial={{ width: 0 }} animate={{ width: `${(s.n / max) * 100}%` }} transition={{ delay: 0.2 + i * 0.06, duration: 0.6 }} className="block h-full rounded-full bg-[var(--p-strong-2)]" />
+              <span style={{ width: `${s.n / max * 100}%` }} className="chart-meter-in block h-full rounded-full bg-[var(--p-strong-2)]" />
             </span>
             <span className="tabular text-right">{s.n}</span>
           </li>
@@ -224,9 +217,9 @@ function TemplateDonut({ templates, total }) {
             {shown.map((t, i) => {
               const len = Math.max((t.sent / total) * c - gap, 1);
               const seg = (
-                <motion.circle key={t.name} cx="44" cy="44" r={r} fill="none" stroke={TPL_COLORS[i]} strokeWidth="9" strokeLinecap={gap ? "round" : "butt"}
+                <circle key={t.name} cx="44" cy="44" r={r} fill="none" stroke={TPL_COLORS[i]} strokeWidth="9" strokeLinecap={gap ? "round" : "butt"}
                   strokeDasharray={`${len} ${c - len}`} strokeDashoffset={-offset}
-                  initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.3 + i * 0.1 }} />
+                  className="chart-segment-in" />
               );
               offset += len + gap;
               return seg;
@@ -277,9 +270,8 @@ function MonthlyBars({ months, median }) {
                 </span>
               )}
               <div className="flex w-full flex-1 items-end justify-center">
-                <motion.div initial={{ height: 0 }} animate={{ height: `${height}%` }}
-                  transition={{ delay: 0.2 + i * 0.05, duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
-                  className={`w-full max-w-[44px] rounded-full transition-colors ${active ? "bg-accent" : m.sent ? "bg-[var(--ink)]/55 light:bg-[var(--ink)]/20" : "track"}`} />
+                <div style={{ height: `${height}%` }}
+                  className={`chart-bar-in w-full max-w-[44px] rounded-full transition-colors ${active ? "bg-accent" : m.sent ? "bg-[var(--ink)]/55 light:bg-[var(--ink)]/20" : "track"}`} />
               </div>
               <span className={`text-[10px] ${active ? "font-medium" : "faint"}`}>{m.m}</span>
             </button>

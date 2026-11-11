@@ -1,7 +1,6 @@
 import Skeleton from "../components/Skeleton.jsx";
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { motion } from "framer-motion";
 import { AlertTriangle, ArrowDownRight, ArrowUpRight, Check, Clock, Inbox, Mail, MessageSquareReply, Phone, RefreshCw, Send } from "lucide-react";
 import { Avatar, Tile } from "../components/Card.jsx";
 import { composeLink } from "../components/ContactDrawer.jsx";
@@ -12,8 +11,6 @@ import { daysIn, fmtDate, gmailThreadUrl, timeAgo, todayYMD } from "../lib/stats
 import { useLook } from "../lib/look.js";
 import StudioHero, { StudioHeader } from "../components/StudioToday.jsx";
 import WorkspaceToday from "../components/WorkspaceToday.jsx";
-
-const rise = (i) => ({ initial: { opacity: 0.4, y: 12 }, animate: { opacity: 1, y: 0 }, transition: { delay: 0.05 * i, duration: 0.45, ease: [0.22, 1, 0.36, 1] } });
 
 function greeting() {
   const h = new Date().getHours();
@@ -52,14 +49,14 @@ export default function Today() {
   if (studio) {
     return (
       <div className="flex flex-col gap-4">
-        <motion.div {...rise(0)}><StudioHeader summary={summary} right={syncButton} /></motion.div>
+        <div><StudioHeader summary={summary} right={syncButton} /></div>
         {error && <p role="alert" className="tile rounded-[16px] p-3 text-[12px] text-[var(--warn)]">Couldn't load your data: {error}</p>}
         {loading ? <Skeleton className="h-64" /> : !contacts.length ? <Empty /> : (
           <>
-            <motion.div {...rise(1)}><StudioHero /></motion.div>
-            <motion.div {...rise(2)}><NeedsYou /></motion.div>
-            <motion.div {...rise(3)}><WeekCompare /></motion.div>
-            <motion.div {...rise(4)}><Activity /></motion.div>
+            <div><StudioHero /></div>
+            <div><NeedsYou /></div>
+            <div><WeekCompare /></div>
+            <div><Activity /></div>
           </>
         )}
       </div>
@@ -68,7 +65,7 @@ export default function Today() {
 
   return (
     <div className="flex flex-col gap-4">
-      <motion.header {...rise(0)} className="flex flex-wrap items-start justify-between gap-3">
+      <header className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="display text-[28px] leading-tight sm:text-[32px]">{greeting()}{settings?.name ? `, ${settings.name.trim().split(/\s+/)[0]}` : ""}</h1>
           <p className="muted text-[13px]">{loading ? "Loading…" : parts.length ? parts.join(" · ") : contacts.length ? "You're all caught up." : "Let's get your outreach going."}</p>
@@ -79,13 +76,13 @@ export default function Today() {
             <span><span className="block font-medium">{syncing ? "Checking Gmail…" : "Check replies"}</span><span className="faint">last {timeAgo(meta?.lastSync)}</span></span>
           </button>
         )}
-      </motion.header>
+      </header>
 
       {error && <p role="alert" className="tile rounded-[16px] p-3 text-[12px] text-[var(--warn)]">Couldn't load your data: {error}</p>}
 
       {loading ? <Skeleton className="h-64" /> : !contacts.length ? <Empty /> : (
         <>
-          <motion.div {...rise(1)}><NeedsYou limit={5} title="Up next" /></motion.div>
+          <div><NeedsYou limit={5} title="Up next" /></div>
         </>
       )}
     </div>
@@ -188,14 +185,14 @@ function WeekCompare() {
           const diff = c.now - c.before;
           const Icon = diff >= 0 ? ArrowUpRight : ArrowDownRight;
           return (
-            <motion.div key={c.label} whileHover={{ y: -3 }} className="tile rounded-[18px] p-3.5">
+            <div key={c.label} className="card-lift tile rounded-[18px] p-3.5">
               <span className="tile grid h-7 w-7 place-items-center rounded-full"><c.icon size={13} /></span>
               <p className="faint mt-3 text-[11px]">{c.label}</p>
               <p className="display tabular text-[28px] leading-tight">{c.now}{c.suffix}</p>
               <p className={`tabular flex items-center gap-0.5 text-[11px] ${diff > 0 ? "text-[var(--good)]" : diff < 0 ? "text-[var(--warn)]" : "faint"}`}>
                 {diff !== 0 && <Icon size={11} />}{diff === 0 ? "Same as last week" : `${Math.abs(diff)}${c.suffix || ""} vs. last week`}
               </p>
-            </motion.div>
+            </div>
           );
         })}
       </div>

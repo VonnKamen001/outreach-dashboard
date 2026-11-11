@@ -423,6 +423,7 @@ body {
 .ws-rail button:focus-visible .ws-tip { opacity: 1; transform: translate(0, -50%); }
 
 @media (prefers-reduced-motion: no-preference) {
+  .chart-segment-in { animation: chart-segment-in 220ms ease-out both; }
   .chart-bar-in { transform-origin: bottom; animation: chart-bar-in 220ms ease-out both; }
   .chart-meter-in { transform-origin: left; animation: chart-meter-in 220ms ease-out both; }
 }
@@ -479,3 +480,5 @@ body {
   .ws-tip, .nav-pill, .tab-pill { transition: none; }
   .shell-wrap .animate-spin, .shell-wrap .animate-pulse { animation: none; }
 }
+
+@keyframes chart-segment-in { from { opacity: .15; } to { opacity: 1; } }
