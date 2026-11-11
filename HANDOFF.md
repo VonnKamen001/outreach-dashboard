@@ -1,0 +1,60 @@
+# Outreach Dashboard: handoff notes
+
+Read this first. It explains where the project stands so you can keep working on it.
+
+## What it is
+A private web app for Vonn's internship and networking outreach: write and send cold emails from templates through Gmail, get an AI breakdown of each email, track the pipeline (Sent → Opened → Replied → Call Scheduled), get follow-up reminders and see analytics. It also has a "Hobbies" side: a stock deck, surf report, sports teams and more.
+
+- **Stack:** React + Vite + Tailwind v4 (`src/`). The backend is Netlify Functions (`netlify/functions/`) with Netlify Blobs for storage. It uses the Gmail API for sending and the Anthropic API for the email explainer.
+- **Env vars:** see `.env.example`. The real values live in Netlify, not in this zip.
+- **Run locally:** `npm install`, then `npx netlify dev`. The functions need the Netlify CLI. Plain `npm run dev` runs the UI only.
+
+## Git state (important)
+- GitHub repo: `VonnKamen001/outreach-dashboard`.
+- The latest work is on the **`preview`** branch, 16 commits ahead of `origin/preview`. Those commits have NOT been pushed to `preview`.
+- The **`demo`** branch is identical to `preview` and HAS been pushed.
+- `main` is the live site. Don't touch it.
+- **Work on the `demo` branch.** It has the latest code. Pushing to `demo` rebuilds the demo preview, which costs no credits.
+
+## Deploys (Netlify)
+| Netlify project | Branch | URL | What it is |
+|---|---|---|---|
+| `outreach-dashboard-mxno` | `main` | live site | Real app. Production deploys cost credits. |
+| `outreach-dashboard-mxno` | `preview` | branch deploy | Main site's preview. |
+| `outreach-dashboard-setup-test` | `demo` | https://demo--outreach-dashboard-setup-test.netlify.app | Demo with fake data, for presenting. |
+
+- On the test project, `VITE_DEMO=true` is set for branch deploys only and `VITE_ONBOARDING_ALWAYS=true` is set everywhere.
+- Both Netlify projects are behind Netlify team SSO.
+- Branch deploys and deploy previews cost no credits. Production deploys cost 15 credits each.
+
+## Vonn's rules (always follow)
+1. **Previews first.** Only update preview or demo branches. Never push `main` or make anything public without Vonn's explicit OK.
+2. Don't publish anything without his permission.
+3. Commit and push only to `demo`, or open a pull request into `demo`. That updates only the demo preview. Pushing `preview` updates the main site's preview, and pushing `main` updates the live site, so ask him before either.
+4. Before committing, run `npm run build` and make sure it passes. A broken build means the demo stops updating.
+5. Never commit secrets (`.env`, API keys). Real values live in Netlify's environment variables.
+6. Write commit messages that say what changed for the user, so the next person (Claude or ChatGPT) can follow along.
+
+## Recently built (newest first)
+- **School sports → High school:** if a team has a MaxPreps link saved, its card shows the record, league place, rankings, streak, last game, next 3 games and all results. `netlify/functions/feeds.mjs` (`kind=maxpreps`) reads the `__NEXT_DATA__` JSON on the team's MaxPreps schedule page, cached 30 min. This is fragile: it breaks if MaxPreps changes its site. UI: `MaxPrepsLive` in `src/pages/hobbies/SchoolSports.jsx`.
+- **Sports betting** (`Betting.jsx`): live ESPN lines (moneyline, spread, total) plus a pick tracker. ESPN's scoreboard rejects date ranges, so it fetches one day at a time.
+- **College sports** via ESPN: 13 sports, listed in `src/lib/leagues.js`.
+- **Hobbies system:**
+  - Compass icon in the left rail opens a flyout.
+  - Setup step 3 is a hobby checklist, and there's a Settings → Hobbies card.
+  - Pages live at `/hobbies/:id`. They're listed in `src/lib/hobbies.js` and the pages are in `src/pages/hobbies/`.
+  - Per-hobby data is saved via `/api/hobby?id=` (Blobs key `hobby/<id>`, 60KB max) with the hook `useHobbyData`.
+  - Live data:
+    - Open-Meteo is called from the browser.
+    - NOAA tides, ESPN and MaxPreps go through `/api/feeds`.
+    - The `useLive` hook in `src/lib/live.js` caches responses for 15 min.
+- **Stock deck** (`src/pages/StockDeck.jsx`): TradingView watchlist (up to 9 tickers, big chart plus mini cards) and a Pitch decks tab.
+- **Leaderboard** (`Leaderboard.jsx`): demo friends only for now.
+- **Demo mode:**
+  - `src/lib/api.js` uses `demoApi` from `src/lib/demo.js` when `VITE_DEMO=true`.
+  - The demo persona is Alex Rivera, with 20 fake contacts. Nothing is really sent.
+- **Look:** Aurora gradient background with navy Engage buttons. Setup flow: Engage → name → connections → hobbies → opening logo animation (`src/components/Intro.jsx`).
+
+## Ideas not built yet
+- A real shared leaderboard (it uses demo friends only right now).
+- Attaching a pitch deck to outreach emails.
