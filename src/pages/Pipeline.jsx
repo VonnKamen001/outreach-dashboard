@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { motion } from "framer-motion";
 import { Avatar, StatusPill } from "../components/Card.jsx";
 import { composeLink } from "../components/ContactDrawer.jsx";
@@ -12,9 +12,12 @@ const STUCK_DAYS = { Sent: null, Replied: 4, "Call Scheduled": 10, "Call Done": 
 
 export default function Pipeline() {
   const { contacts, stats, loading, save, openContact } = useOutreach();
+  const [params] = useSearchParams();
+  const followUpsOnly = params.get("view") === "follow-ups";
   const [dragging, setDragging] = useState(null);
   const [over, setOver] = useState(null);
   const due = new Set(stats.followUps.map((c) => c.email));
+  const shown = followUpsOnly ? stats.followUps : contacts;
 
   const move = (email, stage) => {
     const c = contacts.find((x) => x.email === email);
@@ -26,16 +29,21 @@ export default function Pipeline() {
     <div className="flex flex-col gap-4">
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="display text-[28px] leading-tight sm:text-[32px]">Pipeline</h1>
-          <p className="muted text-[12px]">Drag people between stages. Replies move them forward automatically; cards that sit too long are flagged.</p>
+          <h1 className="display text-[28px] leading-tight sm:text-[32px]">{followUpsOnly ? "Follow-ups due" : "Pipeline"}</h1>
+          <p className="muted text-[12px]">{followUpsOnly ? "People who haven't replied and are due for a follow-up." : "Drag people between stages. Replies move them forward automatically; cards that sit too long are flagged."}</p>
         </div>
-        <span className="tile rounded-full px-3 py-1.5 text-[11px]">Follow up after {stats.followUpDays} days without a reply</span>
+        {followUpsOnly
+          ? <Link to="/pipeline" className="tile rounded-full px-3 py-1.5 text-[11px] hover:underline">View full pipeline</Link>
+          : <span className="tile rounded-full px-3 py-1.5 text-[11px]">Follow up after {stats.followUpDays} days without a reply</span>}
       </header>
 
-      {loading ? <div className="tile h-64 animate-pulse rounded-[20px]" /> : !contacts.length ? <Empty /> : (
+      {loading ? <div className="tile h-64 animate-pulse rounded-[20px]" /> : !shown.length ? (
+        followUpsOnly ? <Empty title="No follow-ups due" note="You're all caught up." compact /> : <Empty />
+      ) : (
         <div className="flex gap-3 overflow-x-auto pb-2">
           {STAGES.map((stage, si) => {
-            const cards = contacts.filter((c) => c.stage === stage);
+            const cards = shown.filter((c) => c.stage === stage);
+            if (followUpsOnly && !cards.length) return null;
             return (
               <section key={stage}
                 onDragOver={(e) => { e.preventDefault(); setOver(stage); }}

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import { Navigate, Route, Routes } from "react-router-dom";
-import { api } from "./lib/api.js";
+import { Navigate, Route, Routes, useNavigate } from "react-router-dom";
+import { api, DEMO } from "./lib/api.js";
 import Shell from "./components/Shell.jsx";
 import Login from "./pages/Login.jsx";
 import Today from "./pages/Today.jsx";
@@ -30,8 +30,10 @@ const ALWAYS_SETUP = import.meta.env?.VITE_ONBOARDING_ALWAYS === "true";
 // Shows first-run setup until it has been finished once, then the dashboard.
 function Gate({ children }) {
   const { loading, error, settings, reload } = useOutreach();
+  const navigate = useNavigate();
   const [setup, setSetup] = useState(null); // null = deciding
   const [entered, setEntered] = useState(false);
+  const [exploringDemo, setExploringDemo] = useState(false);
   const look = useLook();
 
   useEffect(() => {
@@ -45,7 +47,18 @@ function Gate({ children }) {
   useEffect(() => { if (!loading && settings.ui && !setup) setLook(settings.ui); }, [loading, settings.ui, setup]);
 
   if (setup === null) return <div className="grid min-h-screen place-items-center muted">Loading…</div>;
-  if (setup) return <Setup settings={settings} onDone={async () => { await reload(); setEntered(true); setSetup(false); }} />;
+  if (setup) return (
+    <Setup
+      settings={settings}
+      onDone={async () => { await reload(); setEntered(true); setSetup(false); }}
+      onExplore={DEMO ? () => {
+        navigate("/", { replace: true });
+        setExploringDemo(true);
+        setSetup(false);
+      } : undefined}
+    />
+  );
+  if (exploringDemo) return children;
   // Finishing setup always plays the opening animation into the dashboard.
   if (look === "workspace") return <Intro force={entered}>{children}</Intro>;
   return <div className={entered ? "dash-in" : undefined}>{children}</div>;

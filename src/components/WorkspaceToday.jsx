@@ -19,16 +19,21 @@ function Banner() {
   const hello = h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening";
   const first = settings?.name?.trim().split(/\s+/)[0];
   const recent = contacts.filter((c) => c.repliedAt && Date.now() - new Date(c.repliedAt) < 30 * DAY).slice(0, 4);
-  const parts = [
-    stats.owe.length && `${stats.owe.length} ${stats.owe.length === 1 ? "reply needs" : "replies need"} an answer`,
-    stats.followUps.length && `${stats.followUps.length} follow-up${stats.followUps.length === 1 ? "" : "s"} due`,
-  ].filter(Boolean);
+  const replies = stats.owe.length;
+  const followUps = stats.followUps.length;
   return (
     <section className="ws-card flex flex-wrap items-center justify-between gap-4 rounded-[22px] p-6 text-white" style={{ background: "var(--ws-dark)", boxShadow: "var(--shadow)" }}>
       <div className="min-w-0">
         <p className="text-[12px] text-white/60">{hello}{first ? `, ${first}` : ""}</p>
-        <h1 className="mt-1 text-[26px] font-semibold leading-tight tracking-[-0.02em] sm:text-[30px]">Networking's always <span className="serif-accent text-[var(--p-soft)]">better</span> together</h1>
-        <p className="mt-1.5 max-w-md text-[12.5px] text-white/60">{parts.length ? `${parts.join(" · ")}.` : "You're all caught up. A good day to reach out to someone new."}</p>
+        <h1 className="mt-1 text-[26px] font-semibold leading-tight tracking-[-0.02em] sm:text-[30px]">Outreach overview</h1>
+        {replies || followUps ? (
+          <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[13px] text-white/90">
+            {replies > 0 && <Link to="/replies" className="underline decoration-white/45 underline-offset-4 hover:text-white">{replies} {replies === 1 ? "reply" : "replies"} to answer</Link>}
+            {followUps > 0 && <Link to="/pipeline?view=follow-ups" className="underline decoration-white/45 underline-offset-4 hover:text-white">{followUps} follow-up{followUps === 1 ? "" : "s"} due</Link>}
+          </div>
+        ) : (
+          <p className="mt-1.5 text-[13px] text-white/70">You're all caught up. A good day to reach out to someone new.</p>
+        )}
         <Link to="/compose" className="mt-4 inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-[12.5px] font-semibold text-white shadow-[0_8px_22px_-8px_var(--p-warm)] transition hover:brightness-110" style={{ background: "var(--ws-orange)" }}>
           <Plus size={14} /> New email
         </Link>

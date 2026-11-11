@@ -1,10 +1,11 @@
 // First-run setup: Engage set up → your name → connections → hobbies → the opening animation into the dashboard.
 // Shown once (until settings.onboardedAt is saved). The test site sets VITE_ONBOARDING_ALWAYS=true to replay it.
 import { useEffect, useRef, useState } from "react";
-import { ArrowRight, CalendarDays, Check, ExternalLink, Loader2, Mail, Search, Sparkles } from "lucide-react";
+import { ArrowRight, CalendarDays, Check, Clock, ExternalLink, Loader2, Mail, Search, Sparkles } from "lucide-react";
+import { Avatar } from "../components/Card.jsx";
 import { LinkedInMark } from "../components/ContactDrawer.jsx";
 import { HOBBIES } from "../lib/hobbies.js";
-import { api } from "../lib/api.js";
+import { api, DEMO } from "../lib/api.js";
 import GoogleSetup from "../components/GoogleSetup.jsx";
 
 const STEPS = ["intro", "name", "connections", "hobbies"];
@@ -14,6 +15,7 @@ const remember = (step) => { try { sessionStorage.setItem(RESUME_KEY, step); } c
 const resumeStep = () => {
   try {
     const s = sessionStorage.getItem(RESUME_KEY);
+    if (DEMO && s === "hobbies") return "connections";
     return STEPS.includes(s) ? s : "intro";
   } catch { return "intro"; }
 };
@@ -48,6 +50,45 @@ function Quiet({ children, onClick }) {
 
 /* ───────────── steps ───────────── */
 
+function DemoWelcome({ onExplore, onSetup }) {
+  return (
+    <main className="grid w-full max-w-[1000px] items-center gap-8 px-2 sm:px-5 md:grid-cols-[1.25fr_1fr] md:gap-14">
+      <div>
+        <p className="setup-ink text-[12px] font-semibold uppercase tracking-[0.2em] text-white/85">Outreach Dashboard</p>
+        <h1 className="setup-ink mt-4 max-w-[12em] text-[38px] font-semibold leading-[1.04] tracking-[-0.045em] text-white sm:text-[52px] lg:text-[62px]">
+          Manage your internship outreach in one place
+        </h1>
+        <p className="setup-ink mt-4 max-w-[34em] text-[16px] leading-relaxed text-white/85 sm:text-[17px]">
+          Send networking emails from Gmail, track who replies, and see who needs a follow-up.
+        </p>
+        <div className="mt-7 flex flex-wrap items-center gap-x-5 gap-y-3">
+          <button type="button" onClick={onExplore} className="engage-pill">
+            Explore the demo <ArrowRight size={18} aria-hidden="true" />
+          </button>
+          <button type="button" onClick={onSetup} className="setup-ink rounded-sm py-2 text-[14px] font-semibold text-white/85 underline underline-offset-4 hover:text-white">
+            Start setup
+          </button>
+        </div>
+        <p className="setup-ink mt-4 text-[13px] text-white/80">Uses sample data. No email is sent.</p>
+      </div>
+      <section aria-labelledby="sample-contact" className="panel w-full max-w-[390px] rounded-[26px] p-5 sm:p-6">
+        <p className="faint text-[11px] font-semibold uppercase tracking-[0.16em]">Sample contact</p>
+        <div className="mt-4 flex items-center gap-3">
+          <Avatar name="Ava Chen" size={44} />
+          <div>
+            <h2 id="sample-contact" className="text-[17px] font-semibold leading-tight">Ava Chen</h2>
+            <p className="muted text-[13px]">Analyst at Moelis</p>
+          </div>
+        </div>
+        <div className="mt-5 grid gap-3 border-t border-[var(--edge)] pt-4">
+          <p className="muted flex items-center gap-2.5 text-[13px]"><Mail size={16} aria-hidden="true" /> Email sent Monday</p>
+          <p className="tile flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-[13px] font-semibold"><Clock size={16} aria-hidden="true" /> Follow up Thursday</p>
+        </div>
+      </section>
+    </main>
+  );
+}
+
 function NameStep({ initial, onNext }) {
   const [name, setName] = useState(initial || "");
   const [busy, setBusy] = useState(false);
@@ -72,7 +113,7 @@ function NameStep({ initial, onNext }) {
   return (
     <GlassBox>
       <form onSubmit={submit}>
-        <p className="faint text-[11px] font-semibold uppercase tracking-[0.16em]">Step 1 of 3</p>
+        <p className="faint text-[11px] font-semibold uppercase tracking-[0.16em]">Step 1 of {DEMO ? 2 : 3}</p>
         <h2 className="display mt-3 text-[34px] leading-tight">What is your name?</h2>
         <p className="muted mt-2 text-[14px]">It goes on your dashboard and on the emails you send.</p>
         <input ref={ref} value={name} onChange={(e) => setName(e.target.value)} maxLength={60} autoComplete="name"
@@ -154,7 +195,7 @@ function ConnectionsStep({ gmailResult, onNext }) {
 
   return (
     <GlassBox wide>
-      <p className="faint text-[11px] font-semibold uppercase tracking-[0.16em]">Step 2 of 3</p>
+      <p className="faint text-[11px] font-semibold uppercase tracking-[0.16em]">Step 2 of {DEMO ? 2 : 3}</p>
       <h2 className="display mt-3 text-[34px] leading-tight">Connections</h2>
       <p className="muted mt-2 text-[14px]">Connect what you use. You can do any of this later in Settings.</p>
       {gmailResult === "error" && <p className="mt-3 text-[13px] text-red-300">Gmail didn't connect. Try again, or skip it for now.</p>}
@@ -203,7 +244,7 @@ function ConnectionsStep({ gmailResult, onNext }) {
 
       <div className="mt-7 flex items-center justify-end gap-2">
         <Quiet onClick={onNext}>Skip for now</Quiet>
-        <Primary onClick={onNext}>Continue <ArrowRight size={15} /></Primary>
+        <Primary onClick={onNext}>{DEMO ? "Open dashboard" : "Continue"} <ArrowRight size={15} /></Primary>
       </div>
     </GlassBox>
   );
@@ -261,7 +302,7 @@ function HobbiesStep({ initial, onNext }) {
 
 /* ───────────── the flow ───────────── */
 
-export default function Setup({ settings, onDone }) {
+export default function Setup({ settings, onDone, onExplore }) {
   const params = new URLSearchParams(window.location.search);
   const gmailResult = params.get("gmail");
   const [step, setStep] = useState(() => (gmailResult ? "connections" : resumeStep()));
@@ -283,11 +324,18 @@ export default function Setup({ settings, onDone }) {
     await onDone();
   };
 
+  const finishWithTransition = () => {
+    if (leaving) return;
+    setLeaving(true);
+    setTimeout(finish, 550);
+  };
 
   return (
     <div className="setup-root fixed inset-0 z-40 grid place-items-center overflow-y-auto px-4 py-10">
       <div key={step} className={`setup-step flex w-full justify-center ${leaving ? (step === "intro" ? "is-fading-far" : "is-leaving") : ""}`}>
-        {step === "intro" && (
+        {step === "intro" && (onExplore ? (
+          <DemoWelcome onExplore={() => { if (!leaving) onExplore(); }} onSetup={() => { if (!leaving) next("name", 900); }} />
+        ) : (
           <div className="flex flex-col items-center gap-6 text-center">
             <p className="setup-ink text-[12px] font-semibold uppercase tracking-[0.22em] text-white/80 [text-shadow:0_1px_12px_rgb(0_0_0/0.5)]">Outreach Dashboard</p>
             <button type="button" onClick={() => next("name", 900)} className="engage-pill engage-pill--intro">
@@ -295,10 +343,10 @@ export default function Setup({ settings, onDone }) {
             </button>
             <p className="setup-ink max-w-xs text-[13px] text-white/85 [text-shadow:0_1px_12px_rgb(0_0_0/0.55)]">Takes about a minute. Add your name, connect your email, pick your hobbies, and you're in.</p>
           </div>
-        )}
+        ))}
         {step === "name" && <NameStep initial={name} onNext={(n) => { setName(n); next("connections"); }} />}
-        {step === "connections" && <ConnectionsStep gmailResult={gmailResult} onNext={() => next("hobbies")} />}
-        {step === "hobbies" && <HobbiesStep initial={settings?.hobbies} onNext={() => { setLeaving(true); setTimeout(finish, 550); }} />}
+        {step === "connections" && <ConnectionsStep gmailResult={gmailResult} onNext={DEMO ? finishWithTransition : () => next("hobbies")} />}
+        {step === "hobbies" && <HobbiesStep initial={settings?.hobbies} onNext={finishWithTransition} />}
       </div>
     </div>
   );
