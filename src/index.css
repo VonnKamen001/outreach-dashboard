@@ -547,3 +547,24 @@ body {
 @media (max-height: 600px) and (max-width: 767px) {
   .site-walkthrough-card { position: relative; top: auto; }
 }
+
+.site-setup-cta { position: relative; overflow: hidden; isolation: isolate; }
+@media (prefers-reduced-motion: no-preference) {
+  .site-setup-cta, .site-demo-cta { transition: background-color 180ms ease-out, border-color 180ms ease-out, scale 110ms ease-out; }
+  .site-setup-cta:active, .site-demo-cta:active { scale: .97; }
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .site-setup-cta::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(110deg, transparent 32%, rgb(255 255 255 / .16) 50%, transparent 68%);
+    transform: translateX(-100%);
+  }
+  .site-setup-cta:hover::after { animation: site-button-shine 380ms ease-out; }
+  .site-setup-cta svg { transition: translate 160ms ease-out; }
+  .site-setup-cta:hover svg { translate: 3px 0; }
+}
+.site-demo-cta:hover { background: #eef3ff; }
+@keyframes site-button-shine { to { transform: translateX(100%); } }

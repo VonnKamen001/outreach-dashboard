@@ -35,7 +35,7 @@ export function SiteLayout() {
       <header className="border-b border-slate-200 bg-white">
         <div className={`${container} flex flex-wrap items-center justify-between gap-x-5 gap-y-3 py-4`}>
           <Brand />
-          <Link to="/setup" className={`${primary} order-2 sm:order-3`}>Start setup <ArrowRight size={15} aria-hidden="true" /></Link>
+          <Link to="/setup" className={`${primary} site-setup-cta order-2 sm:order-3`}>Start setup <ArrowRight size={15} aria-hidden="true" /></Link>
           <nav aria-label="Website" className="order-3 flex w-full flex-wrap items-center gap-x-4 gap-y-2 text-sm sm:order-2 sm:w-auto sm:gap-x-6">
             {navigation.map(([to, label]) => (
               <NavLink key={to} end to={to} className={({ isActive }) => `py-1 transition hover:text-[var(--p-ink)] ${isActive ? "font-semibold text-[var(--p-ink)]" : "text-slate-600"}`}>
@@ -107,8 +107,8 @@ export function Homepage() {
               Send networking emails from Gmail, track who replies, and see who needs a follow-up.
             </motion.p>
             <motion.div {...entrance(0.19)} className="mt-7 flex flex-wrap gap-3">
-              <Link to="/setup" className={primary}>Start setup <ArrowRight size={16} aria-hidden="true" /></Link>
-              {DEMO && <Link to="/dashboard" className={secondary}>Explore the demo</Link>}
+              <Link to="/setup" className={`${primary} site-setup-cta`}>Start setup <ArrowRight size={16} aria-hidden="true" /></Link>
+              {DEMO && <Link to="/dashboard" className={`${secondary} site-demo-cta`}>Explore the demo</Link>}
             </motion.div>
             {DEMO && <p className="mt-3 text-xs text-slate-600">The demo uses sample data. No email is sent.</p>}
           </div>
@@ -159,7 +159,7 @@ export function Pricing() {
               <li key={item} className="flex items-center gap-3"><Check size={17} className="shrink-0 text-[var(--p-ink)]" aria-hidden="true" /> {item}</li>
             ))}
           </ul>
-          <Link to="/setup" className={`${primary} w-full`}>Start setup <ArrowRight size={17} aria-hidden="true" /></Link>
+          <Link to="/setup" className={`${primary} site-setup-cta w-full`}>Start setup <ArrowRight size={17} aria-hidden="true" /></Link>
           <p className="mt-3 text-center text-[13px] text-slate-600">Subscriptions are not open yet.</p>
         </section>
       </div>
