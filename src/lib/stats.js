@@ -2,9 +2,9 @@
 // Pure functions, no I/O.
 import { guessTier, knownFirm } from "./firms.js";
 
-export const STAGES = ["Sent", "Replied", "Call Scheduled", "Call Done", "Referral", "Closed"];
+export const STAGES = ["Sent", "Opened", "Replied", "Call Scheduled", "Call Done", "Referral", "Closed"];
 export const STAGE_LABEL = {
-  Sent: "Sent", Replied: "Replied", "Call Scheduled": "Call set", "Call Done": "Call done",
+  Sent: "Sent", Opened: "Opened", Replied: "Replied", "Call Scheduled": "Call set", "Call Done": "Call done",
   Referral: "Referral / Interview", Closed: "Closed", Bounced: "Bounced",
 };
 export const RELATIONSHIPS = ["Alumni", "Cold", "Referral", "Met at event", "Recruiter"];
@@ -12,7 +12,7 @@ const RANK = Object.fromEntries(STAGES.map((s, i) => [s, i]));
 const DAY = 864e5;
 const t = (iso) => (iso ? new Date(iso).getTime() : 0);
 
-const normStage = (s) => (s === "Opened" ? "Sent" : STAGES.includes(s) ? s : null);
+const normStage = (s) => (STAGES.includes(s) ? s : null);
 
 // "…Your Path at LR Tullius" → "LR Tullius". Used when the email domain isn't a known firm.
 const FIRM_IN_SUBJECT = /\b(?:at|join|joining)\s+((?:[A-Z][\w&.'’-]*)(?:\s+(?:[A-Z][\w&.'’-]*|&|of|and))*)/;
@@ -52,7 +52,7 @@ export function deriveContacts(emails = [], overrides = {}) {
     const stage = normStage(o.stage) || auto;
     const history = o.stageHistory || [];
     const manualSince = [...history].reverse().find((h) => h.stage === stage)?.at;
-    const stageSince = o.stage ? manualSince || o.updatedAt : stage === "Replied" ? firstReply.repliedAt : last.sentAt;
+    const stageSince = o.stage ? manualSince || o.updatedAt : stage === "Replied" ? firstReply?.repliedAt : last.sentAt;
     const reached = new Set([stage, auto, ...history.map((h) => h.stage)]);
     const known = knownFirm(c.email);
     const fromSubject = c.emails.map((e) => firmFromSubject(e.subject)).find(Boolean) || "";
@@ -234,7 +234,7 @@ export function computeStats(emails = [], contacts = [], { now = Date.now(), set
 
   // Today's queue
   const followUps = contacts.filter((c) =>
-    (c.stage === "Sent") && !c.bounced && now - t(c.lastSentAt) >= followUpDays * DAY);
+    ["Sent", "Opened"].includes(c.stage) && !c.bounced && now - t(c.lastSentAt) >= followUpDays * DAY);
   const owe = contacts.filter((c) => c.owe && !["Closed"].includes(c.stage)).sort((a, b) => t(a.lastThread.at) - t(b.lastThread.at));
   const today = todayYMD(now), weekAhead = todayYMD(now + 7 * DAY);
   const upcoming = calendar.filter((e) => e.date <= weekAhead && (e.date >= today || e.source === "contact"));
@@ -251,7 +251,7 @@ export function computeStats(emails = [], contacts = [], { now = Date.now(), set
   // Analytics
   const funnel = [
     { label: "Contacted", n: contacts.length },
-    { label: "Replied", n: contacts.filter((c) => c.repliedAt || RANK[c.stage] >= 1 && c.stage !== "Closed").length },
+    { label: "Replied", n: contacts.filter((c) => c.repliedAt || RANK[c.stage] >= RANK.Replied && c.stage !== "Closed").length },
     { label: "Call", n: contacts.filter((c) => c.reachedCall).length },
     { label: "Referral / Interview", n: contacts.filter((c) => c.reachedReferral).length },
   ];
@@ -292,7 +292,7 @@ export function computeStats(emails = [], contacts = [], { now = Date.now(), set
     replyRate: sent ? replied / sent : 0,
     delivered: sent ? (sent - bounced) / sent : 0,
     medianResponseHours: median(hours),
-    markedOpened: contacts.filter((c) => c.history.some((entry) => entry.stage === "Opened")).length,
+    markedOpened: contacts.filter((c) => c.stage === "Opened" || c.history.some((entry) => entry.stage === "Opened")).length,
     contacts: contacts.length,
     newThisWeek: contacts.filter((c) => now - t(c.firstSentAt) < 7 * DAY).length,
     months, weeks, thisWeek, lastWeek, topFirms, templates,

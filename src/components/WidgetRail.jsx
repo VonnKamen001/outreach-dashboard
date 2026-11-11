@@ -36,7 +36,7 @@ function Goal({ i }) {
         <span className="flex items-center gap-1.5"><Target size={13} /> Weekly goal</span>
         <Link to="/settings" className="text-[10px] text-white/70 hover:text-white">Change</Link>
       </div>
-      <p className="display tabular mt-1 text-[34px] leading-none"><AnimatedNumber value={n} /><span> className="text-[18px] text-white/70"> / {goal}</span></p>
+      <p className="display tabular mt-1 text-[34px] leading-none"><AnimatedNumber value={n} /><span className="text-[18px] text-white/70"> / {goal}</span></p>
       <p className="mt-1.5 text-[11px] text-white/75">{n >= goal ? "Goal hit. Nice work." : `${goal - n} more emails this week`}</p>
       <div className="mt-4 flex h-3 gap-[3px]" role="img" aria-label={`${n} of ${goal} emails`}>
         {Array.from({ length: 24 }, (_, k) => (

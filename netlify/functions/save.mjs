@@ -15,7 +15,7 @@ import { BACKGROUNDS } from "../../src/lib/backgrounds.js";
 // Hobby ids, kept in sync with src/lib/hobbies.js
 const HOBBY_IDS = ["stocks", "surfing", "hiking", "snow", "golf", "fishing", "fitness", "sports", "school", "betting", "crypto"];
 
-export const STAGES = ["Sent", "Replied", "Call Scheduled", "Call Done", "Referral", "Closed"];
+export const STAGES = ["Sent", "Opened", "Replied", "Call Scheduled", "Call Done", "Referral", "Closed"];
 const RELATIONSHIPS = ["", "Alumni", "Cold", "Referral", "Met at event", "Recruiter"];
 const TIERS = ["", "Bulge bracket", "Elite boutique", "Middle market", "Boutique", "Buy side", "Other"];
 const EVENT_TYPES = ["Deadline", "Info session", "Superday", "Interview", "Call", "Other"];

@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { motion } from "framer-motion";
+import { motion, useReducedMotion } from "framer-motion";
+import AnimatedNumber from "../components/AnimatedNumber.jsx";
 import { Avatar, StatusPill } from "../components/Card.jsx";
 import { composeLink } from "../components/ContactDrawer.jsx";
 import Empty from "../components/Empty.jsx";
@@ -16,13 +17,48 @@ export default function Pipeline() {
   const followUpsOnly = params.get("view") === "follow-ups";
   const [dragging, setDragging] = useState(null);
   const [over, setOver] = useState(null);
+  const [pending, setPending] = useState({});
+  const locked = useRef(new Set());
+  const reduced = useReducedMotion();
   const due = new Set(stats.followUps.map((c) => c.email));
   const shown = followUpsOnly ? stats.followUps : contacts;
 
-  const move = (email, stage) => {
-    const c = contacts.find((x) => x.email === email);
-    if (!c || c.stage === stage) return;
-    save("contact", { email, changes: { stage } }, `${c.name} → ${STAGE_LABEL[stage]}`).catch(() => {});
+  const move = async (email, stage) => {
+    const contact = contacts.find((item) => item.email === email);
+    if (!contact || contact.stage === stage || locked.current.has(email)) return;
+    locked.current.add(email);
+    setPending((current) => ({ ...current, [email]: stage }));
+    try {
+      await save("contact", { email, changes: { stage } }, `${contact.name} moved to ${STAGE_LABEL[stage]}`);
+    } catch {
+      // The shared save helper reports the error. Restore the original column.
+    } finally {
+      locked.current.delete(email);
+      setPending((current) => {
+        const next = { ...current };
+        delete next[email];
+        return next;
+      });
+    }
+  };
+
+  const endDrag = () => {
+    setDragging(null);
+    setOver(null);
+  };
+
+  const startDrag = (event, contact) => {
+    event.dataTransfer.setData("text/plain", contact.email);
+    event.dataTransfer.effectAllowed = "move";
+    if (!reduced) {
+      const preview = document.createElement("div");
+      preview.className = "pipeline-ghost panel rounded-xl px-4 py-3 text-sm font-semibold";
+      preview.textContent = contact.name;
+      document.body.append(preview);
+      event.dataTransfer.setDragImage(preview, 20, 20);
+      requestAnimationFrame(() => preview.remove());
+    }
+    setDragging(contact.email);
   };
 
   return (
@@ -30,7 +66,7 @@ export default function Pipeline() {
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="display text-[28px] leading-tight sm:text-[32px]">{followUpsOnly ? "Follow-ups due" : "Pipeline"}</h1>
-          <p className="muted text-[12px]">{followUpsOnly ? "People who haven't replied and are due for a follow-up." : "Drag people between stages. Replies move them forward automatically; cards that sit too long are flagged."}</p>
+          <p className="muted text-[12px]">{followUpsOnly ? "People who haven't replied and are due for a follow-up." : "Drag a card or use its stage menu. Replies are detected automatically, and opens are marked manually."}</p>
         </div>
         {followUpsOnly
           ? <Link to="/pipeline" className="tile rounded-full px-3 py-1.5 text-[11px] hover:underline">View full pipeline</Link>
@@ -40,30 +76,29 @@ export default function Pipeline() {
       {loading ? <div className="tile h-64 animate-pulse rounded-[20px]" /> : !shown.length ? (
         followUpsOnly ? <Empty title="No follow-ups due" note="You're all caught up." compact /> : <Empty />
       ) : (
-        <div className="flex gap-3 overflow-x-auto pb-2">
+        <div className="flex snap-x gap-3 overflow-x-auto pb-2">
           {STAGES.map((stage, si) => {
-            const cards = shown.filter((c) => c.stage === stage);
+            const cards = shown.filter((c) => (pending[c.email] || c.stage) === stage);
             if (followUpsOnly && !cards.length) return null;
             return (
               <section key={stage}
-                onDragOver={(e) => { e.preventDefault(); setOver(stage); }}
-                onDragLeave={() => setOver((s) => (s === stage ? null : s))}
-                onDrop={(e) => { e.preventDefault(); setOver(null); move(e.dataTransfer.getData("text/plain"), stage); }}
-                className={`tile flex w-60 shrink-0 flex-col rounded-[20px] p-2.5 transition ${over === stage && dragging ? "ring-2 ring-accent" : ""}`}>
+                onDragOver={(e) => { if (dragging) { e.preventDefault(); e.dataTransfer.dropEffect = "move"; setOver(stage); } }}
+                onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setOver((s) => s === stage ? null : s); }}
+                onDrop={(e) => { e.preventDefault(); if (dragging) move(dragging, stage); endDrag(); }}
+                className={`tile flex w-[min(240px,75vw)] shrink-0 snap-start flex-col rounded-[20px] p-2.5 transition ${over === stage && dragging ? "ring-2 ring-inset ring-accent bg-accent/10" : ""}`}>
                 <header className="mb-2.5 flex items-center justify-between px-1.5 pt-1">
                   <StatusPill status={stage} />
-                  <span className="faint tabular text-[11px]">{cards.length}</span>
+                  <span className="faint tabular text-[11px]"><AnimatedNumber value={cards.length} /></span>
                 </header>
                 <ul className="flex min-h-[80px] flex-col gap-2">
                   {cards.slice(0, 60).map((c, i) => {
                     const days = daysIn(c.stageSince);
                     const stuck = STUCK_DAYS[stage] != null && days >= STUCK_DAYS[stage];
                     return (
-                      <motion.li key={c.email} layout initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}
+                      <motion.li key={c.email} layout={!reduced && "position"} initial={reduced ? false : { opacity: 0.65, y: 4 }} animate={{ opacity: 1, y: 0 }}
                         transition={{ delay: Math.min(si * 0.04 + i * 0.02, 0.5) }}
-                        draggable onDragStart={(e) => { e.dataTransfer.setData("text/plain", c.email); setDragging(c.email); }}
-                        onDragEnd={() => { setDragging(null); setOver(null); }}
-                        className={`panel cursor-grab rounded-2xl p-3 active:cursor-grabbing ${dragging === c.email ? "opacity-40" : ""} ${stuck ? "ring-1 ring-[var(--warn)]" : ""}`}>
+                        draggable={!pending[c.email]} onDragStart={(e) => startDrag(e, c)} onDragEnd={endDrag}
+                        className={`panel cursor-grab rounded-2xl p-3 active:cursor-grabbing ${dragging === c.email ? "pipeline-dragging opacity-45" : ""} ${stuck ? "ring-1 ring-[var(--warn)]" : ""}`}>
                         <button onClick={() => openContact(c.email)} className="flex w-full items-center gap-2.5 text-left">
                           <Avatar name={c.name} size={26} />
                           <span className="min-w-0">
@@ -78,8 +113,8 @@ export default function Pipeline() {
                         </div>
                         {/* Keyboard / touch alternative to dragging */}
                         <label className="sr-only" htmlFor={`stage-${c.email}`}>Move {c.name}</label>
-                        <select id={`stage-${c.email}`} value={c.stage} onChange={(e) => move(c.email, e.target.value)}
-                          className="tile mt-2 w-full rounded-full px-2 py-1 text-[11px] outline-none lg:hidden">
+                        <select id={`stage-${c.email}`} value={stage} disabled={Boolean(pending[c.email])} onChange={(e) => move(c.email, e.target.value)}
+                          className="tile mt-2 w-full rounded-full px-2 py-1 text-[11px] outline-none">
                           {STAGES.map((s) => <option key={s} value={s}>{STAGE_LABEL[s]}</option>)}
                         </select>
                       </motion.li>

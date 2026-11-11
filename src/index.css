@@ -433,3 +433,14 @@ body {
 }
 @keyframes chart-bar-in { from { scale: 1 .2; opacity: .4; } to { scale: 1 1; opacity: 1; } }
 @keyframes chart-meter-in { from { scale: .25 1; opacity: .4; } to { scale: 1 1; opacity: 1; } }
+
+.pipeline-ghost {
+  position: fixed;
+  inset: 0 auto auto 0;
+  z-index: 80;
+  pointer-events: none;
+  rotate: -4deg;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .pipeline-dragging { rotate: -3deg; }
+}

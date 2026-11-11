@@ -36,7 +36,7 @@ export function Chip({ children, onClick, active }) {
 
 const STATUS = {
   Sent: { dot: "bg-[var(--ink-faint)]", label: "Sent" },
-  Opened: { dot: "bg-[var(--ink-faint)]", label: "Sent" },
+  Opened: { dot: "bg-[var(--p-strong-2)]", label: "Opened" },
   Replied: { dot: "bg-[var(--warn)]", label: "Replied" },
   "Call Scheduled": { dot: "bg-accent", label: "Call set" },
   "Call Done": { dot: "bg-[var(--p-strong-3)]", label: "Call done" },
