@@ -396,8 +396,8 @@ body {
 .ws-pill:hover { filter: brightness(.96); }
 
 /* page change: a quick fade and rise */
-.page-in { animation: page-in .3s cubic-bezier(.22,1,.36,1); }
-@keyframes page-in { from { opacity: .45; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.page-in { animation: page-in .18s cubic-bezier(.22,1,.36,1); }
+@keyframes page-in { from { opacity: .72; transform: translateY(5px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .page-in { animation: none; } }
 
 /* Surfing: the forecast wave drifts sideways (the svg is twice as wide and shifts by half) */
