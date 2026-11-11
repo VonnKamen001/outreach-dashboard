@@ -426,3 +426,10 @@ body {
   .ws-rail :is(a, button):hover > svg { scale: 1.12; }
 }
 .ws-rail button:focus-visible .ws-tip { opacity: 1; transform: translate(0, -50%); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .chart-bar-in { transform-origin: bottom; animation: chart-bar-in 220ms ease-out both; }
+  .chart-meter-in { transform-origin: left; animation: chart-meter-in 220ms ease-out both; }
+}
+@keyframes chart-bar-in { from { scale: 1 .2; opacity: .4; } to { scale: 1 1; opacity: 1; } }
+@keyframes chart-meter-in { from { scale: .25 1; opacity: .4; } to { scale: 1 1; opacity: 1; } }

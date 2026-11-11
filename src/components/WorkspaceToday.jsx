@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowUpRight, CalendarDays, Check, ChevronLeft, ChevronRight, Circle, Plus, Square, Users, Zap } from "lucide-react";
+import AnimatedNumber from "./AnimatedNumber.jsx";
 import { Avatar } from "./Card.jsx";
 import { composeLink } from "./ContactDrawer.jsx";
 import { useOutreach } from "../lib/data.jsx";
@@ -11,7 +12,7 @@ import { fmtHours, timeAgo, todayYMD } from "../lib/stats.js";
 const DAY = 864e5;
 const ymd = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 const card = "ws-card tile rounded-[22px] p-5";
-const pad2 = (n) => String(n).padStart(2, "0");
+
 
 function Banner() {
   const { stats, contacts, settings } = useOutreach();
@@ -114,13 +115,13 @@ function ReplyRate() {
   return (
     <section className={card}>
       <div className="mb-2 flex items-center justify-between text-[12px]">
-        <h2 className="faint">Reply rate</h2><span className="faint">{w.replyRate}%</span>
+        <h2 className="faint">Reply rate</h2><span className="faint"><AnimatedNumber value={w.replyRate} suffix="%" /></span>
       </div>
       <div className="flex h-[118px] items-end justify-center gap-3">
         {bars.map((b) => (
           <div key={b.label} className="flex flex-col items-center gap-1.5">
             <span className="tabular text-[10px] font-semibold">{b.v}</span>
-            <span className="w-7 rounded-full" style={{ height: `${18 + (b.v / max) * 72}px`, background: b.bg }} title={`${b.label}: ${b.v}`} />
+            <span className="chart-bar-in w-7 rounded-full" style={{ height: `${18 + (b.v / max) * 72}px`, background: b.bg }} title={`${b.label}: ${b.v}`} />
             <span className="faint text-[9.5px]">{b.label}</span>
           </div>
         ))}
@@ -151,19 +152,19 @@ function Statistics() {
           ))}
         </div>
       </div>
-      <p className="mt-3 flex items-baseline gap-2"><span className="tabular text-[34px] font-light tracking-[-0.03em]">{pad2(s.sent)}</span><span className="faint text-[20px] font-light">|</span><span className="tabular text-[34px] font-light tracking-[-0.03em]">{pad2(goal)}</span><span className="faint text-[11px]">emails sent of your goal</span></p>
+      <p className="mt-3 flex items-baseline gap-2"><span className="tabular text-[34px] font-light tracking-[-0.03em]"><AnimatedNumber value={s.sent} digits={2} /></span><span className="faint text-[20px] font-light">|</span><span className="tabular text-[34px] font-light tracking-[-0.03em]">{String(goal).padStart(2, "0")}</span><span className="faint text-[11px]">emails sent of your goal</span></p>
       <div className="mt-2 flex h-6 items-end gap-[3px]" aria-label={`${s.sent} of ${goal}`}>
         {Array.from({ length: ticks }, (_, i) => <span key={i} className="flex-1 rounded-[2px]" style={{ height: i < on ? "100%" : "55%", background: i < on ? "var(--p-strong)" : "var(--track)" }} />)}
       </div>
       <div className="mt-4 grid grid-cols-2 gap-3">
         <div className="rounded-2xl bg-[var(--tile-hover)] p-4 text-center">
           <Square size={18} className="faint mx-auto" />
-          <p className="tabular mt-2 text-[22px] font-light">{pad2(s.replies)}</p>
+          <p className="tabular mt-2 text-[22px] font-light"><AnimatedNumber value={s.replies} digits={2} /></p>
           <p className="faint text-[11px]">Replies</p>
         </div>
         <div className="rounded-2xl bg-[var(--tile-hover)] p-4 text-center">
           <Circle size={18} className="faint mx-auto" />
-          <p className="tabular mt-2 text-[22px] font-light">{pad2(s.calls)}</p>
+          <p className="tabular mt-2 text-[22px] font-light"><AnimatedNumber value={s.calls} digits={2} /></p>
           <p className="faint text-[11px]">Calls booked</p>
         </div>
       </div>

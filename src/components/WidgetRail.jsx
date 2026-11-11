@@ -1,4 +1,5 @@
 // The floating widgets on the right. What they show depends on the page.
+import AnimatedNumber from "./AnimatedNumber.jsx";
 import { motion } from "framer-motion";
 import { ArrowRight, BellRing, CalendarDays, Target, Users } from "lucide-react";
 import { Link } from "react-router-dom";
@@ -35,7 +36,7 @@ function Goal({ i }) {
         <span className="flex items-center gap-1.5"><Target size={13} /> Weekly goal</span>
         <Link to="/settings" className="text-[10px] text-white/70 hover:text-white">Change</Link>
       </div>
-      <p className="display tabular mt-1 text-[34px] leading-none">{n}<span className="text-[18px] text-white/70"> / {goal}</span></p>
+      <p className="display tabular mt-1 text-[34px] leading-none"><AnimatedNumber value={n} /><span> className="text-[18px] text-white/70"> / {goal}</span></p>
       <p className="mt-1.5 text-[11px] text-white/75">{n >= goal ? "Goal hit. Nice work." : `${goal - n} more emails this week`}</p>
       <div className="mt-4 flex h-3 gap-[3px]" role="img" aria-label={`${n} of ${goal} emails`}>
         {Array.from({ length: 24 }, (_, k) => (
@@ -60,7 +61,7 @@ function Contacts({ i }) {
         <span className="flex items-center gap-1.5"><Users size={13} /> Contacts</span>
         <Link to="/contacts" aria-label="Open contacts" className="text-white/70 hover:text-white"><ArrowRight size={14} /></Link>
       </div>
-      <p className="display tabular mt-1 text-[34px] leading-none">{stats.contacts}</p>
+      <p className="display tabular mt-1 text-[34px] leading-none"><AnimatedNumber value={stats.contacts} /></p>
       <p className="mt-1.5 text-[11px] text-white/75">{stats.newThisWeek} new in the last 7 days</p>
       <div className="mt-4 flex h-24 items-end gap-2">
         {months.map((d, k) => {

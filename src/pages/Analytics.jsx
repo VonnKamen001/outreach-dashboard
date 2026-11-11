@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { motion } from "framer-motion";
+import AnimatedNumber from "../components/AnimatedNumber.jsx";
 import { Tile } from "../components/Card.jsx";
 import Empty from "../components/Empty.jsx";
 import { useOutreach } from "../lib/data.jsx";
@@ -9,25 +10,29 @@ import { Activity } from "./Today.jsx";
 const rise = (i) => ({
   initial: { opacity: 0.4, y: 12 },
   animate: { opacity: 1, y: 0 },
-  transition: { delay: 0.05 * i, duration: 0.45, ease: [0.22, 1, 0.36, 1] },
+  transition: { delay: Math.min(0.02 * i, 0.06), duration: 0.18, ease: [0.22, 1, 0.36, 1] },
 });
 
 export default function Analytics() {
   const { stats, loading } = useOutreach();
+  const markedOpened = stats.markedOpened;
   return (
     <div className="flex flex-col gap-4">
       <header>
         <h1 className="display text-[28px] leading-tight sm:text-[32px]">Analytics</h1>
-        <p className="muted text-[12px]">{stats.sent ? `${stats.sent} emails to ${stats.contacts} people · what's working and what isn't` : "What's working and what isn't"}</p>
+        <p className="muted text-[12px]">{stats.sent ? <><AnimatedNumber value={stats.sent} /> emails to <AnimatedNumber value={stats.contacts} /> people</> : "What's working and what isn't"}</p>
       </header>
       {loading ? <div className="tile h-64 animate-pulse rounded-[20px]" /> : !stats.sent ? <Empty /> : (
         <>
-          <div className="grid gap-4 md:grid-cols-2">
+          <div className="grid gap-4 md:grid-cols-3">
             <motion.div {...rise(1)} className="min-w-0">
-              <Meter title="Reply rate" value={`${Math.round(stats.replyRate * 100)}%`} note={`${stats.replied} of ${stats.sent} replied`} fill={stats.replyRate} color="bg-[var(--p-strong-2)]" />
+              <Meter title="Reply rate" value={Math.round(stats.replyRate * 100)} note={`${stats.replied} of ${stats.sent} replied`} fill={stats.replyRate} color="bg-[var(--p-strong-2)]" />
             </motion.div>
             <motion.div {...rise(2)} className="min-w-0">
-              <Meter title="Delivered" value={`${Math.round(stats.delivered * 100)}%`} note={stats.bounced ? `${stats.bounced} bounced` : "No bounces"} fill={stats.delivered} color="bg-accent" />
+              <Meter title="Delivered" value={Math.round(stats.delivered * 100)} note={stats.bounced ? `${stats.bounced} bounced` : "No bounces"} fill={stats.delivered} color="bg-accent" />
+            </motion.div>
+            <motion.div {...rise(3)} className="min-w-0">
+              <Meter title="Open rate (manual)" value={markedOpened ? Math.round(markedOpened / stats.contacts * 100) : null} note={markedOpened ? `${markedOpened} contacts marked opened` : "Mark opens in Pipeline"} fill={markedOpened / stats.contacts} color="bg-[var(--p-strong-3)]" />
             </motion.div>
           </div>
           <motion.div {...rise(3)} className="min-w-0"><Funnel steps={stats.funnel} /></motion.div>
@@ -160,12 +165,12 @@ function Meter({ title, value, note, fill, color, bars = 64 }) {
   return (
     <Tile title={title}>
       <div className="flex items-end justify-between gap-3">
-        <span className="display tabular text-[30px] leading-none">{value}</span>
+        <span className="display tabular text-[30px] leading-none">{value == null ? "—" : <AnimatedNumber value={value} suffix="%" />}</span>
         <span className="muted text-[11px]">{note}</span>
       </div>
-      <div className="mt-4 flex h-7 items-stretch gap-[3px]" role="img" aria-label={`${title} ${value}`}>
+      <div className="chart-meter-in mt-4 flex h-7 items-stretch gap-[3px]" role="img" aria-label={`${title}: ${value == null ? "unavailable" : `${value}%`}`}>
         {Array.from({ length: bars }, (_, i) => (
-          <motion.span key={i} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.2 + i * 0.008, duration: 0.3 }}
+          <span key={i}
             className={`flex-1 rounded-full ${i < lit ? color : "track"}`} />
         ))}
       </div>

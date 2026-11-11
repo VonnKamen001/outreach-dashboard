@@ -50,7 +50,7 @@ export function deriveContacts(emails = [], overrides = {}) {
     const active = [...c.emails].sort((a, b) => t(b.lastAt || b.repliedAt || b.sentAt) - t(a.lastAt || a.repliedAt || a.sentAt))[0];
     const auto = firstReply ? "Replied" : "Sent";
     const stage = normStage(o.stage) || auto;
-    const history = (o.stageHistory || []).map((h) => ({ ...h, stage: normStage(h.stage) || h.stage }));
+    const history = o.stageHistory || [];
     const manualSince = [...history].reverse().find((h) => h.stage === stage)?.at;
     const stageSince = o.stage ? manualSince || o.updatedAt : stage === "Replied" ? firstReply.repliedAt : last.sentAt;
     const reached = new Set([stage, auto, ...history.map((h) => h.stage)]);
@@ -292,6 +292,7 @@ export function computeStats(emails = [], contacts = [], { now = Date.now(), set
     replyRate: sent ? replied / sent : 0,
     delivered: sent ? (sent - bounced) / sent : 0,
     medianResponseHours: median(hours),
+    markedOpened: contacts.filter((c) => c.history.some((entry) => entry.stage === "Opened")).length,
     contacts: contacts.length,
     newThisWeek: contacts.filter((c) => now - t(c.firstSentAt) < 7 * DAY).length,
     months, weeks, thisWeek, lastWeek, topFirms, templates,
