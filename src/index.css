@@ -617,6 +617,12 @@ body {
 .isl[data-hidden="true"] { opacity: 0; pointer-events: none; }
 .isl[data-dock="bottom"] { margin-bottom: env(safe-area-inset-bottom, 0px); }
 .isl[data-open="true"] { --tx: 0px !important; --ty: 0px !important; }
+/* open, it sits over page text, so the glass is denser */
+.isl[data-open="true"] {
+  background:
+    radial-gradient(240px circle at var(--mx, 50%) var(--my, -40%), rgb(255 255 255 / 0.09), transparent 62%),
+    linear-gradient(180deg, rgb(27 38 82 / 0.94), rgb(9 13 32 / 0.97));
+}
 @media (hover: hover) { .isl[data-open="false"]:hover { --press: 1.03; } }
 .isl[data-open="false"]:has(.isl-main:active) { --press: 0.95; }
 
