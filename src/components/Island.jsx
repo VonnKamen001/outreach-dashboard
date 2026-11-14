@@ -1,5 +1,6 @@
 // The island: a small glass pill at the top of the page (bottom on phones) with a little bot inside.
-// Click it (or press I) and it stretches open into a control centre with the page links. Everything it shows is real dashboard state:
+// On a desktop it is the top bar: four page links, the bot, four more page links.
+// Click the bot (or press I) and it stretches open into a control centre. Everything it shows is real dashboard state:
 // who needs a reply, this week's goal, upcoming events, a focus timer, and whatever just happened
 // (sent, moved, saved, failed), which used to appear as a separate toast.
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
@@ -66,11 +67,11 @@ function Bot({ mood = "idle", size }) {
   );
 }
 
-function PageNav({ counts, onGo }) {
+function PageNav({ items, counts, label }) {
   return (
-    <nav className="isl-nav" aria-label="Main">
-      {MAIN.map(({ to, label, icon: Icon, badge }) => (
-        <NavLink key={to} to={to} end title={label} onClick={onGo}>
+    <nav className="isl-nav" aria-label={label}>
+      {items.map(({ to, label, icon: Icon, badge }) => (
+        <NavLink key={to} to={to} end title={label}>
           <Icon size={14} /><span>{label}</span>{counts[badge] > 0 && <b className="isl-count tabular">{counts[badge]}</b>}
         </NavLink>
       ))}
@@ -450,13 +451,15 @@ export default function Island({ light, toggleTheme, onShortcuts, onLogout }) {
   // drawer or dialog is up, it floats at the bottom centre and stays out of the way.
   const covered = Boolean(drawer || draftFor || palette);
   const top = look === "workspace" && view.w >= 1024 && !covered;
+  // At the top it is a bar of page links around the bot. A message takes the bar over for a moment.
+  const bar = top && !toast;
   const gutter = top ? 12 : 8;
-  const wide = Math.min(820, view.w - gutter * 2);
+  const wide = Math.min(720, view.w - gutter * 2);
   const maxH = Math.max(240, view.h - 28);
   const centre = (w) => (view.w - w) / 2;
   const target = open
     ? { x: centre(wide), y: 10, w: wide, h: Math.min(panelH, maxH), r: 28 }
-    : { x: centre(pillSize.w), y: 14, w: pillSize.w, h: pillSize.h, r: Math.min(18, pillSize.h / 2) };
+    : { x: centre(pillSize.w), y: top ? 10 : 14, w: pillSize.w, h: pillSize.h, r: Math.min(24, pillSize.h / 2) };
   // Snap (don't glide) on first paint and when the dock moves between the top bar and the bottom edge.
   const [ready, setReady] = useState(false);
   useEffect(() => { const id = requestAnimationFrame(() => requestAnimationFrame(() => setReady(true))); return () => cancelAnimationFrame(id); }, []);
@@ -528,7 +531,7 @@ export default function Island({ light, toggleTheme, onShortcuts, onLogout }) {
   return (
     <>
       <div className="isl-scrim" data-open={open} aria-hidden onPointerDown={() => close()} />
-      <section ref={box} className="isl" aria-label="Island" data-open={open} data-ready={ready} data-over={covered} data-hidden={covered && !toast && !open} data-dock={top ? "top" : "bottom"} data-state={state} data-activity={Boolean(toast)}
+      <section ref={box} className="isl" aria-label="Island" data-open={open} data-ready={ready} data-bar={bar} data-over={covered} data-hidden={covered && !toast && !open} data-dock={top ? "top" : "bottom"} data-state={state} data-activity={Boolean(toast)}
         style={{ "--isl-accent": accent }}
         onPointerMove={pointer} onPointerEnter={() => setHovered(true)} onPointerLeave={() => { setHovered(false); settle(); }}
         onFocus={(e) => { setFocusedIn(Boolean(e.target.closest?.("[data-hold]"))); }} onBlur={(e) => {
@@ -544,16 +547,18 @@ export default function Island({ light, toggleTheme, onShortcuts, onLogout }) {
 
         {/* closed: the pill */}
         <div ref={pill} className="isl-pill" >
+          {bar && <PageNav items={MAIN.slice(0, 4)} counts={counts} label="Main pages" />}
           <button ref={main} type="button" className="isl-main" data-snd="none" aria-expanded={open} aria-controls="island-panel"
             aria-label={`${toast ? toast.text : pillLabel}. Open the island`} title="Open the island · I" onClick={() => show(!toast && focus.state !== "idle" ? "focus" : undefined)}>
             <Bot mood={mood} />
             {toast
               ? <span key={toast.id} className="isl-fact is-activity">{toast.text}</span>
               : focus.state !== "idle"
-                ? <span className="isl-fact"><b className="tabular">{clock(focus.left)}</b> {focus.state === "paused" ? "paused" : "focus"}</span>
-                : <span key={shownFact.id} className="isl-fact">{shownFact.text}</span>}
-            {!toast && needs > 0 && focus.state === "idle" && shownFact.id !== "needs" && <span className="isl-count tabular">{needs}</span>}
+                ? <span className="isl-fact"><b className="tabular">{clock(focus.left)}</b>{bar ? "" : focus.state === "paused" ? " paused" : " focus"}</span>
+                : bar ? null : <span key={shownFact.id} className="isl-fact">{shownFact.text}</span>}
+            {!bar && !toast && needs > 0 && focus.state === "idle" && shownFact.id !== "needs" && <span className="isl-count tabular">{needs}</span>}
           </button>
+          {bar && <PageNav items={MAIN.slice(4)} counts={counts} label="More pages" />}
           {toast?.undo && <button type="button" onClick={undo} disabled={busy} data-hold className="isl-chip">{busy ? "Undoing…" : "Undo"}</button>}
           {toast && <button type="button" onClick={dismiss} aria-label="Dismiss" data-hold className="isl-x"><X size={13} /></button>}
         </div>
@@ -581,7 +586,6 @@ export default function Island({ light, toggleTheme, onShortcuts, onLogout }) {
             {tab === "actions" && <ActionsModule data={data} go={go} close={close} pathname={pathname} light={light} toggleTheme={toggleTheme} onShortcuts={onShortcuts} onLogout={onLogout} />}
           </div>
 
-          {top && <PageNav counts={counts} onGo={() => close()} />}
           {toast && <Activity key={toast.id} toast={toast} busy={busy} onUndo={undo} onDismiss={dismiss} />}
           <header className="isl-head">
             <Bot mood={mood} size="lg" />
