@@ -1,5 +1,5 @@
 // The island: a small glass pill at the top of the page (bottom on phones) with a little bot inside.
-// Point at it and it stretches into the page links; click it and it opens into a control centre. Everything it shows is real dashboard state:
+// Click it (or press I) and it stretches open into a control centre with the page links. Everything it shows is real dashboard state:
 // who needs a reply, this week's goal, upcoming events, a focus timer, and whatever just happened
 // (sent, moved, saved, failed), which used to appear as a separate toast.
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
@@ -298,13 +298,11 @@ export default function Island({ light, toggleTheme, onShortcuts, onLogout }) {
   const [burst, setBurst] = useState(0);
   const [opens, setOpens] = useState(0);
   const [view, setView] = useState(() => ({ w: window.innerWidth, h: window.innerHeight }));
-  const [peek, setPeek] = useState(false);
-  const [peekSize, setPeekSize] = useState({ w: 640, h: 48 });
   const [pillSize, setPillSize] = useState(PILL);
   const [panelH, setPanelH] = useState(320);
   const [marker, setMarker] = useState(null);
 
-  const box = useRef(null), pill = useRef(null), strip = useRef(null), panel = useRef(null), main = useRef(null), tabsRef = useRef(null), peekTimer = useRef(0);
+  const box = useRef(null), pill = useRef(null), panel = useRef(null), main = useRef(null), tabsRef = useRef(null);
   const openRef = useRef(open); openRef.current = open;
 
   /* —— what to show —— */
@@ -378,7 +376,6 @@ export default function Island({ light, toggleTheme, onShortcuts, onLogout }) {
   }, []);
   const show = useCallback((to) => {
     if (to) { setDir("fwd"); setTabState(to); }
-    clearTimeout(peekTimer.current); setPeek(false);
     setOpen(true);
     setOpens((n) => n + 1);
     playSound("open");
@@ -392,8 +389,7 @@ export default function Island({ light, toggleTheme, onShortcuts, onLogout }) {
   };
   const go = (to) => { close(); navigate(to); };
 
-  useEffect(() => { setOpen(false); setPeek(false); }, [pathname]);
-  useEffect(() => () => clearTimeout(peekTimer.current), []);
+  useEffect(() => { setOpen(false); }, [pathname]);
   useEffect(() => () => releaseAudio(), []);
   useEffect(() => {
     const key = (event) => {
@@ -418,10 +414,9 @@ export default function Island({ light, toggleTheme, onShortcuts, onLogout }) {
 
   // Whichever face is hidden is taken out of the tab order and away from screen readers.
   useLayoutEffect(() => {
-    if (pill.current) pill.current.inert = open || peek;
-    if (strip.current) strip.current.inert = !peek || open;
+    if (pill.current) pill.current.inert = open;
     if (panel.current) panel.current.inert = !open;
-  }, [open, peek]);
+  }, [open]);
 
   /* —— measuring —— */
   useEffect(() => {
@@ -432,11 +427,9 @@ export default function Island({ light, toggleTheme, onShortcuts, onLogout }) {
   useLayoutEffect(() => {
     const ro = new ResizeObserver(() => {
       if (pill.current) setPillSize({ w: Math.ceil(pill.current.offsetWidth), h: Math.ceil(pill.current.offsetHeight) });
-      if (strip.current) setPeekSize({ w: Math.ceil(strip.current.offsetWidth), h: Math.ceil(strip.current.offsetHeight) });
       if (panel.current) setPanelH(Math.ceil(panel.current.offsetHeight));
     });
     if (pill.current) ro.observe(pill.current);
-    if (strip.current) ro.observe(strip.current);
     if (panel.current) ro.observe(panel.current);
     return () => ro.disconnect();
   }, []);
@@ -457,16 +450,13 @@ export default function Island({ light, toggleTheme, onShortcuts, onLogout }) {
   // drawer or dialog is up, it floats at the bottom centre and stays out of the way.
   const covered = Boolean(drawer || draftFor || palette);
   const top = look === "workspace" && view.w >= 1024 && !covered;
-  const peeking = peek && top && !open && !toast;
   const gutter = top ? 12 : 8;
   const wide = Math.min(820, view.w - gutter * 2);
   const maxH = Math.max(240, view.h - 28);
   const centre = (w) => (view.w - w) / 2;
   const target = open
     ? { x: centre(wide), y: 10, w: wide, h: Math.min(panelH, maxH), r: 28 }
-    : peeking
-      ? { x: centre(peekSize.w), y: 10, w: peekSize.w, h: peekSize.h, r: 24 }
-      : { x: centre(pillSize.w), y: 14, w: pillSize.w, h: pillSize.h, r: Math.min(18, pillSize.h / 2) };
+    : { x: centre(pillSize.w), y: 14, w: pillSize.w, h: pillSize.h, r: Math.min(18, pillSize.h / 2) };
   // Snap (don't glide) on first paint and when the dock moves between the top bar and the bottom edge.
   const [ready, setReady] = useState(false);
   useEffect(() => { const id = requestAnimationFrame(() => requestAnimationFrame(() => setReady(true))); return () => cancelAnimationFrame(id); }, []);
@@ -533,26 +523,14 @@ export default function Island({ light, toggleTheme, onShortcuts, onLogout }) {
   const counts = { today: needs, owe: stats.owe.length };
   const first = (settings?.name || "").trim().split(/\s+/)[0] || "";
   const mood = toast ? (toast.error ? "bad" : "good") : focus.state === "running" ? "focus" : open ? "open" : needs > 0 ? "alert" : "idle";
-  // Pointing at the pill opens the page links; moving away closes them again.
-  const hoverIn = (event) => {
-    setHovered(true);
-    if (event.pointerType !== "mouse" || !top || openRef.current) return;
-    clearTimeout(peekTimer.current);
-    peekTimer.current = setTimeout(() => setPeek(true), 90);
-  };
-  const hoverOut = () => {
-    setHovered(false); settle();
-    clearTimeout(peekTimer.current);
-    peekTimer.current = setTimeout(() => setPeek(false), 260);
-  };
   const pillLabel = focus.state === "running" ? `Focus timer, ${clock(focus.left)} left` : focus.state === "paused" ? `Focus timer paused at ${clock(focus.left)}` : shownFact.text;
 
   return (
     <>
       <div className="isl-scrim" data-open={open} aria-hidden onPointerDown={() => close()} />
-      <section ref={box} className="isl" aria-label="Island" data-open={open} data-ready={ready} data-peek={peeking} data-over={covered} data-hidden={covered && !toast && !open} data-dock={top ? "top" : "bottom"} data-state={state} data-activity={Boolean(toast)}
+      <section ref={box} className="isl" aria-label="Island" data-open={open} data-ready={ready} data-over={covered} data-hidden={covered && !toast && !open} data-dock={top ? "top" : "bottom"} data-state={state} data-activity={Boolean(toast)}
         style={{ "--isl-accent": accent }}
-        onPointerMove={pointer} onPointerEnter={hoverIn} onPointerLeave={hoverOut}
+        onPointerMove={pointer} onPointerEnter={() => setHovered(true)} onPointerLeave={() => { setHovered(false); settle(); }}
         onFocus={(e) => { setFocusedIn(Boolean(e.target.closest?.("[data-hold]"))); }} onBlur={(e) => {
           if (e.currentTarget.contains(e.relatedTarget)) return;
           setFocusedIn(false);
@@ -578,12 +556,6 @@ export default function Island({ light, toggleTheme, onShortcuts, onLogout }) {
           </button>
           {toast?.undo && <button type="button" onClick={undo} disabled={busy} data-hold className="isl-chip">{busy ? "Undoing…" : "Undo"}</button>}
           {toast && <button type="button" onClick={dismiss} aria-label="Dismiss" data-hold className="isl-x"><X size={13} /></button>}
-        </div>
-
-        {/* pointed at: the page links */}
-        <div ref={strip} className="isl-peek">
-          <button type="button" className="isl-peek-bot" data-snd="none" aria-label="Open the island" title="Open the island · I" onClick={() => show()}><Bot mood={mood} /></button>
-          <PageNav counts={counts} onGo={() => setPeek(false)} />
         </div>
 
         {/* open: the control centre */}

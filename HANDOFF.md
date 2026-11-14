@@ -38,7 +38,7 @@ A private web app for Vonn's internship and networking outreach: write and send 
 ## Recently built (newest first)
 - **The island** (`src/components/Island.jsx`, logic in `src/lib/island.js`, styles under "The island" in `src/index.css`):
   - It IS the top of the page in the workspace look. The old navy top bar is gone. A glass pill hangs at the top centre with Scout, a small bot face (antenna and two eyes that follow the pointer, blink, and change with mood: idle, alert, focus, good, bad, open).
-  - Three states: pill (bot plus a rotating fact) → point at it and it stretches into the main page links (Overview, Replies, Pipeline, …) → click it, or press `I`, and it opens into the control centre, which also has the page links.
+  - Two states: pill (bot plus a rotating fact) → click it, or press `I`, and it opens into the control centre, which has the main page links (Overview, Replies, Pipeline, …) across the top. Nothing happens on hover. Scout is always blue.
   - On phones, in the other looks, and while a drawer or dialog is open, it floats at the bottom centre and has no page links (those layouts keep their own navigation).
   - Sections: Home (needs you, this week's goal, focus), Needs you (reply / follow up), Focus (a real timer, saved in `localStorage`), Up next (calendar), Actions (includes dark mode and Log out).
   - It replaced the old toast: every `notify()` message, with Undo, shows in the pill. `Toast.jsx` is gone.
