@@ -28,6 +28,7 @@ const realApi = {
   save: (kind, payload) => post("/api/save", { kind, ...payload }),
   thread: (id) => request(`/api/thread?id=${encodeURIComponent(id)}`),
   explain: (payload) => post("/api/explain", payload),
+  scout: (payload) => post("/api/scout", payload),
 
   gmailStatus: () => request("/api/gmail/status"),
   gmailDisconnect: () => post("/api/gmail/status", { action: "disconnect" }),

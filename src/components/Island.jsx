@@ -6,8 +6,8 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import {
-  AlertCircle, ArrowUpRight, BarChart3, Building2, CalendarDays, Check, CircleHelp, Columns3, Download, FileText, Home, Inbox, LogOut, Moon, Music,
-  Pause, Play, Plus, RotateCcw, Search, SkipBack, SkipForward, Sun, Sunrise, Timer, Trash2, Users, Volume2, VolumeX, X, Zap,
+  AlertCircle, ArrowUpRight, BarChart3, Building2, CalendarDays, Check, CircleHelp, Columns3, Download, FileText, Home, Inbox, LogOut, MessageCircle, Moon, Music,
+  Pause, Play, Plus, RotateCcw, Search, Send, SkipBack, SkipForward, Sun, Sunrise, Timer, Trash2, Users, Volume2, VolumeX, X, Zap,
 } from "lucide-react";
 import { useOutreach } from "../lib/data.jsx";
 import { NAV_GROUPS } from "../lib/nav.js";
@@ -16,12 +16,14 @@ import { fmtDate, timeAgo, todayYMD } from "../lib/stats.js";
 import { clock, focusTimer, playSound, releaseAudio, setSound, soundSupported, useClickSounds, useFocus, useReducedMotionPref, useSound, useSpringValues } from "../lib/island.js";
 import { music, songTime, useMusic } from "../lib/music.js";
 import { spotify, spotifySeconds, useSpotify } from "../lib/spotify.js";
+import { scout, SCOUT_DEMO, snapshotOf, useScout } from "../lib/scout.js";
 import { composeLink } from "./ContactDrawer.jsx";
 
 // The island is one blue throughout. Sections no longer change its colour; only a failure turns the light red.
 const BLUE = "#5d8dff";
 const TABS = [
   { id: "home", label: "Home", icon: Home, accent: BLUE },
+  { id: "scout", label: "Scout", icon: MessageCircle, accent: BLUE },
   { id: "inbox", label: "Needs you", icon: Inbox, accent: BLUE },
   { id: "focus", label: "Focus", icon: Timer, accent: BLUE },
   { id: "music", label: "Music", icon: Music, accent: BLUE },
@@ -383,6 +385,49 @@ function MusicModule({ player, sp }) {
   );
 }
 
+// Talk to Scout. It answers from your dashboard and can open drafts, start the timer or open a page.
+// It never sends email: anything it prepares waits for you.
+const ASK_FIRST = ["Who's waiting on me?", "What should I do first?", "Start a 25-minute focus session"];
+function ScoutModule({ chat, onAsk, mood }) {
+  const [text, setText] = useState("");
+  const log = useRef(null), field = useRef(null);
+  useEffect(() => { log.current?.scrollTo({ top: log.current.scrollHeight }); }, [chat.messages.length, chat.busy]);
+  const send = (value) => { const q = (value ?? text).trim(); if (!q || chat.busy) return; setText(""); onAsk(q); field.current?.focus(); };
+  return (
+    <div className="isl-scout">
+      {chat.messages.length === 0 ? (
+        <div className="isl-scout-hello isl-rise">
+          <Bot mood={mood} size="lg" />
+          <div>
+            <p className="isl-song">Ask Scout</p>
+            <p className="isl-sub">It answers from your dashboard and can open a reply draft, start the timer or take you to a page. It never sends an email for you.{SCOUT_DEMO ? " This is the demo, so it knows a short list of things." : ""}</p>
+          </div>
+        </div>
+      ) : (
+        <div ref={log} className="isl-chat" role="log" aria-label="Conversation with Scout" aria-live="polite">
+          {chat.messages.map((m, i) => (
+            <div key={i} className={`isl-msg is-${m.role} ${m.error ? "is-error" : ""}`}>
+              <p>{m.content}</p>
+              {m.did?.map((line) => <span key={line} className="isl-did"><Check size={11} strokeWidth={2.6} />{line}</span>)}
+            </div>
+          ))}
+          {chat.busy && <div className="isl-msg is-assistant is-waiting" aria-label="Scout is thinking"><i /><i /><i /></div>}
+        </div>
+      )}
+      {chat.messages.length === 0 && (
+        <div className="isl-ask-first isl-rise" style={{ "--i": 1 }}>
+          {ASK_FIRST.map((q) => <button key={q} type="button" className="isl-chip" onClick={() => send(q)}>{q}</button>)}
+        </div>
+      )}
+      <form className="isl-ask" onSubmit={(e) => { e.preventDefault(); send(); }}>
+        <input ref={field} value={text} onChange={(e) => setText(e.target.value)} maxLength={500} placeholder="Ask Scout, or tell it what to do" aria-label="Message Scout" autoComplete="off" enterKeyHint="send" />
+        {chat.messages.length > 0 && <button type="button" className="isl-link" onClick={() => scout.clear()}>Clear</button>}
+        <button type="submit" className="isl-round is-static is-small" aria-label="Send" disabled={!text.trim() || chat.busy}><Send size={14} /></button>
+      </form>
+    </div>
+  );
+}
+
 function CalendarModule({ data, go, close }) {
   const { events, openContact } = data;
   if (!events.length) return (
@@ -459,6 +504,7 @@ export default function Island({ light, toggleTheme, onShortcuts, onLogout }) {
   const focus = useFocus();
   const player = useMusic();
   const sp = useSpotify();
+  const chat = useScout();
   useEffect(() => { music.init(); spotify.init(); }, []);
   useClickSounds(sound);
 
@@ -627,7 +673,7 @@ export default function Island({ light, toggleTheme, onShortcuts, onLogout }) {
   // At the top it is a bar of page links around the bot. A message takes the bar over for a moment.
   const bar = top && !toast;
   const gutter = top ? 12 : 8;
-  const wide = Math.min(720, view.w - gutter * 2);
+  const wide = Math.min(800, view.w - gutter * 2);
   const maxH = Math.max(240, view.h - 28);
   const centre = (w) => (view.w - w) / 2;
   const target = open
@@ -698,9 +744,32 @@ export default function Island({ light, toggleTheme, onShortcuts, onLogout }) {
   const needs = stats.owe.length + stats.followUps.length;
   const page = pathname === "/dashboard" ? "Overview" : PAGES.find((p) => p.to === pathname)?.label || (pathname.startsWith("/hobbies") ? "Hobbies" : "");
   const data = { ...outreach, scheduled, events, next, best };
+
+  // What Scout is allowed to do here. Every action is checked against real dashboard data before it runs,
+  // and none of them sends anything.
+  const PAGE_PATHS = { overview: "/dashboard", replies: "/replies", pipeline: "/pipeline", contacts: "/contacts", firms: "/firms", calendar: "/calendar", analytics: "/analytics", automation: "/automation", compose: "/compose", templates: "/templates", settings: "/settings" };
+  const runScoutAction = ({ name, input = {} }) => {
+    const person = outreach.contacts.find((c) => c.email === input.email);
+    if (name === "start_focus") {
+      const minutes = Math.min(60, Math.max(5, Math.round(Number(input.minutes) || 25)));
+      focusTimer.setMinutes(minutes); focusTimer.start();
+      return `Started a ${minutes}-minute focus session`;
+    }
+    if (name === "open_page" && PAGE_PATHS[input.page]) { setTimeout(() => go(PAGE_PATHS[input.page]), 900); return `Opening ${input.page}`; }
+    if (!person) return "";
+    if (name === "draft_reply") {
+      if (!person.lastThread?.threadId) return "";
+      setTimeout(() => { close(); outreach.openDraft(person.email); }, 900);
+      return `Opened a reply draft to ${person.name}`;
+    }
+    if (name === "draft_follow_up") { setTimeout(() => go(composeLink(person)), 900); return `Opened a follow-up to ${person.name} in Compose`; }
+    if (name === "open_contact") { setTimeout(() => { close(); outreach.openContact(person.email); }, 900); return `Opened ${person.name}`; }
+    return "";
+  };
+  const askScout = (question) => scout.ask(question, snapshotOf(outreach, focus), runScoutAction);
   const counts = { today: needs, owe: stats.owe.length };
   const first = (settings?.name || "").trim().split(/\s+/)[0] || "";
-  const mood = toast ? (toast.error ? "bad" : "good") : focus.state === "running" ? "focus" : open ? "open" : needs > 0 ? "alert" : "idle";
+  const mood = chat.busy ? "think" : toast ? (toast.error ? "bad" : "good") : focus.state === "running" ? "focus" : open ? "open" : needs > 0 ? "alert" : "idle";
   const pillLabel = focus.state === "running" ? `Focus timer, ${clock(focus.left)} left` : focus.state === "paused" ? `Focus timer paused at ${clock(focus.left)}` : shownFact.text;
 
   return (
@@ -756,6 +825,7 @@ export default function Island({ light, toggleTheme, onShortcuts, onLogout }) {
           </div>
           <div key={`${tab}-${opens}`} className="isl-body" data-dir={dir} role="tabpanel" id={`island-${tab}`} aria-labelledby={`island-tab-${tab}`}>
             {tab === "home" && <HomeModule data={data} focus={focus} go={go} setTab={setTab} close={close} />}
+            {tab === "scout" && <ScoutModule chat={chat} onAsk={askScout} mood={mood} />}
             {tab === "inbox" && <InboxModule data={data} go={go} close={close} />}
             {tab === "focus" && <FocusModule focus={focus} />}
             {tab === "music" && <MusicModule player={player} sp={sp} />}

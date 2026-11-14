@@ -782,6 +782,29 @@ button.isl-avatar:active { scale: .9; }
 .isl-progress { height: 8px; border-radius: 999px; background: rgb(255 255 255 / 0.14); overflow: hidden; }
 .isl-progress i { animation: none; background: linear-gradient(90deg, color-mix(in srgb, var(--isl-accent) 80%, #fff), #fff); transition: width .5s linear; }
 
+/* Scout chat */
+.isl-scout { display: flex; flex-direction: column; gap: .6rem; }
+.isl-scout-hello { display: flex; align-items: center; gap: .9rem; padding: .5rem .4rem .1rem; }
+.isl-scout-hello .isl-bot { scale: 1.9; margin: .7rem 1.1rem .7rem .9rem; }
+.isl-chat { display: flex; flex-direction: column; gap: .4rem; max-height: min(260px, 40vh); overflow-y: auto; padding: .2rem .15rem; scrollbar-width: thin; scrollbar-color: rgb(255 255 255 / 0.2) transparent; }
+.isl-msg { display: flex; flex-direction: column; gap: .3rem; max-width: 84%; padding: .5rem .75rem; border-radius: 16px; font-size: 13px; line-height: 1.45; }
+.isl-msg p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.isl-msg.is-user { align-self: flex-end; background: #fff; color: #111b3d; border-bottom-right-radius: 6px; }
+.isl-msg.is-assistant { align-self: flex-start; background: rgb(255 255 255 / 0.09); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.07); border-bottom-left-radius: 6px; }
+.isl-msg.is-error { box-shadow: inset 0 0 0 1px rgb(255 107 107 / 0.6); }
+.isl-did { display: inline-flex; align-items: center; gap: .3rem; align-self: flex-start; font-size: 11.5px; font-weight: 500; color: #a9c4ff; }
+.isl-msg.is-waiting { flex-direction: row; gap: 4px; padding: .7rem .8rem; }
+.isl-msg.is-waiting i { width: 6px; height: 6px; border-radius: 999px; background: rgb(255 255 255 / 0.7); }
+.isl-ask-first { display: flex; flex-wrap: wrap; gap: .35rem; padding: 0 .3rem; }
+.isl-ask { display: flex; align-items: center; gap: .5rem; padding: .3rem .3rem .3rem .9rem; border-radius: 999px; background: rgb(255 255 255 / 0.08); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.1); }
+.isl-ask:focus-within { box-shadow: inset 0 0 0 1.5px #a9c4ff; }
+.isl-ask input { flex: 1; min-width: 0; height: 34px; background: transparent; color: #fff; font-size: 13.5px; outline: none !important; }
+.isl-ask input::placeholder { color: rgb(255 255 255 / 0.5); }
+.isl-round.is-small { width: 32px; height: 32px; flex: none; }
+.isl-round:disabled { opacity: .4; scale: 1 !important; }
+/* thinking: Scout looks up and its eyes take turns */
+.isl-bot[data-mood="think"] .isl-bot-eye { translate: 0 -2px; }
+
 /* music */
 .isl-music { display: flex; flex-direction: column; gap: .6rem; }
 .isl-now, .isl-music-empty { display: flex; align-items: center; gap: 1rem; padding: .35rem .3rem; }
@@ -864,6 +887,7 @@ button.isl-avatar:active { scale: .9; }
 
 @keyframes isl-blink { 0%, 92%, 100% { scale: 1 1; } 95.5% { scale: 1 .12; } }
 @keyframes isl-hop { 0%, 100% { translate: 0 0; } 40% { translate: 0 -4px; } }
+@keyframes isl-dot { 0%, 100% { opacity: .35; } 50% { opacity: 1; } }
 @keyframes isl-eq { 0%, 100% { transform: scaleY(.3); } 50% { transform: scaleY(1); } }
 @keyframes isl-spin { to { rotate: 360deg; } }
 @keyframes isl-fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
@@ -882,10 +906,15 @@ button.isl-avatar:active { scale: .9; }
   .isl[data-open="false"] .isl-glow { animation: isl-breathe 4.4s ease-in-out infinite; }
   .isl-bot-antenna::after { animation: isl-beat 4.4s ease-in-out infinite; }
   .isl-bot[data-mood="alert"] .isl-bot-antenna::after, .isl-bot[data-mood="focus"] .isl-bot-antenna::after { animation-duration: 1.5s; }
-  .isl-bot:not([data-mood="good"], [data-mood="bad"]) .isl-bot-eye { animation: isl-blink 5.2s ease-in-out infinite; }
+  .isl-bot:not([data-mood="good"], [data-mood="bad"], [data-mood="think"]) .isl-bot-eye { animation: isl-blink 5.2s ease-in-out infinite; }
   .isl-bot-eye:last-child { animation-delay: .04s !important; }
   .isl-bot[data-mood="good"] { animation: isl-hop .55s cubic-bezier(.3, 1.6, .5, 1); }
   .isl-live { animation: isl-beat 1.6s ease-in-out infinite; }
+  .isl-msg.is-waiting i { animation: isl-dot 1s ease-in-out infinite; }
+  .isl-msg.is-waiting i:nth-child(2) { animation-delay: .15s; }
+  .isl-msg.is-waiting i:nth-child(3) { animation-delay: .3s; }
+  .isl-bot[data-mood="think"] .isl-bot-eye { animation: isl-dot 1s ease-in-out infinite; }
+  .isl-bot[data-mood="think"] .isl-bot-eye:last-child { animation-delay: .2s !important; }
   .isl-eq b { animation: isl-eq .9s ease-in-out infinite; }
   .isl-eq b:nth-child(2) { animation-delay: -.3s; }
   .isl-eq b:nth-child(3) { animation-delay: -.6s; }

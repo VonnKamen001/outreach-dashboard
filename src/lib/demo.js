@@ -2,6 +2,7 @@
 // Turned on by VITE_DEMO=true at build time. Nothing here talks to Gmail, Apollo, AI or the server:
 // "Sending" adds a pretend email. Only the profile name survives a reload in the same tab.
 import { TEMPLATES } from "./templates.js";
+import { demoScout } from "./scoutDemo.js";
 
 const H = 36e5, D = 24 * H;
 const iso = (t) => new Date(t).toISOString();
@@ -226,6 +227,7 @@ export const demoApi = {
     if (e.repliedAt && e.lastFromMe) msgs.push({ id: e.id + "-3", fromMe: true, from: "Alex Rivera", subject: "Re: " + e.subject, at: e.lastAt, snippet: e.lastSnippet });
     return { messages: msgs };
   },
+  scout: async (payload) => { await wait(650); return demoScout(payload); },
   explain: async ({ subject = "", body = "" } = {}) => {
     await wait(700);
     const call = /call|chat|minutes/i.test(body);
