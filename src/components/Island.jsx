@@ -6,24 +6,26 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import {
-  AlertCircle, ArrowUpRight, BarChart3, Building2, CalendarDays, Check, CircleHelp, Columns3, Download, FileText, Home, Inbox, LogOut, Moon,
-  Pause, Play, Plus, RotateCcw, Search, Sun, Sunrise, Timer, Users, Volume2, VolumeX, X, Zap,
+  AlertCircle, ArrowUpRight, BarChart3, Building2, CalendarDays, Check, CircleHelp, Columns3, Download, FileText, Home, Inbox, LogOut, Moon, Music,
+  Pause, Play, Plus, RotateCcw, Search, SkipBack, SkipForward, Sun, Sunrise, Timer, Trash2, Users, Volume2, VolumeX, X, Zap,
 } from "lucide-react";
 import { useOutreach } from "../lib/data.jsx";
 import { NAV_GROUPS } from "../lib/nav.js";
 import { useLook } from "../lib/look.js";
 import { fmtDate, timeAgo, todayYMD } from "../lib/stats.js";
 import { clock, focusTimer, playSound, releaseAudio, setSound, soundSupported, useClickSounds, useFocus, useReducedMotionPref, useSound, useSpringValues } from "../lib/island.js";
+import { music, songTime, useMusic } from "../lib/music.js";
 import { composeLink } from "./ContactDrawer.jsx";
 
 const TABS = [
   { id: "home", label: "Home", icon: Home, accent: "#5d8dff" },
   { id: "inbox", label: "Needs you", icon: Inbox, accent: "#ffa45c" },
   { id: "focus", label: "Focus", icon: Timer, accent: "#a78bfa" },
+  { id: "music", label: "Music", icon: Music, accent: "#ff6b81" },
   { id: "calendar", label: "Up next", icon: CalendarDays, accent: "#3fd6b8" },
   { id: "actions", label: "Actions", icon: Zap, accent: "#6fd0ff" },
 ];
-const TONE = { calm: "#5d8dff", warm: "#ffa45c", focus: "#a78bfa", event: "#3fd6b8", good: "#4ade80", bad: "#ff6b6b" };
+const TONE = { music: "#ff6b81", calm: "#5d8dff", warm: "#ffa45c", focus: "#a78bfa", event: "#3fd6b8", good: "#4ade80", bad: "#ff6b6b" };
 const PAGES = NAV_GROUPS.flatMap((g) => g.items);
 const PILL = { w: 188, h: 36 };
 // The main pages. These used to be the tabs in the top bar.
@@ -213,6 +215,76 @@ function FocusModule({ focus }) {
   );
 }
 
+// A cover for songs that carry no picture of their own: a record, tinted from the song's name so each one differs.
+function Cover({ track, playing }) {
+  if (track?.coverUrl) return <span className="isl-cover"><img src={track.coverUrl} alt="" /></span>;
+  const hue = track ? [...track.title].reduce((n, ch) => (n * 31 + ch.charCodeAt(0)) % 360, 7) : 350;
+  return (
+    <span className={`isl-cover is-drawn ${playing ? "is-spinning" : ""}`} style={{ "--hue": hue }} aria-hidden>
+      <i /><i /><i />
+    </span>
+  );
+}
+
+function MusicModule({ player }) {
+  const picker = useRef(null);
+  const { tracks, index, playing, time, duration, error } = player;
+  const track = tracks[index];
+  const add = (
+    <>
+      <input ref={picker} type="file" accept="audio/*,.mp3,.m4a,.aac,.wav,.ogg,.flac" multiple hidden
+        onChange={(e) => { music.add(e.target.files); e.target.value = ""; }} />
+      <button type="button" className="isl-chip" onClick={() => picker.current?.click()}><Plus size={12} /> Add songs</button>
+    </>
+  );
+  if (!tracks.length) return (
+    <div className="isl-music-empty isl-rise">
+      <Cover />
+      <div>
+        <p className="isl-song">Play your own music while you work</p>
+        <p className="isl-sub">Add MP3, M4A or WAV files from this computer. They stay in this browser and are never uploaded.</p>
+        <div className="mt-3 flex items-center gap-2">{add}</div>
+        {error && <p className="isl-sub" role="alert">{error}</p>}
+      </div>
+    </div>
+  );
+  return (
+    <div className="isl-music">
+      <div className="isl-now isl-rise" style={{ "--i": 0 }}>
+        <Cover track={track} playing={playing} />
+        <div className="min-w-0 flex-1">
+          <p className="isl-song">{track?.title}</p>
+          <p className="isl-sub">{track?.artist || "From your files"}</p>
+          <label className="isl-seek" style={{ "--at": duration ? time / duration : 0 }}>
+            <span className="tabular">{songTime(time)}</span>
+            <input type="range" min="0" max={Math.max(1, Math.floor(duration))} step="1" value={Math.min(Math.floor(time), Math.floor(duration) || 0)} data-snd="none"
+              onChange={(e) => music.seek(Number(e.target.value))} aria-label="Position in the song" aria-valuetext={`${songTime(time)} of ${songTime(duration)}`} />
+            <span className="tabular">{duration ? `-${songTime(duration - time)}` : "0:00"}</span>
+          </label>
+          <div className="isl-transport">
+            <button type="button" className="isl-tool is-icon" aria-label="Previous song" onClick={() => music.prev()}><SkipBack size={16} /></button>
+            <button type="button" className="isl-round is-static" aria-label={playing ? "Pause" : "Play"} onClick={() => music.toggle()}>{playing ? <Pause size={16} /> : <Play size={16} className="translate-x-px" />}</button>
+            <button type="button" className="isl-tool is-icon" aria-label="Next song" onClick={() => music.next()}><SkipForward size={16} /></button>
+            <span className="ml-auto flex items-center gap-2">{add}</span>
+          </div>
+        </div>
+      </div>
+      {error && <p className="isl-sub px-1" role="alert">{error}</p>}
+      <ul className="isl-queue isl-rise" style={{ "--i": 1 }} aria-label="Your songs">
+        {tracks.map((t, i) => (
+          <li key={t.id} className={i === index ? "is-current" : ""}>
+            <button type="button" className="isl-queue-song" aria-current={i === index ? "true" : undefined} onClick={() => music.play(i)}>
+              <span className="isl-queue-mark tabular">{i === index && playing ? <i className="isl-eq"><b /><b /><b /></i> : i + 1}</span>
+              <span className="min-w-0 flex-1 truncate">{t.title}{t.artist ? <em> · {t.artist}</em> : null}</span>
+            </button>
+            <button type="button" className="isl-x" aria-label={`Remove ${t.title}`} onClick={() => music.remove(t.id)}><Trash2 size={13} /></button>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 function CalendarModule({ data, go, close }) {
   const { events, openContact } = data;
   if (!events.length) return (
@@ -287,6 +359,8 @@ export default function Island({ light, toggleTheme, onShortcuts, onLogout }) {
   const reduced = useReducedMotionPref();
   const sound = useSound();
   const focus = useFocus();
+  const player = useMusic();
+  useEffect(() => { music.init(); }, []);
   useClickSounds(sound);
 
   const [open, setOpen] = useState(false);
@@ -518,7 +592,7 @@ export default function Island({ light, toggleTheme, onShortcuts, onLogout }) {
   const settle = () => { box.current?.style.setProperty("--tx", "0px"); box.current?.style.setProperty("--ty", "0px"); };
 
   const active = TABS.find((t) => t.id === tab);
-  const state = toast ? (toast.error ? "bad" : toast.focus ? "focus" : "good") : focus.state !== "idle" ? "focus" : shownFact.tone;
+  const state = toast ? (toast.error ? "bad" : toast.focus ? "focus" : "good") : focus.state !== "idle" ? "focus" : player.playing ? "music" : shownFact.tone;
   const accent = open ? active.accent : TONE[state];
   const needs = stats.owe.length + stats.followUps.length;
   const page = pathname === "/dashboard" ? "Overview" : PAGES.find((p) => p.to === pathname)?.label || (pathname.startsWith("/hobbies") ? "Hobbies" : "");
@@ -526,6 +600,7 @@ export default function Island({ light, toggleTheme, onShortcuts, onLogout }) {
   const counts = { today: needs, owe: stats.owe.length };
   const first = (settings?.name || "").trim().split(/\s+/)[0] || "";
   const mood = toast ? (toast.error ? "bad" : "good") : focus.state === "running" ? "focus" : open ? "open" : needs > 0 ? "alert" : "idle";
+  const nowPlaying = player.playing ? player.tracks[player.index] : null;
   const pillLabel = focus.state === "running" ? `Focus timer, ${clock(focus.left)} left` : focus.state === "paused" ? `Focus timer paused at ${clock(focus.left)}` : shownFact.text;
 
   return (
@@ -549,14 +624,15 @@ export default function Island({ light, toggleTheme, onShortcuts, onLogout }) {
         <div ref={pill} className="isl-pill" >
           {bar && <PageNav items={MAIN.slice(0, 4)} counts={counts} label="Main pages" />}
           <button ref={main} type="button" className="isl-main" data-snd="none" aria-expanded={open} aria-controls="island-panel"
-            aria-label={`${toast ? toast.text : pillLabel}. Open the island`} title="Open the island · I" onClick={() => show(!toast && focus.state !== "idle" ? "focus" : undefined)}>
+            aria-label={`${toast ? toast.text : pillLabel}. Open the island`} title="Open the island · I" onClick={() => show(toast ? undefined : focus.state !== "idle" ? "focus" : nowPlaying ? "music" : undefined)}>
             <Bot mood={mood} />
             {toast
               ? <span key={toast.id} className="isl-fact is-activity">{toast.text}</span>
               : focus.state !== "idle"
                 ? <span className="isl-fact"><b className="tabular">{clock(focus.left)}</b>{bar ? "" : focus.state === "paused" ? " paused" : " focus"}</span>
-                : bar ? null : <span key={shownFact.id} className="isl-fact">{shownFact.text}</span>}
-            {!bar && !toast && needs > 0 && focus.state === "idle" && shownFact.id !== "needs" && <span className="isl-count tabular">{needs}</span>}
+                : nowPlaying ? <span className="isl-fact is-song"><i className="isl-eq"><b /><b /><b /></i>{nowPlaying.title}</span>
+                  : bar ? null : <span key={shownFact.id} className="isl-fact">{shownFact.text}</span>}
+            {!bar && !toast && !nowPlaying && needs > 0 && focus.state === "idle" && shownFact.id !== "needs" && <span className="isl-count tabular">{needs}</span>}
           </button>
           {bar && <PageNav items={MAIN.slice(4)} counts={counts} label="More pages" />}
           {toast?.undo && <button type="button" onClick={undo} disabled={busy} data-hold className="isl-chip">{busy ? "Undoing…" : "Undo"}</button>}
@@ -572,7 +648,7 @@ export default function Island({ light, toggleTheme, onShortcuts, onLogout }) {
             {TABS.map(({ id, label, icon: Icon }) => (
               <button key={id} type="button" role="tab" id={`island-tab-${id}`} aria-selected={tab === id} aria-controls={`island-${id}`} tabIndex={tab === id ? 0 : -1}
                 data-snd="none" className="isl-tab" onClick={() => setTab(id)} title={label}>
-                <span className="isl-tab-icon"><Icon size={15} />{id === "focus" && focus.state === "running" && <i className="isl-live" />}</span>
+                <span className="isl-tab-icon"><Icon size={15} />{((id === "focus" && focus.state === "running") || (id === "music" && player.playing)) && <i className="isl-live" />}</span>
                 <span className="isl-tab-label">{label}</span>
                 {id === "inbox" && needs > 0 && <span className="isl-count tabular">{needs}</span>}
               </button>
@@ -582,6 +658,7 @@ export default function Island({ light, toggleTheme, onShortcuts, onLogout }) {
             {tab === "home" && <HomeModule data={data} focus={focus} go={go} setTab={setTab} close={close} />}
             {tab === "inbox" && <InboxModule data={data} go={go} close={close} />}
             {tab === "focus" && <FocusModule focus={focus} />}
+            {tab === "music" && <MusicModule player={player} />}
             {tab === "calendar" && <CalendarModule data={data} go={go} close={close} />}
             {tab === "actions" && <ActionsModule data={data} go={go} close={close} pathname={pathname} light={light} toggleTheme={toggleTheme} onShortcuts={onShortcuts} onLogout={onLogout} />}
           </div>
