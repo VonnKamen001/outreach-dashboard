@@ -37,7 +37,7 @@ A private web app for Vonn's internship and networking outreach: write and send 
 
 ## Recently built (newest first)
 - **The island** (`src/components/Island.jsx`, logic in `src/lib/island.js`, styles under "The island" in `src/index.css`):
-  - It IS the top of the page in the workspace look. The old navy top bar is gone. A glass pill hangs at the top centre with Scout, a small bot face (antenna and two eyes that follow the pointer, blink, and change with mood: idle, alert, focus, good, bad, open).
+  - It IS the top of the page in the workspace look. The old navy top bar is gone. A glass pill hangs at the top centre with Scout, a small bot face (antenna and two eyes that follow the pointer, blink, and change with mood: idle, alert, focus, good, bad, open). The island is one blue in every section; only an error turns its glow red.
   - Closed, on a desktop, it is the navigation bar: four page links (Overview, Replies, Pipeline, Contacts), Scout in the middle, four more (Firms, Calendar, Analytics, Automation). Click Scout, or press `I`, and it opens into the control centre, which has only the five section tabs. A message briefly replaces the bar. Scout is always blue.
   - On phones, in the other looks, and while a drawer or dialog is open, it floats at the bottom centre and has no page links (those layouts keep their own navigation).
   - Sections: Home (needs you, this week's goal, focus), Needs you (reply / follow up), Focus (a real timer, saved in `localStorage`), Up next (calendar), Actions (includes dark mode and Log out).

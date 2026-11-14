@@ -8,7 +8,7 @@
 import { useSyncExternalStore } from "react";
 
 const CLIENT_ID = import.meta.env.VITE_SPOTIFY_CLIENT_ID || "381ea2eb632c4b77b85b04cdd0b00b95";
-const SCOPES = "streaming user-read-email user-read-private user-read-playback-state user-modify-playback-state playlist-read-private";
+const SCOPES = "streaming user-read-email user-read-private user-read-playback-state user-modify-playback-state playlist-read-private user-library-read";
 const AUTH = "https://accounts.spotify.com/authorize", TOKEN = "https://accounts.spotify.com/api/token", API = "https://api.spotify.com/v1";
 const SDK = "https://sdk.scdn.co/spotify-player.js";
 const KEY = "island-spotify", PENDING = "island-spotify-pending";
@@ -17,7 +17,7 @@ const redirectUri = () => `${window.location.origin}/dashboard`;
 
 const listeners = new Set();
 // status: off (not connected) · connecting · ready (this tab is a Spotify device) · remote (controlling another device) · error
-let state = { status: "off", track: null, paused: true, position: 0, duration: 0, at: 0, here: false, device: "", playlists: [], error: "" };
+let state = { status: "off", track: null, paused: true, position: 0, duration: 0, at: 0, here: false, device: "", playlists: [], liked: [], likedLoaded: false, needsLogin: false, error: "" };
 let player = null, deviceId = "", poll = 0, started = false, inited = false;
 
 const emit = (patch) => { state = { ...state, ...patch }; listeners.forEach((fn) => fn()); };
@@ -102,6 +102,18 @@ async function loadPlaylists() {
   } catch (error) { fail(error); }
 }
 
+// Liked songs need the "user-library-read" permission. A login from before that was added gets a 403 here,
+// and the Music section then offers to reconnect.
+async function loadLiked() {
+  try {
+    const res = await fetch(`${API}/me/tracks?limit=50`, { headers: { authorization: `Bearer ${await accessToken()}` } });
+    if (res.status === 403 || res.status === 401) { emit({ needsLogin: true, likedLoaded: true }); return; }
+    const page = await res.json();
+    if (!res.ok) throw new Error(page?.error?.message || `Spotify said no (${res.status})`);
+    emit({ liked: (page.items || []).map((row) => trackFrom(row.track)).filter(Boolean), likedLoaded: true, needsLogin: false });
+  } catch (error) { emit({ likedLoaded: true }); fail(error); }
+}
+
 function loadSdk() {
   return new Promise((resolve, reject) => {
     if (window.Spotify?.Player) { resolve(); return; }
@@ -147,7 +159,7 @@ async function start() {
   let here = false;
   try { here = await startPlayer(); } catch (error) { emit({ error: error.message }); }
   emit({ status: here ? "ready" : "remote" });
-  refresh(); loadPlaylists();
+  refresh(); loadPlaylists(); loadLiked();
   clearInterval(poll);
   poll = setInterval(() => { if (!document.hidden) refresh(); }, 6000);
 }
@@ -172,7 +184,7 @@ export const spotify = {
     if (saved()) start();
   },
   connect() { emit({ error: "" }); login().catch((error) => emit({ status: "error", error: error.message })); },
-  disconnect() { stop(); keep(null); emit({ status: "off", track: null, paused: true, here: false, device: "", playlists: [], error: "" }); },
+  disconnect() { stop(); keep(null); emit({ status: "off", track: null, paused: true, here: false, device: "", playlists: [], liked: [], likedLoaded: false, needsLogin: false, error: "" }); },
   // Must run inside a click: browsers only allow sound that a click started.
   toggle() {
     player?.activateElement?.();
@@ -195,6 +207,11 @@ export const spotify = {
   play(uri) {
     player?.activateElement?.();
     return act(() => api(`/me/player/play${deviceId ? `?device_id=${deviceId}` : ""}`, { method: "PUT", body: { context_uri: uri } }));
+  },
+  // Play your Liked songs from the one you clicked, carrying on down the list.
+  playLiked(index) {
+    player?.activateElement?.();
+    return act(() => api(`/me/player/play${deviceId ? `?device_id=${deviceId}` : ""}`, { method: "PUT", body: { uris: state.liked.map((song) => song.id), offset: { position: index } } }));
   },
   // Move what's playing elsewhere into this tab.
   playHere() { player?.activateElement?.(); return act(() => api("/me/player", { method: "PUT", body: { device_ids: [deviceId], play: true } })); },

@@ -18,15 +18,18 @@ import { music, songTime, useMusic } from "../lib/music.js";
 import { spotify, spotifySeconds, useSpotify } from "../lib/spotify.js";
 import { composeLink } from "./ContactDrawer.jsx";
 
+// The island is one blue throughout. Sections no longer change its colour; only a failure turns the light red.
+const BLUE = "#5d8dff";
 const TABS = [
-  { id: "home", label: "Home", icon: Home, accent: "#5d8dff" },
-  { id: "inbox", label: "Needs you", icon: Inbox, accent: "#ffa45c" },
-  { id: "focus", label: "Focus", icon: Timer, accent: "#a78bfa" },
-  { id: "music", label: "Music", icon: Music, accent: "#ff6b81" },
-  { id: "calendar", label: "Up next", icon: CalendarDays, accent: "#3fd6b8" },
-  { id: "actions", label: "Actions", icon: Zap, accent: "#6fd0ff" },
+  { id: "home", label: "Home", icon: Home, accent: BLUE },
+  { id: "inbox", label: "Needs you", icon: Inbox, accent: BLUE },
+  { id: "focus", label: "Focus", icon: Timer, accent: BLUE },
+  { id: "music", label: "Music", icon: Music, accent: BLUE },
+  { id: "calendar", label: "Up next", icon: CalendarDays, accent: BLUE },
+  { id: "actions", label: "Actions", icon: Zap, accent: BLUE },
 ];
-const TONE = { music: "#ff6b81", calm: "#5d8dff", warm: "#ffa45c", focus: "#a78bfa", event: "#3fd6b8", good: "#4ade80", bad: "#ff6b6b" };
+const TONE = { music: BLUE, calm: BLUE, warm: BLUE, focus: BLUE, event: BLUE, good: BLUE, bad: "#ff6b6b" };
+const TILE = { needs: "#2f5fd8", week: "#5d8dff", focus: "#3d8bf2" };
 const PAGES = NAV_GROUPS.flatMap((g) => g.items);
 const PILL = { w: 188, h: 36 };
 // The main pages. These used to be the tabs in the top bar.
@@ -109,19 +112,19 @@ function HomeModule({ data, focus, go, setTab, close }) {
   return (
     <div className="isl-home">
       <div className="isl-tiles">
-        <button type="button" className="isl-tile isl-rise" style={{ "--tile": TONE.warm, "--i": 0 }} data-snd="none" onClick={() => setTab("inbox")}>
+        <button type="button" className="isl-tile isl-rise" style={{ "--tile": TILE.needs, "--i": 0 }} data-snd="none" onClick={() => setTab("inbox")}>
           <span className="isl-eyebrow">Needs you</span>
           <span className="isl-big tabular">{needs}</span>
           <span className="isl-sub">{needs ? `${replies(stats.owe.length)} · ${plural(stats.followUps.length, "follow\u2011up")}` : "You're all caught up"}</span>
         </button>
-        <div className="isl-tile is-wide isl-rise" style={{ "--tile": TONE.calm, "--i": 1 }}>
+        <div className="isl-tile is-wide isl-rise" style={{ "--tile": TILE.week, "--i": 1 }}>
           <span className="isl-eyebrow">This week</span>
           <span className="isl-big tabular">{sent}<small> / {goal} emails</small></span>
           <span className="isl-meter" role="img" aria-label={`${sent} of ${goal} emails sent this week`}><i style={{ "--pct": pct }} /></span>
           <span className="isl-sub has-button">{replies(stats.thisWeek.replies)} · {stats.thisWeek.replyRate}% reply rate</span>
           <button type="button" className="isl-round" aria-label="Write a new email" onClick={() => go("/compose")}><Plus size={16} /></button>
         </div>
-        <div className="isl-tile isl-rise" style={{ "--tile": TONE.focus, "--i": 2 }}>
+        <div className="isl-tile isl-rise" style={{ "--tile": TILE.focus, "--i": 2 }}>
           <span className="isl-eyebrow">Focus</span>
           <span className="isl-big tabular">{clock(focus.left)}</span>
           <span className="isl-sub has-button">{focus.state === "running" ? "In session" : focus.state === "paused" ? "Paused" : focus.sessions ? `${plural(focus.sessions, "session")} today` : "Ready when you are"}</span>
@@ -219,7 +222,7 @@ function FocusModule({ focus }) {
 // A cover for songs that carry no picture of their own: a record, tinted from the song's name so each one differs.
 function Cover({ track, playing }) {
   if (track?.coverUrl) return <span className="isl-cover"><img src={track.coverUrl} alt="" /></span>;
-  const hue = track ? [...track.title].reduce((n, ch) => (n * 31 + ch.charCodeAt(0)) % 360, 7) : 350;
+  const hue = 222; // the island's blue
   return (
     <span className={`isl-cover is-drawn ${playing ? "is-spinning" : ""}`} style={{ "--hue": hue }} aria-hidden>
       <i /><i /><i />
@@ -295,6 +298,7 @@ function FilesView({ player }) {
 }
 
 function SpotifyView({ sp }) {
+  const [list, setList] = useState("liked");
   // Spotify gives a position and a moment; re-draw each second while a song runs so the bar moves.
   const [, tick] = useState(0);
   useEffect(() => {
@@ -326,18 +330,38 @@ function SpotifyView({ sp }) {
         {sp.status === "ready" && t && !sp.here && <button type="button" className="isl-chip" onClick={() => { music.toggle(false); spotify.playHere(); }}>Play here</button>}
       </NowPlaying>
       <p className="isl-sub px-1">{t ? where : ""}{sp.error ? <span role="alert">{t ? " · " : ""}{sp.error}</span> : null}</p>
-      {sp.playlists.length > 0 && (
-        <ul className="isl-queue isl-rise" style={{ "--i": 1 }} aria-label="Your playlists">
-          {sp.playlists.map((pl) => (
-            <li key={pl.uri}>
-              <button type="button" className="isl-queue-song" onClick={() => { music.toggle(false); spotify.play(pl.uri); }}>
-                <span className="isl-queue-art">{pl.cover ? <img src={pl.cover} alt="" /> : null}</span>
-                <span className="min-w-0 flex-1 truncate">{pl.name}</span>
+      <div className="isl-source" role="group" aria-label="What to play">
+        {[["liked", "Liked songs"], ["playlists", "Playlists"]].map(([id, label]) => <button key={id} type="button" aria-pressed={list === id} onClick={() => setList(id)}>{label}</button>)}
+      </div>
+      {list === "liked" && sp.needsLogin && (
+        <p className="isl-sub px-1">Spotify needs one more permission to show your Liked songs. <button type="button" className="isl-link underline" onClick={() => spotify.connect()}>Reconnect Spotify</button></p>
+      )}
+      {list === "liked" && !sp.needsLogin && sp.liked.length === 0 && <p className="isl-sub px-1">{sp.likedLoaded ? "No Liked songs found on this account." : "Loading your Liked songs…"}</p>}
+      {list === "liked" && sp.liked.length > 0 && (
+        <ul className="isl-queue isl-rise" style={{ "--i": 1 }} aria-label="Your Liked songs">
+          {sp.liked.map((song, i) => (
+            <li key={song.id} className={t?.id === song.id ? "is-current" : ""}>
+              <button type="button" className="isl-queue-song" aria-current={t?.id === song.id ? "true" : undefined} onClick={() => { music.toggle(false); spotify.playLiked(i); }}>
+                <span className="isl-queue-art">{song.cover ? <img src={song.cover} alt="" loading="lazy" /> : null}</span>
+                <span className="min-w-0 flex-1 truncate">{song.title}{song.artist ? <em> · {song.artist}</em> : null}</span>
+                {t?.id === song.id && !sp.paused && <i className="isl-eq"><b /><b /><b /></i>}
               </button>
             </li>
           ))}
         </ul>
       )}
+      {list === "playlists" && (sp.playlists.length > 0 ? (
+        <ul className="isl-queue isl-rise" style={{ "--i": 1 }} aria-label="Your playlists">
+          {sp.playlists.map((pl) => (
+            <li key={pl.uri}>
+              <button type="button" className="isl-queue-song" onClick={() => { music.toggle(false); spotify.play(pl.uri); }}>
+                <span className="isl-queue-art">{pl.cover ? <img src={pl.cover} alt="" loading="lazy" /> : null}</span>
+                <span className="min-w-0 flex-1 truncate">{pl.name}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : <p className="isl-sub px-1">No playlists found on this account.</p>)}
       <div className="isl-foot"><button type="button" className="isl-link" onClick={() => spotify.disconnect()}>Disconnect Spotify</button></div>
     </>
   );
