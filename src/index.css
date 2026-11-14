@@ -1,4 +1,4 @@
-@import url("https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,500&family=Geist:wght@400;500;600&family=Instrument+Sans:wght@400;500;600&family=Instrument+Serif&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,500&family=Geist:wght@400;500;600&family=Instrument+Sans:wght@400;500;600&display=swap");
 @import "tailwindcss";
 
 @custom-variant light (&:where(.light, .light *));
@@ -900,8 +900,8 @@ button.isl-avatar:active { scale: .9; }
 /* ───────────────────────── Overview, restyled ─────────────────────────
    Flat panels on a shared 12-column grid. One surface, no shadows, one radius (16px, 10px inside),
    figures at regular weight, and blue only on the data and the one primary action.
-   Type: Instrument Sans for the interface, Instrument Serif for the greeting alone. */
-.ov { --ov-sans: "Instrument Sans", Inter, ui-sans-serif, system-ui, sans-serif; --ov-serif: "Instrument Serif", Lora, Georgia, serif; --ov-data: var(--p-strong); font-family: var(--ov-sans); font-size: 14px; line-height: 1.45; color: var(--ink); }
+   Type: Instrument Sans for the interface, Newsreader (a serif of normal width) for the greeting alone. */
+.ov { --ov-sans: "Instrument Sans", Inter, ui-sans-serif, system-ui, sans-serif; --ov-serif: "Newsreader", Lora, Georgia, serif; --ov-data: var(--p-strong); font-family: var(--ov-sans); font-size: 14px; line-height: 1.45; color: var(--ink); }
 .ov :is(h1, h2, p, dl, dd, dt, ul, table) { margin: 0; }
 .ov a, .ov button { border-radius: 8px; }
 .ov :is(a, button):focus-visible { outline: 2px solid var(--ov-data); outline-offset: 2px; }
@@ -918,7 +918,7 @@ button.isl-avatar:active { scale: .9; }
 /* the greeting: the one place the serif appears, on the navy banner you asked to keep */
 .ov-hero { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 20px; padding: 26px 28px; border-radius: 16px; background: var(--p-deep); color: #fff; }
 .ov-hero > div:first-child { flex: 1 1 300px; }
-.ov-greeting { max-width: 22em; font-family: var(--ov-serif); font-size: clamp(28px, 2.6vw, 38px); font-weight: 400; line-height: 1.12; letter-spacing: -0.005em; text-wrap: balance; }
+.ov-greeting { max-width: 24em; font-family: var(--ov-serif); font-size: clamp(26px, 2.3vw, 34px); font-weight: 400; line-height: 1.15; letter-spacing: -0.012em; text-wrap: balance; }
 .ov-hero-links { display: flex; flex-wrap: wrap; gap: 4px 18px; margin-top: 12px !important; font-size: 14px; color: rgb(255 255 255 / 0.82); }
 .ov-hero-links a { text-decoration: underline; text-decoration-color: rgb(255 255 255 / 0.4); text-underline-offset: 4px; }
 .ov-hero-links a:hover { color: #fff; text-decoration-color: #fff; }
