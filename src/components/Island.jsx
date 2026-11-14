@@ -1,0 +1,570 @@
+// The island: a small glass pill that lives in the top bar (or floats at the bottom on phones)
+// and stretches open into a control centre. Everything it shows is real dashboard state:
+// who needs a reply, this week's goal, upcoming events, a focus timer, and whatever just happened
+// (sent, moved, saved, failed), which used to appear as a separate toast.
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
+import {
+  AlertCircle, ArrowUpRight, BarChart3, CalendarDays, Check, CircleHelp, Download, FileText, Home, Inbox, Moon, Pause, Play,
+  Plus, RotateCcw, Search, Sun, Timer, Volume2, VolumeX, X, Zap,
+} from "lucide-react";
+import { useOutreach } from "../lib/data.jsx";
+import { NAV_GROUPS } from "../lib/nav.js";
+import { fmtDate, timeAgo, todayYMD } from "../lib/stats.js";
+import { clock, focusTimer, playSound, releaseAudio, setSound, soundSupported, useClickSounds, useFocus, useReducedMotionPref, useSound, useSpringValues } from "../lib/island.js";
+import { composeLink } from "./ContactDrawer.jsx";
+
+const TABS = [
+  { id: "home", label: "Home", icon: Home, accent: "#5d8dff" },
+  { id: "inbox", label: "Needs you", icon: Inbox, accent: "#ffa45c" },
+  { id: "focus", label: "Focus", icon: Timer, accent: "#a78bfa" },
+  { id: "calendar", label: "Up next", icon: CalendarDays, accent: "#3fd6b8" },
+  { id: "actions", label: "Actions", icon: Zap, accent: "#6fd0ff" },
+];
+const TONE = { calm: "#5d8dff", warm: "#ffa45c", focus: "#a78bfa", event: "#3fd6b8", good: "#4ade80", bad: "#ff6b6b" };
+const PAGES = NAV_GROUPS.flatMap((g) => g.items);
+const PILL = { w: 188, h: 36 };
+
+const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
+const replies = (n) => `${n} ${n === 1 ? "reply" : "replies"}`;
+const initials = (name = "") => name.split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0]).join("").toUpperCase() || "·";
+const time12 = (hhmm) => {
+  if (!hhmm) return "";
+  const [h, m] = hhmm.split(":").map(Number);
+  return `${((h + 11) % 12) + 1}:${String(m).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`;
+};
+function dayAway(ymd) {
+  const [y, m, d] = ymd.split("-").map(Number);
+  const now = new Date();
+  const n = Math.round((new Date(y, m - 1, d) - new Date(now.getFullYear(), now.getMonth(), now.getDate())) / 864e5);
+  return n === 0 ? "today" : n === 1 ? "tomorrow" : n === -1 ? "yesterday" : n > 0 ? `in ${n} days` : `${-n} days ago`;
+}
+
+/* ─────────────── small pieces ─────────────── */
+
+// The orb in the pill: a ring that fills with whatever is in progress, around a dot that breathes.
+function Orb({ progress = 0, busy }) {
+  const r = 8.5, c = 2 * Math.PI * r;
+  return (
+    <span className={`isl-orb ${busy ? "is-busy" : ""}`} aria-hidden>
+      <svg viewBox="0 0 22 22" width="22" height="22">
+        <circle cx="11" cy="11" r={r} className="isl-orb-track" />
+        <circle cx="11" cy="11" r={r} className="isl-orb-arc" strokeDasharray={c} strokeDashoffset={c * (1 - Math.min(1, Math.max(0, progress)))} transform="rotate(-90 11 11)" />
+      </svg>
+      <i />
+    </span>
+  );
+}
+
+// What just happened, shown inside the open island. The same message the old toast showed, with Undo when the action offers it.
+function Activity({ toast, busy, onUndo, onDismiss }) {
+  const Icon = toast.error ? AlertCircle : Check;
+  return (
+    <div className="isl-activity">
+      <span className="isl-activity-icon" aria-hidden><Icon size={13} strokeWidth={2.6} /></span>
+      <span className="isl-activity-text">{toast.text}</span>
+      {toast.undo && <button type="button" onClick={onUndo} disabled={busy} data-hold className="isl-chip">{busy ? "Undoing…" : "Undo"}</button>}
+      <button type="button" onClick={onDismiss} aria-label="Dismiss" data-hold className="isl-x"><X size={13} /></button>
+    </div>
+  );
+}
+
+function Burst({ id }) {
+  return <span key={id} className="isl-burst" aria-hidden>{Array.from({ length: 10 }, (_, i) => <i key={i} style={{ "--a": `${i * 36 + (i % 2) * 14}deg`, "--d": `${18 + (i % 3) * 7}px` }} />)}</span>;
+}
+
+/* ─────────────── modules ─────────────── */
+
+function HomeModule({ data, focus, go, setTab, close }) {
+  const { stats, openDraft, next, best } = data;
+  const needs = stats.owe.length + stats.followUps.length;
+  const sent = stats.thisWeek.sent, goal = stats.weeklyGoal;
+  const pct = Math.min(1, goal ? sent / goal : 0);
+  return (
+    <div className="isl-home">
+      <div className="isl-tiles">
+        <button type="button" className="isl-tile isl-rise" style={{ "--tile": TONE.warm, "--i": 0 }} data-snd="none" onClick={() => setTab("inbox")}>
+          <span className="isl-eyebrow">Needs you</span>
+          <span className="isl-big tabular">{needs}</span>
+          <span className="isl-sub">{needs ? `${replies(stats.owe.length)} · ${plural(stats.followUps.length, "follow\u2011up")}` : "You're all caught up"}</span>
+        </button>
+        <div className="isl-tile is-wide isl-rise" style={{ "--tile": TONE.calm, "--i": 1 }}>
+          <span className="isl-eyebrow">This week</span>
+          <span className="isl-big tabular">{sent}<small> / {goal} emails</small></span>
+          <span className="isl-meter" role="img" aria-label={`${sent} of ${goal} emails sent this week`}><i style={{ "--pct": pct }} /></span>
+          <span className="isl-sub has-button">{replies(stats.thisWeek.replies)} · {stats.thisWeek.replyRate}% reply rate</span>
+          <button type="button" className="isl-round" aria-label="Write a new email" onClick={() => go("/compose")}><Plus size={16} /></button>
+        </div>
+        <div className="isl-tile isl-rise" style={{ "--tile": TONE.focus, "--i": 2 }}>
+          <span className="isl-eyebrow">Focus</span>
+          <span className="isl-big tabular">{clock(focus.left)}</span>
+          <span className="isl-sub has-button">{focus.state === "running" ? "In session" : focus.state === "paused" ? "Paused" : focus.sessions ? `${plural(focus.sessions, "session")} today` : "Ready when you are"}</span>
+          <button type="button" className="isl-round" aria-label={focus.state === "running" ? "Pause focus timer" : "Start focus timer"}
+            onClick={() => (focus.state === "running" ? focusTimer.pause() : focusTimer.start())}>
+            {focus.state === "running" ? <Pause size={15} /> : <Play size={15} className="translate-x-px" />}
+          </button>
+        </div>
+      </div>
+      {(best || next) && (
+        <div className="isl-rows">
+          {best && (
+            <div className="isl-row isl-rise" style={{ "--i": 3 }}>
+              <span className="isl-avatar">{initials(best.c.name)}</span>
+              <span className="isl-row-text"><b>{best.title}</b><span>{best.sub}</span></span>
+              {best.kind === "reply"
+                ? <button type="button" className="isl-chip is-solid" onClick={() => { close(); openDraft(best.c.email); }}>Reply</button>
+                : <button type="button" className="isl-chip is-solid" onClick={() => go(composeLink(best.c))}>Follow up</button>}
+            </div>
+          )}
+          {next && (
+            <button type="button" className="isl-row is-link isl-rise" style={{ "--i": 4 }} data-snd="none" onClick={() => setTab("calendar")}>
+              <span className="isl-avatar is-event"><CalendarDays size={14} /></span>
+              <span className="isl-row-text"><b>{next.title}</b><span>{[fmtDate(next.date), time12(next.time)].filter(Boolean).join(" · ")}</span></span>
+              <span className="isl-when">{dayAway(next.date)}</span>
+            </button>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function InboxModule({ data, go, close }) {
+  const { stats, openDraft, openContact } = data;
+  const rows = [
+    ...stats.owe.map((c) => ({ c, kind: "reply", text: c.lastThread?.snippet ? `“${c.lastThread.snippet.slice(0, 64)}”` : "Replied to you", when: timeAgo(c.lastThread?.at) })),
+    ...stats.followUps.map((c) => ({ c, kind: "follow", text: "No reply yet", when: timeAgo(c.lastSentAt) })),
+  ];
+  if (!rows.length) return <p className="isl-empty isl-rise">You're all caught up. Nobody is waiting on you.</p>;
+  const shown = rows.slice(0, 4);
+  return (
+    <div className="isl-rows">
+      {shown.map(({ c, kind, text, when }, i) => (
+        <div key={`${kind}-${c.email}`} className="isl-row isl-rise" style={{ "--i": i }}>
+          <button type="button" className="isl-avatar" aria-label={`Open ${c.name}`} onClick={() => { close(); openContact(c.email); }}>{initials(c.name)}</button>
+          <span className="isl-row-text"><b>{c.name}{c.firm ? <em> · {c.firm}</em> : null}</b><span>{text}</span></span>
+          <span className="isl-when">{when}</span>
+          {kind === "reply"
+            ? (c.lastThread?.threadId ? <button type="button" className="isl-chip is-solid" onClick={() => { close(); openDraft(c.email); }}>Reply</button> : null)
+            : <button type="button" className="isl-chip" onClick={() => go(composeLink(c))}>Follow up</button>}
+        </div>
+      ))}
+      <div className="isl-foot isl-rise" style={{ "--i": shown.length }}>
+        {stats.owe.length > 0 && <button type="button" className="isl-link" onClick={() => go("/replies")}>All {replies(stats.owe.length)} <ArrowUpRight size={12} /></button>}
+        {stats.followUps.length > 0 && <button type="button" className="isl-link" onClick={() => go("/pipeline?view=follow-ups")}>All {plural(stats.followUps.length, "follow-up")} <ArrowUpRight size={12} /></button>}
+      </div>
+    </div>
+  );
+}
+
+function FocusModule({ focus }) {
+  const running = focus.state === "running", idle = focus.state === "idle";
+  const doneAt = new Date(focus.endsAt || Date.now() + focus.left * 1000).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+  return (
+    <div className="isl-focus">
+      <div className="isl-focus-top isl-rise" style={{ "--i": 0 }}>
+        <div>
+          <p className="isl-clock tabular" aria-live="off">{clock(focus.left)}</p>
+          <p className="isl-sub">{running ? `Done at ${doneAt}` : focus.state === "paused" ? "Paused" : `Start now, finish at ${doneAt}`}{focus.sessions ? ` · ${plural(focus.sessions, "session")} today` : ""}</p>
+        </div>
+        <div className="isl-focus-buttons">
+          {!idle && <button type="button" className="isl-chip" onClick={focusTimer.reset}><RotateCcw size={12} /> Reset</button>}
+          <button type="button" className="isl-go" onClick={running ? focusTimer.pause : focusTimer.start}>
+            {running ? <><Pause size={14} /> Pause</> : <><Play size={14} /> {idle ? "Start" : "Resume"}</>}
+          </button>
+        </div>
+      </div>
+      {idle ? (
+        <label className="isl-ruler isl-rise" style={{ "--i": 1, "--at": (focus.minutes - 5) / 55 }}>
+          <span className="sr-only">Session length in minutes</span>
+          <input type="range" min="5" max="60" step="5" value={focus.minutes} data-snd="none"
+            onChange={(e) => { focusTimer.setMinutes(Number(e.target.value)); playSound("tap"); }} aria-valuetext={`${focus.minutes} minutes`} />
+          <span className="isl-ruler-scale" aria-hidden>{[5, 15, 25, 35, 45, 60].map((n) => <i key={n} style={{ left: `${((n - 5) / 55) * 100}%` }}>{n}</i>)}</span>
+        </label>
+      ) : (
+        <div className="isl-progress isl-rise" style={{ "--i": 1 }} role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(focus.progress * 100)} aria-label="Focus session progress">
+          <i style={{ "--pct": focus.progress }} />
+        </div>
+      )}
+    </div>
+  );
+}
+
+function CalendarModule({ data, go, close }) {
+  const { events, openContact } = data;
+  if (!events.length) return (
+    <div className="isl-rows">
+      <p className="isl-empty isl-rise">Nothing on your calendar yet.</p>
+      <div className="isl-foot isl-rise" style={{ "--i": 1 }}><button type="button" className="isl-link" onClick={() => go("/calendar")}>Open calendar <ArrowUpRight size={12} /></button></div>
+    </div>
+  );
+  return (
+    <div className="isl-rows">
+      {events.map((e, i) => {
+        const [, m, d] = e.date.split("-").map(Number);
+        const soon = e.type === "Deadline" && ["today", "tomorrow", "in 2 days", "in 3 days"].includes(dayAway(e.date));
+        return (
+          <button key={e.id || `${e.title}-${e.date}`} type="button" className="isl-row is-link isl-rise" style={{ "--i": i }}
+            onClick={() => (e.contact && e.source === "contact" ? (close(), openContact(e.contact)) : go("/calendar"))}>
+            <span className="isl-date"><b className="tabular">{d}</b><i>{new Date(2000, m - 1, 1).toLocaleString("en-US", { month: "short" })}</i></span>
+            <span className="isl-row-text"><b>{e.title}</b><span>{[e.type, e.firm, time12(e.time)].filter(Boolean).join(" · ")}</span></span>
+            <span className={`isl-when ${soon ? "is-soon" : ""}`}>{dayAway(e.date)}</span>
+          </button>
+        );
+      })}
+      <div className="isl-foot isl-rise" style={{ "--i": events.length }}><button type="button" className="isl-link" onClick={() => go("/calendar")}>Open calendar <ArrowUpRight size={12} /></button></div>
+    </div>
+  );
+}
+
+function ActionsModule({ data, go, close, pathname, light, toggleTheme, onShortcuts }) {
+  const { setPalette, best, openDraft, scheduled } = data;
+  const queued = scheduled.filter((x) => x.status === "pending").length;
+  const actions = [
+    { label: "New email", hint: "C", icon: Plus, to: "/compose" },
+    { label: "Search", hint: "⌘K", icon: Search, run: () => { close(); setPalette(true); } },
+    { label: "Templates", icon: FileText, to: "/templates" },
+    { label: "Automation", hint: queued ? `${queued} queued` : "", icon: Zap, to: "/automation" },
+    { label: "Analytics", icon: BarChart3, to: "/analytics" },
+    { label: "Import from Gmail", icon: Download, to: "/import" },
+    { label: light ? "Dark mode" : "Light mode", icon: light ? Moon : Sun, run: toggleTheme },
+    { label: "Shortcuts", hint: "?", icon: CircleHelp, run: () => { close(); onShortcuts(); } },
+  ].filter((a) => a.to !== pathname);
+  return (
+    <div className="isl-actions">
+      {best && (
+        <div className="isl-row isl-rise" style={{ "--i": 0 }}>
+          <span className="isl-avatar">{initials(best.c.name)}</span>
+          <span className="isl-row-text"><b>Suggested: {best.title}</b><span>{best.sub}</span></span>
+          {best.kind === "reply"
+            ? <button type="button" className="isl-chip is-solid" onClick={() => { close(); openDraft(best.c.email); }}>Reply</button>
+            : <button type="button" className="isl-chip is-solid" onClick={() => go(composeLink(best.c))}>Follow up</button>}
+        </div>
+      )}
+      <div className="isl-grid">
+        {actions.map(({ label, hint, icon: Icon, to, run }, i) => (
+          <button key={label} type="button" className="isl-action isl-rise" style={{ "--i": i + 1 }} onClick={() => (to ? go(to) : run())}>
+            <Icon size={15} /><span>{label}</span>{hint && <kbd>{hint}</kbd>}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/* ─────────────── the island ─────────────── */
+
+export default function Island({ slotRef, light, toggleTheme, onShortcuts }) {
+  const outreach = useOutreach();
+  const { stats, calendar, toast, dismissToast, notify, palette, drawer, draftFor, scheduled = [] } = outreach;
+  const { pathname } = useLocation();
+  const navigate = useNavigate();
+  const reduced = useReducedMotionPref();
+  const sound = useSound();
+  const focus = useFocus();
+  useClickSounds(sound);
+
+  const [open, setOpen] = useState(false);
+  const [tab, setTabState] = useState("home");
+  const [dir, setDir] = useState("fwd");
+  const [fact, setFact] = useState(0);
+  const [hovered, setHovered] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [focusedIn, setFocusedIn] = useState(false);
+  const [focusedMain, setFocusedMain] = useState(false);
+  const [burst, setBurst] = useState(0);
+  const [opens, setOpens] = useState(0);
+  const [view, setView] = useState(() => ({ w: window.innerWidth, h: window.innerHeight }));
+  const [slot, setSlot] = useState(null);
+  const [pillSize, setPillSize] = useState(PILL);
+  const [panelH, setPanelH] = useState(320);
+  const [marker, setMarker] = useState(null);
+
+  const box = useRef(null), pill = useRef(null), panel = useRef(null), main = useRef(null), tabsRef = useRef(null);
+  const openRef = useRef(open); openRef.current = open;
+
+  /* —— what to show —— */
+  const today = todayYMD();
+  const events = useMemo(() => calendar.filter((e) => e.date >= today).slice(0, 4), [calendar, today]);
+  const next = events[0] || null;
+  const best = useMemo(() => {
+    const reply = stats.owe.find((c) => c.lastThread?.threadId);
+    if (reply) return { kind: "reply", c: reply, title: `Reply to ${reply.name}`, sub: `${reply.firm ? `${reply.firm} · ` : ""}wrote ${timeAgo(reply.lastThread.at)}` };
+    const follow = stats.followUps[0];
+    if (follow) return { kind: "follow", c: follow, title: `Follow up with ${follow.name}`, sub: `${follow.firm ? `${follow.firm} · ` : ""}emailed ${timeAgo(follow.lastSentAt)}` };
+    return null;
+  }, [stats.owe, stats.followUps]);
+
+  // The pill cycles through whatever is true right now. The page you're on decides what leads.
+  const facts = useMemo(() => {
+    const list = [];
+    const owe = stats.owe.length, follow = stats.followUps.length;
+    if (owe || follow) list.push({ id: "needs", tone: "warm", text: [owe && replies(owe), follow && plural(follow, "follow-up")].filter(Boolean).join(" · ") });
+    if (next) list.push({ id: "next", tone: next.type === "Deadline" ? "warm" : "event", text: `${next.title} · ${dayAway(next.date)}` });
+    list.push({ id: "goal", tone: "calm", text: stats.thisWeek.sent >= stats.weeklyGoal ? `Weekly goal hit · ${stats.thisWeek.sent} sent` : `${stats.thisWeek.sent} of ${stats.weeklyGoal} sent this week` });
+    const lead = pathname === "/calendar" ? "next" : pathname === "/analytics" || pathname === "/compose" ? "goal" : "needs";
+    return list.sort((a, b) => (b.id === lead) - (a.id === lead));
+  }, [stats.owe.length, stats.followUps.length, stats.thisWeek.sent, stats.weeklyGoal, next, pathname]);
+  const shownFact = facts[fact % facts.length];
+
+  useEffect(() => { setFact(0); }, [pathname]);
+  useEffect(() => {
+    if (open || hovered || reduced || toast || focus.state !== "idle" || facts.length < 2) return;
+    const id = setInterval(() => { if (!document.hidden) setFact((n) => n + 1); }, 6500);
+    return () => clearInterval(id);
+  }, [open, hovered, reduced, toast, focus.state, facts.length]);
+
+  /* —— things that just happened —— */
+  useEffect(() => focusTimer.onDone((minutes) => notify(`Focus session done · ${minutes} min`, { focus: true })), [notify]);
+  useEffect(() => {
+    setFocusedIn(false);
+    if (!toast) return;
+    setBusy(false);
+    playSound(toast.error ? "error" : toast.focus ? "done" : "success");
+    if (!toast.error && (toast.focus || /sent|scheduled|replied|call set|referral/i.test(toast.text))) setBurst(toast.id);
+  }, [toast?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (!toast || hovered || focusedIn || busy) return;
+    const id = setTimeout(() => dismissToast(toast.id), toast.undo ? 8000 : toast.error ? 6000 : 3600);
+    return () => clearTimeout(id);
+  }, [toast, hovered, focusedIn, busy, dismissToast]);
+  // Undo and Dismiss vanish once used. If one of them had keyboard focus, hand it to the nearest thing that stays.
+  const keepFocus = () => {
+    if (!box.current?.contains(document.activeElement)) return () => {};
+    return () => requestAnimationFrame(() => {
+      if (document.activeElement && document.activeElement !== document.body) return;
+      (openRef.current ? tabsRef.current?.querySelector('[aria-selected="true"]') : main.current)?.focus({ preventScroll: true });
+    });
+  };
+  const undo = async () => {
+    const refocus = keepFocus();
+    setBusy(true);
+    refocus();
+    try { await toast.undo(); notify("Undone"); } catch (error) { notify(error.message, { error: true }); }
+    refocus();
+  };
+  const dismiss = () => { const refocus = keepFocus(); dismissToast(toast.id); refocus(); };
+
+  /* —— opening, closing, moving between modules —— */
+  const close = useCallback((refocus) => {
+    if (!openRef.current) return;
+    setOpen(false);
+    playSound("close");
+    if (refocus) requestAnimationFrame(() => main.current?.focus());
+  }, []);
+  const show = useCallback((to) => {
+    if (to) { setDir("fwd"); setTabState(to); }
+    setOpen(true);
+    setOpens((n) => n + 1);
+    playSound("open");
+    requestAnimationFrame(() => tabsRef.current?.querySelector('[aria-selected="true"]')?.focus({ preventScroll: true }));
+  }, []);
+  const setTab = (id) => {
+    if (id === tab) return;
+    setDir(TABS.findIndex((t) => t.id === id) > TABS.findIndex((t) => t.id === tab) ? "fwd" : "back");
+    setTabState(id);
+    playSound("switch");
+  };
+  const go = (to) => { close(); navigate(to); };
+
+  useEffect(() => { setOpen(false); }, [pathname]);
+  useEffect(() => () => releaseAudio(), []);
+  useEffect(() => {
+    const key = (event) => {
+      if (event.defaultPrevented || event.isComposing) return;
+      if (event.key === "Escape" && openRef.current) { event.preventDefault(); close(true); return; }
+      const editing = event.target instanceof Element && event.target.closest("input:not([type='range']), textarea, select, [contenteditable], [role='textbox']");
+      if (editing || palette || drawer || draftFor || event.metaKey || event.ctrlKey || event.altKey || event.repeat) return;
+      if (event.key.toLowerCase() === "i" && !document.querySelector("dialog[open]")) { event.preventDefault(); openRef.current ? close(true) : show(); }
+    };
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, [close, show, palette, drawer, draftFor]);
+
+  const tabKeys = (event) => {
+    const i = TABS.findIndex((t) => t.id === tab);
+    const to = event.key === "ArrowRight" ? (i + 1) % TABS.length : event.key === "ArrowLeft" ? (i - 1 + TABS.length) % TABS.length : event.key === "Home" ? 0 : event.key === "End" ? TABS.length - 1 : -1;
+    if (to < 0) return;
+    event.preventDefault();
+    setTab(TABS[to].id);
+    requestAnimationFrame(() => tabsRef.current?.querySelector('[aria-selected="true"]')?.focus());
+  };
+
+  // Whichever face is hidden is taken out of the tab order and away from screen readers.
+  useLayoutEffect(() => {
+    if (pill.current) pill.current.inert = open;
+    if (panel.current) panel.current.inert = !open;
+  }, [open]);
+
+  /* —— measuring —— */
+  useLayoutEffect(() => {
+    const measure = () => {
+      setView({ w: window.innerWidth, h: window.innerHeight });
+      const el = slotRef?.current;
+      const r = el && el.offsetParent !== null ? el.getBoundingClientRect() : null;
+      setSlot(r && r.width ? { right: r.right, top: r.top, height: r.height } : null);
+    };
+    measure();
+    window.addEventListener("resize", measure);
+    const ro = new ResizeObserver(measure);
+    if (slotRef?.current?.parentElement) ro.observe(slotRef.current.parentElement);
+    return () => { window.removeEventListener("resize", measure); ro.disconnect(); };
+  }, [slotRef]);
+  useLayoutEffect(() => {
+    const ro = new ResizeObserver(() => {
+      if (pill.current) setPillSize({ w: Math.ceil(pill.current.offsetWidth), h: Math.ceil(pill.current.offsetHeight) });
+      if (panel.current) setPanelH(Math.ceil(panel.current.offsetHeight));
+    });
+    if (pill.current) ro.observe(pill.current);
+    if (panel.current) ro.observe(panel.current);
+    return () => ro.disconnect();
+  }, []);
+  // The highlight under the active tab glides to wherever that tab is.
+  useLayoutEffect(() => {
+    const place = () => {
+      const el = tabsRef.current?.querySelector('[aria-selected="true"]');
+      if (el) setMarker({ left: el.offsetLeft, width: el.offsetWidth });
+    };
+    place();
+    const ro = new ResizeObserver(place);
+    if (tabsRef.current) ro.observe(tabsRef.current);
+    return () => ro.disconnect();
+  }, [tab, view.w]);
+
+  /* —— the morph —— */
+  // A drawer or dialog covers the top bar, so while one is up the island drops to the bottom edge
+  // and only shows itself when it has something to say.
+  const covered = Boolean(drawer || draftFor || palette);
+  const top = Boolean(slot) && !covered;
+  // On narrower desktops the top bar is full, so the pill shrinks to its orb and a number and opens up when you point at it.
+  const compact = top && view.w < 1440;
+  const peek = !compact || hovered || focusedMain;
+  const gutter = top ? 12 : 8;
+  const wide = Math.min(720, view.w - gutter * 2);
+  const maxH = Math.max(240, view.h - 28);
+  const target = open
+    ? { x: (view.w - wide) / 2, y: top ? 12 : 10, w: wide, h: Math.min(panelH, maxH), r: 28 }
+    : top
+      ? { x: view.w - slot.right, y: slot.top + (slot.height - pillSize.h) / 2, w: pillSize.w, h: pillSize.h, r: Math.min(18, pillSize.h / 2) }
+      : { x: (view.w - pillSize.w) / 2, y: 14, w: pillSize.w, h: pillSize.h, r: Math.min(18, pillSize.h / 2) };
+  // Snap (don't glide) on first paint and when the dock moves between the top bar and the bottom edge.
+  const [ready, setReady] = useState(false);
+  useEffect(() => { const id = requestAnimationFrame(() => requestAnimationFrame(() => setReady(true))); return () => cancelAnimationFrame(id); }, []);
+  const lastDock = useRef(top);
+  const docked = lastDock.current !== top;
+  useEffect(() => { lastDock.current = top; });
+  useSpringValues(target, (v) => {
+    const el = box.current;
+    if (!el) return;
+    el.style.right = `${v.x}px`;
+    el.style[top ? "top" : "bottom"] = `${v.y}px`;
+    el.style[top ? "bottom" : "top"] = "auto";
+    el.style.width = `${Math.max(0, v.w)}px`;
+    el.style.height = `${Math.max(0, v.h)}px`;
+    el.style.borderRadius = `${Math.max(0, v.r)}px`;
+  }, { instant: reduced || !ready || docked, stiffness: open ? 300 : 360, damping: open ? 25 : 30 });
+
+  // Light under the glass follows the pointer; the closed pill leans toward it a little.
+  const pointer = (event) => {
+    const el = box.current;
+    if (!el || reduced) return;
+    const r = el.getBoundingClientRect();
+    el.style.setProperty("--mx", `${event.clientX - r.left}px`);
+    el.style.setProperty("--my", `${event.clientY - r.top}px`);
+    if (!openRef.current && event.pointerType === "mouse") {
+      el.style.setProperty("--tx", `${((event.clientX - r.left) / r.width - 0.5) * 5}px`);
+      el.style.setProperty("--ty", `${((event.clientY - r.top) / r.height - 0.5) * 3}px`);
+    }
+    const tile = event.target instanceof Element && event.target.closest(".isl-tile, .isl-action");
+    if (tile) {
+      const t = tile.getBoundingClientRect();
+      tile.style.setProperty("--px", `${event.clientX - t.left}px`);
+      tile.style.setProperty("--py", `${event.clientY - t.top}px`);
+    }
+  };
+  const settle = () => { box.current?.style.setProperty("--tx", "0px"); box.current?.style.setProperty("--ty", "0px"); };
+
+  const active = TABS.find((t) => t.id === tab);
+  const state = toast ? (toast.error ? "bad" : toast.focus ? "focus" : "good") : focus.state !== "idle" ? "focus" : shownFact.tone;
+  const accent = open ? active.accent : TONE[state];
+  const needs = stats.owe.length + stats.followUps.length;
+  const page = pathname === "/dashboard" ? "Overview" : PAGES.find((p) => p.to === pathname)?.label || (pathname.startsWith("/hobbies") ? "Hobbies" : "");
+  const data = { ...outreach, scheduled, events, next, best };
+  const pillLabel = focus.state === "running" ? `Focus timer, ${clock(focus.left)} left` : focus.state === "paused" ? `Focus timer paused at ${clock(focus.left)}` : shownFact.text;
+
+  return (
+    <>
+      <div className="isl-scrim" data-open={open} aria-hidden onPointerDown={() => close()} />
+      <section ref={box} className="isl" aria-label="Island" data-open={open} data-ready={ready} data-compact={compact} data-over={covered} data-hidden={covered && !toast && !open} data-dock={top ? "top" : "bottom"} data-state={state} data-activity={Boolean(toast)}
+        style={{ "--isl-accent": accent }}
+        onPointerMove={pointer} onPointerEnter={() => setHovered(true)} onPointerLeave={() => { setHovered(false); settle(); }}
+        onFocus={(e) => { setFocusedIn(Boolean(e.target.closest?.("[data-hold]"))); setFocusedMain(e.target === main.current && e.target.matches(":focus-visible")); }} onBlur={(e) => {
+          if (e.currentTarget.contains(e.relatedTarget)) return;
+          setFocusedIn(false); setFocusedMain(false);
+          if (e.relatedTarget) close(); // tabbed out of the open island
+        }}>
+        <span className="sr-only" role={toast?.error ? "alert" : "status"}>{toast?.text || ""}</span>
+        {burst > 0 && <Burst id={burst} />}
+        <div className="isl-clip">
+        <span className="isl-glow" aria-hidden />
+        <span className="isl-shine" aria-hidden />
+
+        {/* closed: the pill */}
+        <div ref={pill} className="isl-pill" >
+          <button ref={main} type="button" className="isl-main" data-snd="none" aria-expanded={open} aria-controls="island-panel"
+            aria-label={`${toast ? toast.text : pillLabel}. Open the island`} title="Open the island · I" onClick={() => show(!toast && focus.state !== "idle" ? "focus" : undefined)}>
+            {toast
+              ? <span key={toast.id} className="isl-activity-icon" aria-hidden>{toast.error ? <AlertCircle size={13} strokeWidth={2.6} /> : <Check size={13} strokeWidth={2.6} />}</span>
+              : <Orb progress={focus.state !== "idle" ? focus.progress : Math.min(1, stats.weeklyGoal ? stats.thisWeek.sent / stats.weeklyGoal : 0)} busy={focus.state === "running"} />}
+            {toast
+              ? <span key={toast.id} className="isl-fact is-activity">{toast.text}</span>
+              : focus.state !== "idle"
+                ? <span className="isl-fact"><b className="tabular">{clock(focus.left)}</b>{peek ? (focus.state === "paused" ? " paused" : " focus") : ""}</span>
+                : peek ? <span key={shownFact.id} className="isl-fact">{shownFact.text}</span> : null}
+            {!toast && needs > 0 && focus.state === "idle" && (!peek || shownFact.id !== "needs") && <span className="isl-count tabular">{needs}</span>}
+          </button>
+          {toast?.undo && <button type="button" onClick={undo} disabled={busy} data-hold className="isl-chip">{busy ? "Undoing…" : "Undo"}</button>}
+          {toast && <button type="button" onClick={dismiss} aria-label="Dismiss" data-hold className="isl-x"><X size={13} /></button>}
+        </div>
+
+        {/* open: the control centre */}
+        <div ref={panel} id="island-panel" className="isl-panel" role="dialog" aria-label="Island control centre" 
+          style={{ width: wide, maxHeight: maxH }}>
+          {/* in keyboard order: sections, then the section itself, then sound and close. CSS puts them back in visual order. */}
+          <div ref={tabsRef} className="isl-tabs" role="tablist" aria-label="Island sections" onKeyDown={tabKeys}>
+            {marker && <span className="isl-marker" aria-hidden style={{ left: marker.left, width: marker.width }} />}
+            {TABS.map(({ id, label, icon: Icon }) => (
+              <button key={id} type="button" role="tab" id={`island-tab-${id}`} aria-selected={tab === id} aria-controls={`island-${id}`} tabIndex={tab === id ? 0 : -1}
+                data-snd="none" className="isl-tab" onClick={() => setTab(id)} title={label}>
+                <span className="isl-tab-icon"><Icon size={15} />{id === "focus" && focus.state === "running" && <i className="isl-live" />}</span>
+                <span className="isl-tab-label">{label}</span>
+                {id === "inbox" && needs > 0 && <span className="isl-count tabular">{needs}</span>}
+              </button>
+            ))}
+          </div>
+          <div key={`${tab}-${opens}`} className="isl-body" data-dir={dir} role="tabpanel" id={`island-${tab}`} aria-labelledby={`island-tab-${tab}`}>
+            {tab === "home" && <HomeModule data={data} focus={focus} go={go} setTab={setTab} close={close} />}
+            {tab === "inbox" && <InboxModule data={data} go={go} close={close} />}
+            {tab === "focus" && <FocusModule focus={focus} />}
+            {tab === "calendar" && <CalendarModule data={data} go={go} close={close} />}
+            {tab === "actions" && <ActionsModule data={data} go={go} close={close} pathname={pathname} light={light} toggleTheme={toggleTheme} onShortcuts={onShortcuts} />}
+          </div>
+
+          {toast && <Activity key={toast.id} toast={toast} busy={busy} onUndo={undo} onDismiss={dismiss} />}
+          <header className="isl-head">
+            <p className="isl-stamp">{new Date().toLocaleDateString("en-US", { weekday: "short", day: "2-digit", month: "short" })}{page ? <span> / {page}</span> : null}</p>
+            <div className="isl-head-tools">
+              {soundSupported() && (
+                <button type="button" className="isl-tool" data-snd="none" aria-pressed={sound} aria-label="Sound effects" onClick={() => setSound(!sound)} title={sound ? "Turn sound off" : "Turn sound on"}>
+                  {sound ? <Volume2 size={14} /> : <VolumeX size={14} />}<span>{sound ? "Sound on" : "Sound off"}</span>
+                </button>
+              )}
+              <button type="button" className="isl-tool is-icon" data-snd="none" aria-label="Close the island" title="Close · Esc" onClick={() => close(true)}><X size={15} /></button>
+            </div>
+          </header>
+        </div>
+        </div>
+      </section>
+    </>
+  );
+}

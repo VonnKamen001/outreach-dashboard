@@ -7,6 +7,7 @@ const shortcuts = [
   ["Search people, firms and pages", ["⌘ / Ctrl", "K"]],
   ["Compose an email", ["C"]],
   ["Go to the pipeline", ["G", "P"]],
+  ["Open or close the island", ["I"]],
   ["Show keyboard shortcuts", ["?"]],
 ];
 

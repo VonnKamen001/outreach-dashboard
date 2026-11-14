@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { BarChart3, Bell, Building2, CalendarDays, Columns3, Compass, CircleHelp, Download, FileText, Inbox, LogOut, Moon, Plus, Search, Send, Settings, Sun, Sunrise, Trophy, Users, Zap } from "lucide-react";
+import { BarChart3, Building2, CalendarDays, Columns3, Compass, CircleHelp, Download, FileText, Inbox, LogOut, Moon, Plus, Search, Send, Settings, Sun, Sunrise, Trophy, Users, Zap } from "lucide-react";
 import { hobbyPath, myHobbies } from "../lib/hobbies.js";
 import { NAV_GROUPS } from "../lib/nav.js";
 import { useTheme } from "../lib/theme.js";
@@ -13,7 +13,7 @@ import ContactDrawer from "./ContactDrawer.jsx";
 import ReplyDraft from "./ReplyDraft.jsx";
 import PageBoundary from "./PageBoundary.jsx";
 import Logo from "./Logo.jsx";
-import Toast from "./Toast.jsx";
+import Island from "./Island.jsx";
 import Shortcuts from "./Shortcuts.jsx";
 
 const ALL = NAV_GROUPS.flatMap((g) => g.items);
@@ -94,9 +94,8 @@ function TabPill({ navRef, pathname }) {
   return <span aria-hidden className={`tab-pill ${pos.ready ? "is-ready" : ""} ${pos.dir}`} style={{ left: pos.left, right: pos.right }} />;
 }
 
-function TopBar({ pathname, counts, light, toggle, onLogout, initials, first }) {
+function TopBar({ pathname, counts, light, toggle, onLogout, initials, first, islandSlot }) {
   const tabsRef = useRef(null);
-  const needs = counts.today || 0;
   return (
     <header className="ws-top hidden lg:flex">
       <Link to="/dashboard" className="flex shrink-0 items-center gap-2.5 pr-2">
@@ -117,12 +116,11 @@ function TopBar({ pathname, counts, light, toggle, onLogout, initials, first }) 
         ))}
       </nav>
       <div className="ml-auto flex shrink-0 items-center gap-1.5">
+        {/* the island sits here; it is drawn by <Island>, which floats above so it can stretch open */}
+        <span ref={islandSlot} className="isl-slot" aria-hidden />
         <button onClick={toggle} className="ws-top-ico" aria-label={light ? "Dark mode" : "Light mode"} title={light ? "Dark mode" : "Light mode"}>
           {light ? <Moon size={16} /> : <Sun size={16} />}
         </button>
-        <Link to="/replies" className="ws-top-ico relative" aria-label={`${needs} things need you`} title={`${needs} things need you`}>
-          <Bell size={16} />{needs > 0 && <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-[var(--p-warm)] ring-2 ring-[var(--ws-rail)]" />}
-        </Link>
         {onLogout && <button onClick={onLogout} className="ws-top-ico" aria-label="Log out" title="Log out"><LogOut size={16} /></button>}
         <Link to="/settings" aria-label="Settings" className="ml-1 grid h-9 w-9 place-items-center rounded-full bg-[var(--ws-mint)] text-[11px] font-semibold text-[var(--p-deep)] ring-2 ring-white/20">{initials}</Link>
       </div>
@@ -227,13 +225,14 @@ function HobbiesFlyout() {
 
 export default function Shell({ children, onLogout }) {
   const navRef = useRef(null);
+  const islandSlot = useRef(null);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const look = useLook();
   const studio = look === "studio";
   const workspace = look === "workspace";
   const [light, toggle] = useTheme();
   const { pathname } = useLocation();
-  const { stats, setPalette, toast, dismissToast, notify, settings } = useOutreach();
+  const { stats, setPalette, settings } = useOutreach();
   const parts = (settings?.name || "").trim().split(/\s+/).filter(Boolean);
   const first = parts[0] || "";
   const initials = parts.length ? (parts[0][0] + (parts.length > 1 ? parts[parts.length - 1][0] : "")).toUpperCase() : "·";
@@ -241,7 +240,8 @@ export default function Shell({ children, onLogout }) {
 
   return (
     <div className="shell-wrap mx-auto flex min-h-screen max-w-[1560px] flex-col gap-4 px-4 py-4 lg:flex-row lg:items-start lg:gap-5 lg:p-6">
-      {workspace && <TopBar pathname={pathname} counts={counts} light={light} toggle={toggle} onLogout={onLogout} initials={initials} first={first} />}
+      {workspace && <TopBar pathname={pathname} counts={counts} light={light} toggle={toggle} onLogout={onLogout} initials={initials} first={first} islandSlot={islandSlot} />}
+      <Island slotRef={islandSlot} light={light} toggleTheme={toggle} onShortcuts={() => setShortcutsOpen(true)} />
       {workspace && <QuickRail onSearch={() => setPalette(true)} onShortcuts={() => setShortcutsOpen(true)} />}
       {/* Sidebar (desktop) */}
       <aside className={`${workspace ? "!hidden" : ""} shell-sidebar panel sticky top-6 hidden max-h-[calc(100vh-3rem)] w-56 shrink-0 flex-col overflow-y-auto rounded-[26px] p-3 lg:flex`}>
@@ -309,8 +309,6 @@ export default function Shell({ children, onLogout }) {
       <Shortcuts open={shortcutsOpen} setOpen={setShortcutsOpen} />
       <ContactDrawer />
       <ReplyDraft />
-
-      {toast && <Toast key={toast.id} toast={toast} onDismiss={dismissToast} notify={notify} />}
     </div>
   );
 }
