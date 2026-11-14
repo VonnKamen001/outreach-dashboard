@@ -15,6 +15,7 @@ import { useLook } from "../lib/look.js";
 import { fmtDate, timeAgo, todayYMD } from "../lib/stats.js";
 import { clock, focusTimer, playSound, releaseAudio, setSound, soundSupported, useClickSounds, useFocus, useReducedMotionPref, useSound, useSpringValues } from "../lib/island.js";
 import { music, songTime, useMusic } from "../lib/music.js";
+import { spotify, spotifySeconds, useSpotify } from "../lib/spotify.js";
 import { composeLink } from "./ContactDrawer.jsx";
 
 const TABS = [
@@ -226,7 +227,32 @@ function Cover({ track, playing }) {
   );
 }
 
-function MusicModule({ player }) {
+// The part both sources share: cover, title, seek bar and transport.
+function NowPlaying({ cover, title, artist, time, duration, playing, onToggle, onPrev, onNext, onSeek, children }) {
+  return (
+    <div className="isl-now isl-rise" style={{ "--i": 0 }}>
+      {cover}
+      <div className="min-w-0 flex-1">
+        <p className="isl-song">{title}</p>
+        <p className="isl-sub">{artist}</p>
+        <label className="isl-seek" style={{ "--at": duration ? Math.min(1, time / duration) : 0 }}>
+          <span className="tabular">{songTime(time)}</span>
+          <input type="range" min="0" max={Math.max(1, Math.floor(duration))} step="1" value={Math.min(Math.floor(time), Math.floor(duration) || 0)} data-snd="none"
+            onChange={(e) => onSeek(Number(e.target.value))} aria-label="Position in the song" aria-valuetext={`${songTime(time)} of ${songTime(duration)}`} />
+          <span className="tabular">{duration ? `-${songTime(Math.max(0, duration - time))}` : "0:00"}</span>
+        </label>
+        <div className="isl-transport">
+          <button type="button" className="isl-tool is-icon" aria-label="Previous song" onClick={onPrev}><SkipBack size={16} /></button>
+          <button type="button" className="isl-round is-static" aria-label={playing ? "Pause" : "Play"} onClick={onToggle}>{playing ? <Pause size={16} /> : <Play size={16} className="translate-x-px" />}</button>
+          <button type="button" className="isl-tool is-icon" aria-label="Next song" onClick={onNext}><SkipForward size={16} /></button>
+          <span className="ml-auto flex items-center gap-2">{children}</span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function FilesView({ player }) {
   const picker = useRef(null);
   const { tracks, index, playing, time, duration, error } = player;
   const track = tracks[index];
@@ -249,31 +275,14 @@ function MusicModule({ player }) {
     </div>
   );
   return (
-    <div className="isl-music">
-      <div className="isl-now isl-rise" style={{ "--i": 0 }}>
-        <Cover track={track} playing={playing} />
-        <div className="min-w-0 flex-1">
-          <p className="isl-song">{track?.title}</p>
-          <p className="isl-sub">{track?.artist || "From your files"}</p>
-          <label className="isl-seek" style={{ "--at": duration ? time / duration : 0 }}>
-            <span className="tabular">{songTime(time)}</span>
-            <input type="range" min="0" max={Math.max(1, Math.floor(duration))} step="1" value={Math.min(Math.floor(time), Math.floor(duration) || 0)} data-snd="none"
-              onChange={(e) => music.seek(Number(e.target.value))} aria-label="Position in the song" aria-valuetext={`${songTime(time)} of ${songTime(duration)}`} />
-            <span className="tabular">{duration ? `-${songTime(duration - time)}` : "0:00"}</span>
-          </label>
-          <div className="isl-transport">
-            <button type="button" className="isl-tool is-icon" aria-label="Previous song" onClick={() => music.prev()}><SkipBack size={16} /></button>
-            <button type="button" className="isl-round is-static" aria-label={playing ? "Pause" : "Play"} onClick={() => music.toggle()}>{playing ? <Pause size={16} /> : <Play size={16} className="translate-x-px" />}</button>
-            <button type="button" className="isl-tool is-icon" aria-label="Next song" onClick={() => music.next()}><SkipForward size={16} /></button>
-            <span className="ml-auto flex items-center gap-2">{add}</span>
-          </div>
-        </div>
-      </div>
+    <>
+      <NowPlaying cover={<Cover track={track} playing={playing} />} title={track?.title} artist={track?.artist || "From your files"} time={time} duration={duration} playing={playing}
+        onToggle={() => { spotify.pause(); music.toggle(); }} onPrev={() => music.prev()} onNext={() => music.next()} onSeek={(v) => music.seek(v)}>{add}</NowPlaying>
       {error && <p className="isl-sub px-1" role="alert">{error}</p>}
       <ul className="isl-queue isl-rise" style={{ "--i": 1 }} aria-label="Your songs">
         {tracks.map((t, i) => (
           <li key={t.id} className={i === index ? "is-current" : ""}>
-            <button type="button" className="isl-queue-song" aria-current={i === index ? "true" : undefined} onClick={() => music.play(i)}>
+            <button type="button" className="isl-queue-song" aria-current={i === index ? "true" : undefined} onClick={() => { spotify.pause(); music.play(i); }}>
               <span className="isl-queue-mark tabular">{i === index && playing ? <i className="isl-eq"><b /><b /><b /></i> : i + 1}</span>
               <span className="min-w-0 flex-1 truncate">{t.title}{t.artist ? <em> · {t.artist}</em> : null}</span>
             </button>
@@ -281,6 +290,71 @@ function MusicModule({ player }) {
           </li>
         ))}
       </ul>
+    </>
+  );
+}
+
+function SpotifyView({ sp }) {
+  // Spotify gives a position and a moment; re-draw each second while a song runs so the bar moves.
+  const [, tick] = useState(0);
+  useEffect(() => {
+    if (sp.paused || !sp.track) return;
+    const id = setInterval(() => tick((n) => n + 1), 1000);
+    return () => clearInterval(id);
+  }, [sp.paused, sp.track?.id]);
+
+  if (sp.status === "off" || sp.status === "error") return (
+    <div className="isl-music-empty isl-rise">
+      <Cover />
+      <div>
+        <p className="isl-song">Play Spotify here</p>
+        <p className="isl-sub">You log in on Spotify's own page, then this tab becomes one of your Spotify devices. Needs Spotify Premium.</p>
+        <div className="mt-3 flex items-center gap-2"><button type="button" className="isl-chip is-solid" onClick={() => spotify.connect()}>Connect Spotify</button></div>
+        {sp.error && <p className="isl-sub" role="alert">{sp.error}</p>}
+      </div>
+    </div>
+  );
+  if (sp.status === "connecting") return <p className="isl-empty isl-rise" role="status">Connecting to Spotify…</p>;
+
+  const t = sp.track;
+  const where = sp.here ? "Playing in this browser" : t ? `Playing on ${sp.device || "another device"}` : sp.status === "ready" ? "This browser is ready as a Spotify device" : "Controlling your Spotify app";
+  return (
+    <>
+      <NowPlaying cover={t?.cover ? <span className="isl-cover"><img src={t.cover} alt="" /></span> : <Cover />} title={t?.title || "Nothing playing"} artist={t?.artist || where}
+        time={t ? spotifySeconds(sp) : 0} duration={sp.duration / 1000} playing={Boolean(t) && !sp.paused}
+        onToggle={() => { music.toggle(false); spotify.toggle(); }} onPrev={() => spotify.prev()} onNext={() => spotify.next()} onSeek={(v) => spotify.seek(v)}>
+        {sp.status === "ready" && t && !sp.here && <button type="button" className="isl-chip" onClick={() => { music.toggle(false); spotify.playHere(); }}>Play here</button>}
+      </NowPlaying>
+      <p className="isl-sub px-1">{t ? where : ""}{sp.error ? <span role="alert">{t ? " · " : ""}{sp.error}</span> : null}</p>
+      {sp.playlists.length > 0 && (
+        <ul className="isl-queue isl-rise" style={{ "--i": 1 }} aria-label="Your playlists">
+          {sp.playlists.map((pl) => (
+            <li key={pl.uri}>
+              <button type="button" className="isl-queue-song" onClick={() => { music.toggle(false); spotify.play(pl.uri); }}>
+                <span className="isl-queue-art">{pl.cover ? <img src={pl.cover} alt="" /> : null}</span>
+                <span className="min-w-0 flex-1 truncate">{pl.name}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      <div className="isl-foot"><button type="button" className="isl-link" onClick={() => spotify.disconnect()}>Disconnect Spotify</button></div>
+    </>
+  );
+}
+
+function MusicModule({ player, sp }) {
+  const [source, setSource] = useState(() => {
+    try { const s = localStorage.getItem("island-music-source"); if (s === "spotify" || s === "files") return s; } catch {}
+    return sp.status !== "off" || !player.tracks.length ? "spotify" : "files";
+  });
+  const pick = (s) => { setSource(s); try { localStorage.setItem("island-music-source", s); } catch {} };
+  return (
+    <div className="isl-music">
+      <div className="isl-source" role="group" aria-label="Music source">
+        {[["spotify", "Spotify"], ["files", "Your files"]].map(([id, label]) => <button key={id} type="button" aria-pressed={source === id} onClick={() => pick(id)}>{label}</button>)}
+      </div>
+      {source === "spotify" ? <SpotifyView sp={sp} /> : <FilesView player={player} />}
     </div>
   );
 }
@@ -360,7 +434,8 @@ export default function Island({ light, toggleTheme, onShortcuts, onLogout }) {
   const sound = useSound();
   const focus = useFocus();
   const player = useMusic();
-  useEffect(() => { music.init(); }, []);
+  const sp = useSpotify();
+  useEffect(() => { music.init(); spotify.init(); }, []);
   useClickSounds(sound);
 
   const [open, setOpen] = useState(false);
@@ -591,8 +666,10 @@ export default function Island({ light, toggleTheme, onShortcuts, onLogout }) {
   };
   const settle = () => { box.current?.style.setProperty("--tx", "0px"); box.current?.style.setProperty("--ty", "0px"); };
 
+  const spPlaying = Boolean(sp.track) && !sp.paused;
+  const nowPlaying = spPlaying ? sp.track : player.playing ? player.tracks[player.index] : null;
   const active = TABS.find((t) => t.id === tab);
-  const state = toast ? (toast.error ? "bad" : toast.focus ? "focus" : "good") : focus.state !== "idle" ? "focus" : player.playing ? "music" : shownFact.tone;
+  const state = toast ? (toast.error ? "bad" : toast.focus ? "focus" : "good") : focus.state !== "idle" ? "focus" : nowPlaying ? "music" : shownFact.tone;
   const accent = open ? active.accent : TONE[state];
   const needs = stats.owe.length + stats.followUps.length;
   const page = pathname === "/dashboard" ? "Overview" : PAGES.find((p) => p.to === pathname)?.label || (pathname.startsWith("/hobbies") ? "Hobbies" : "");
@@ -600,7 +677,6 @@ export default function Island({ light, toggleTheme, onShortcuts, onLogout }) {
   const counts = { today: needs, owe: stats.owe.length };
   const first = (settings?.name || "").trim().split(/\s+/)[0] || "";
   const mood = toast ? (toast.error ? "bad" : "good") : focus.state === "running" ? "focus" : open ? "open" : needs > 0 ? "alert" : "idle";
-  const nowPlaying = player.playing ? player.tracks[player.index] : null;
   const pillLabel = focus.state === "running" ? `Focus timer, ${clock(focus.left)} left` : focus.state === "paused" ? `Focus timer paused at ${clock(focus.left)}` : shownFact.text;
 
   return (
@@ -648,7 +724,7 @@ export default function Island({ light, toggleTheme, onShortcuts, onLogout }) {
             {TABS.map(({ id, label, icon: Icon }) => (
               <button key={id} type="button" role="tab" id={`island-tab-${id}`} aria-selected={tab === id} aria-controls={`island-${id}`} tabIndex={tab === id ? 0 : -1}
                 data-snd="none" className="isl-tab" onClick={() => setTab(id)} title={label}>
-                <span className="isl-tab-icon"><Icon size={15} />{((id === "focus" && focus.state === "running") || (id === "music" && player.playing)) && <i className="isl-live" />}</span>
+                <span className="isl-tab-icon"><Icon size={15} />{((id === "focus" && focus.state === "running") || (id === "music" && (player.playing || spPlaying))) && <i className="isl-live" />}</span>
                 <span className="isl-tab-label">{label}</span>
                 {id === "inbox" && needs > 0 && <span className="isl-count tabular">{needs}</span>}
               </button>
@@ -658,7 +734,7 @@ export default function Island({ light, toggleTheme, onShortcuts, onLogout }) {
             {tab === "home" && <HomeModule data={data} focus={focus} go={go} setTab={setTab} close={close} />}
             {tab === "inbox" && <InboxModule data={data} go={go} close={close} />}
             {tab === "focus" && <FocusModule focus={focus} />}
-            {tab === "music" && <MusicModule player={player} />}
+            {tab === "music" && <MusicModule player={player} sp={sp} />}
             {tab === "calendar" && <CalendarModule data={data} go={go} close={close} />}
             {tab === "actions" && <ActionsModule data={data} go={go} close={close} pathname={pathname} light={light} toggleTheme={toggleTheme} onShortcuts={onShortcuts} onLogout={onLogout} />}
           </div>
