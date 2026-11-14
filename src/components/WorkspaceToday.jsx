@@ -15,46 +15,40 @@ const DAY = 864e5;
 const ymd = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 const count = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
-// The greeting carries today's one fact, taken from the data.
-function todaysFact(stats) {
-  const oldest = stats.owe[0];
-  if (oldest) {
-    // rounded the same way as the "15d ago" beside the same person in the list, so the two always agree
-    const days = Math.round((Date.now() - new Date(oldest.lastThread?.at)) / DAY), who = oldest.first_name || oldest.name.split(" ")[0];
-    return days >= 2 ? `${who} has waited ${days} days for your reply.` : `${who} replied and is waiting on you.`;
-  }
-  if (stats.followUps.length) return `${count(stats.followUps.length, "person is", "people are")} due a follow-up.`;
-  const next = stats.upcoming.find((e) => e.date >= todayYMD());
-  if (next) return `${next.title} is on ${fmtDate(next.date, { weekday: "long" })}.`;
-  return "You're all caught up.";
-}
-
 function Banner() {
   const { stats, contacts, settings } = useOutreach();
   const h = new Date().getHours();
   const hello = h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening";
   const first = settings?.name?.trim().split(/\s+/)[0];
   const recent = contacts.filter((c) => c.repliedAt && Date.now() - new Date(c.repliedAt) < 30 * DAY).slice(0, 4);
-  const replies = stats.owe.length, followUps = stats.followUps.length;
+  const replies = stats.owe.length;
+  const followUps = stats.followUps.length;
   return (
-    <section className="ov-hero">
-      <div className="min-w-0 flex-1">
-        <h1 className="ov-greeting">{hello}{first ? `, ${first}` : ""}. {todaysFact(stats)}</h1>
-        <p className="ov-hero-links">
-          {replies > 0 && <Link to="/replies">{count(replies, "reply", "replies")} to answer</Link>}
-          {followUps > 0 && <Link to="/pipeline?view=follow-ups">{count(followUps, "follow-up")} due</Link>}
-          {!replies && !followUps && <span>A good day to reach out to someone new.</span>}
-        </p>
-        <Link to="/compose" className="ov-primary"><Plus size={15} /> New email</Link>
-      </div>
-      {recent.length > 0 && (
-        <div className="ov-hero-people">
-          <div className="flex items-center">
-            {recent.map((c, i) => <span key={c.email} className="rounded-full ring-2 ring-[var(--p-deep-2)]" style={{ marginLeft: i ? -10 : 0 }}><Avatar name={c.name} size={38} /></span>)}
+    <section className="ws-card flex flex-wrap items-center justify-between gap-4 rounded-[22px] p-6 text-white" style={{ background: "var(--ws-dark)", boxShadow: "var(--shadow)" }}>
+      <div className="min-w-0">
+        <p className="text-[12px] text-white/60">{hello}{first ? `, ${first}` : ""}</p>
+        <h1 className="mt-1 text-[26px] font-semibold leading-tight tracking-[-0.02em] sm:text-[30px]">Outreach overview</h1>
+        {replies || followUps ? (
+          <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[13px] text-white/90">
+            {replies > 0 && <Link to="/replies" className="underline decoration-white/45 underline-offset-4 hover:text-white">{replies} {replies === 1 ? "reply" : "replies"} to answer</Link>}
+            {followUps > 0 && <Link to="/pipeline?view=follow-ups" className="underline decoration-white/45 underline-offset-4 hover:text-white">{followUps} follow-up{followUps === 1 ? "" : "s"} due</Link>}
           </div>
-          <span>{count(stats.thisWeek.replies, "reply", "replies")} this week</span>
+        ) : (
+          <p className="mt-1.5 text-[13px] text-white/70">You're all caught up. A good day to reach out to someone new.</p>
+        )}
+        <Link to="/compose" className="mt-4 inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-[12.5px] font-semibold text-white shadow-[0_8px_22px_-8px_var(--p-warm)] transition hover:brightness-110" style={{ background: "var(--ws-orange)" }}>
+          <Plus size={14} /> New email
+        </Link>
+      </div>
+      <div className="flex flex-col items-end gap-2">
+        <div className="flex items-center">
+          {recent.length > 4 && <span className="mr-1 text-[11px] text-white/60">+{recent.length - 4}</span>}
+          {recent.map((c, i) => <span key={c.email} className="rounded-full ring-2 ring-[var(--p-deep-2)]" style={{ marginLeft: i ? -10 : 0 }}><Avatar name={c.name} size={38} /></span>)}
         </div>
-      )}
+        <span className="flex items-center gap-1.5 rounded-full bg-white/10 px-2.5 py-1 text-[11px] text-white/80">
+          <i className="h-1.5 w-1.5 rounded-full bg-[var(--p-strong-2)]" /> {stats.thisWeek.replies} {stats.thisWeek.replies === 1 ? "reply" : "replies"} this week
+        </span>
+      </div>
     </section>
   );
 }
