@@ -21,9 +21,11 @@ A private web app for Vonn's internship and networking outreach: write and send 
 |---|---|---|---|
 | `outreach-dashboard-mxno` | `main` | live site | Real app. Production deploys cost credits. |
 | `outreach-dashboard-mxno` | `preview` | branch deploy | Main site's preview. |
-| `outreach-dashboard-setup-test` | `demo` | https://demo--outreach-dashboard-setup-test.netlify.app | Demo with fake data, for presenting. |
+| `outreach-dashboard-setup-test` | `demo` | https://demo--outreach-dashboard-setup-test.netlify.app | Test site in REAL mode since 14 Nov 2026: real accounts, real sending, its own storage (separate from the live site). |
 
-- On the test project, `VITE_DEMO=true` is set for branch deploys only and `VITE_ONBOARDING_ALWAYS=true` is set everywhere.
+- On the test project, `VITE_DEMO` was removed on 14 Nov 2026, so the `demo` branch now builds the real app: first visit runs Setup, keys pasted there are stored encrypted in that project's Blobs, and Gmail really sends. To get the fake-data demo back, set `VITE_DEMO=true` for branch deploys again and push. `VITE_ONBOARDING_ALWAYS` is still set there but no code reads it any more.
+- Scheduled functions (queued sends, automation) only run on a project's production deploy, so they do not fire on this branch deploy.
+- Gmail sign-in on the test site needs `https://demo--outreach-dashboard-setup-test.netlify.app/api/gmail/callback` added as a redirect URI in the Google client.
 - Both Netlify projects are behind Netlify team SSO.
 - Branch deploys and deploy previews cost no credits. Production deploys cost 15 credits each.
 
