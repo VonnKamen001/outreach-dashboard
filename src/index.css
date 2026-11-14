@@ -671,6 +671,8 @@ body {
 .isl-nav a:hover { color: #fff; background: rgb(255 255 255 / 0.1); }
 .isl-nav a:active { scale: .94; }
 .isl-nav a[aria-current="page"] { color: #111b3d; background: #fff; box-shadow: 0 4px 14px -6px rgb(0 0 0 / 0.5); }
+/* the count badges stay light blue, whatever colour the island is glowing */
+.isl-nav .isl-count { background: #a9c4ff; color: #111b3d; }
 .isl-nav a:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 /* open face */
 .isl-panel {
