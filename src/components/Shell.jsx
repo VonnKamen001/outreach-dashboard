@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { BarChart3, Building2, CalendarDays, Columns3, Compass, CircleHelp, Download, FileText, Inbox, LogOut, Moon, Plus, Search, Send, Settings, Sun, Sunrise, Trophy, Users, Zap } from "lucide-react";
+import { Compass, CircleHelp, Download, FileText, LogOut, Moon, Plus, Search, Send, Settings, Sun, Trophy } from "lucide-react";
 import { hobbyPath, myHobbies } from "../lib/hobbies.js";
 import { NAV_GROUPS } from "../lib/nav.js";
 import { useTheme } from "../lib/theme.js";
@@ -59,75 +59,6 @@ function NavPill({ navRef, pathname }) {
   return <span aria-hidden className={`nav-pill ${pos.ready ? "is-ready" : ""} ${pos.dir}`} style={{ top: pos.top, bottom: pos.bottom }} />;
 }
 
-// Workspace look, top bar: brand, the main pages as tabs, and quick controls on the right.
-// The white tab highlight stretches sideways: its leading edge runs ahead and the trailing edge catches up.
-const TOP_TABS = [
-  { to: "/dashboard", label: "Overview", icon: Sunrise, badge: "today" },
-  { to: "/replies", label: "Replies", icon: Inbox, badge: "owe" },
-  { to: "/pipeline", label: "Pipeline", icon: Columns3 },
-  { to: "/contacts", label: "Contacts", icon: Users },
-  { to: "/firms", label: "Firms", icon: Building2 },
-  { to: "/calendar", label: "Calendar", icon: CalendarDays },
-  { to: "/analytics", label: "Analytics", icon: BarChart3 },
-  { to: "/automation", label: "Automation", icon: Zap },
-];
-
-function TabPill({ navRef, pathname }) {
-  const [pos, setPos] = useState(null);
-  const prev = useRef(null);
-  const place = () => {
-    const nav = navRef.current;
-    const el = nav?.querySelector('a[aria-current="page"]');
-    if (!el) { setPos(null); prev.current = null; return; }
-    const left = el.offsetLeft, right = nav.scrollWidth - (left + el.offsetWidth);
-    const dir = prev.current == null ? "" : left > prev.current ? "going-right" : left < prev.current ? "going-left" : "";
-    prev.current = left;
-    setPos((p) => ({ left, right, dir, ready: p != null }));
-  };
-  useLayoutEffect(place, [pathname]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => {
-    const ro = new ResizeObserver(() => place());
-    if (navRef.current) ro.observe(navRef.current);
-    return () => ro.disconnect();
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  if (!pos) return null;
-  return <span aria-hidden className={`tab-pill ${pos.ready ? "is-ready" : ""} ${pos.dir}`} style={{ left: pos.left, right: pos.right }} />;
-}
-
-function TopBar({ pathname, counts, light, toggle, onLogout, initials, first, islandSlot }) {
-  const tabsRef = useRef(null);
-  return (
-    <header className="ws-top hidden lg:flex">
-      <Link to="/dashboard" className="flex shrink-0 items-center gap-2.5 pr-2">
-        <span className="grid h-9 w-9 place-items-center rounded-[11px] bg-white text-[var(--p-deep)]"><Logo size={20} /></span>
-        <span className="leading-tight">
-          <span className="block text-[14px] font-semibold text-white">{first ? `${first}'s Outreach` : "Outreach"}</span>
-          <span className="block text-[10.5px] text-white/55">Internship season</span>
-        </span>
-      </Link>
-      <nav ref={tabsRef} className="ws-tabs" aria-label="Main">
-        <TabPill navRef={tabsRef} pathname={pathname} />
-        {TOP_TABS.map(({ to, label, icon: Icon, badge }) => (
-          <NavLink key={to} to={to} end title={label}>
-            <Icon size={14} className="shrink-0" />
-            <span className="hidden xl:inline">{label}</span>
-            {counts[badge] > 0 && <span className="ws-count">{counts[badge]}</span>}
-          </NavLink>
-        ))}
-      </nav>
-      <div className="ml-auto flex shrink-0 items-center gap-1.5">
-        {/* the island sits here; it is drawn by <Island>, which floats above so it can stretch open */}
-        <span ref={islandSlot} className="isl-slot" aria-hidden />
-        <button onClick={toggle} className="ws-top-ico" aria-label={light ? "Dark mode" : "Light mode"} title={light ? "Dark mode" : "Light mode"}>
-          {light ? <Moon size={16} /> : <Sun size={16} />}
-        </button>
-        {onLogout && <button onClick={onLogout} className="ws-top-ico" aria-label="Log out" title="Log out"><LogOut size={16} /></button>}
-        <Link to="/settings" aria-label="Settings" className="ml-1 grid h-9 w-9 place-items-center rounded-full bg-[var(--ws-mint)] text-[11px] font-semibold text-[var(--p-deep)] ring-2 ring-white/20">{initials}</Link>
-      </div>
-    </header>
-  );
-}
-
 // Workspace look, left rail: quick actions.
 const QUICK = [
   { to: "/compose", label: "New email", icon: Plus, primary: true },
@@ -141,6 +72,7 @@ const QUICK = [
 function QuickRail({ onSearch, onShortcuts }) {
   return (
     <div className="ws-rail hidden lg:flex" aria-label="Quick actions">
+      <Link to="/dashboard" className="ws-logo" aria-label="Overview"><Logo size={18} /><span className="ws-tip">Overview</span></Link>
       <button onClick={onSearch} className="ws-ico" aria-label="Search">
         <Search size={16} /><span className="ws-tip">Search · ⌘K</span>
       </button>
@@ -225,7 +157,6 @@ function HobbiesFlyout() {
 
 export default function Shell({ children, onLogout }) {
   const navRef = useRef(null);
-  const islandSlot = useRef(null);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const look = useLook();
   const studio = look === "studio";
@@ -240,8 +171,8 @@ export default function Shell({ children, onLogout }) {
 
   return (
     <div className="shell-wrap mx-auto flex min-h-screen max-w-[1560px] flex-col gap-4 px-4 py-4 lg:flex-row lg:items-start lg:gap-5 lg:p-6">
-      {workspace && <TopBar pathname={pathname} counts={counts} light={light} toggle={toggle} onLogout={onLogout} initials={initials} first={first} islandSlot={islandSlot} />}
-      <Island slotRef={islandSlot} light={light} toggleTheme={toggle} onShortcuts={() => setShortcutsOpen(true)} />
+      {/* the island is the top of the page in the workspace look: page links, status, messages and quick tools */}
+      <Island light={light} toggleTheme={toggle} onShortcuts={() => setShortcutsOpen(true)} onLogout={onLogout} />
       {workspace && <QuickRail onSearch={() => setPalette(true)} onShortcuts={() => setShortcutsOpen(true)} />}
       {/* Sidebar (desktop) */}
       <aside className={`${workspace ? "!hidden" : ""} shell-sidebar panel sticky top-6 hidden max-h-[calc(100vh-3rem)] w-56 shrink-0 flex-col overflow-y-auto rounded-[26px] p-3 lg:flex`}>

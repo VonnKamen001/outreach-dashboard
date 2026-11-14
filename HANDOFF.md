@@ -37,12 +37,14 @@ A private web app for Vonn's internship and networking outreach: write and send 
 
 ## Recently built (newest first)
 - **The island** (`src/components/Island.jsx`, logic in `src/lib/island.js`, styles under "The island" in `src/index.css`):
-  - A glass pill in the top bar's right side (it floats at the bottom centre on phones, in the other looks, and while a drawer or dialog is open). Click it, or press `I`, and it springs open into a control centre.
-  - Sections: Home (needs you, this week's goal, focus), Needs you (reply / follow up), Focus (a real timer, saved in `localStorage`), Up next (calendar), Actions.
-  - It replaced the old toast: every `notify()` message, with Undo, now shows in the pill. `Toast.jsx` is gone.
+  - It IS the top of the page in the workspace look. The old navy top bar is gone. A glass pill hangs at the top centre with Scout, a small bot face (antenna and two eyes that follow the pointer, blink, and change with mood: idle, alert, focus, good, bad, open).
+  - Three states: pill (bot plus a rotating fact) → point at it and it stretches into the main page links (Overview, Replies, Pipeline, …) → click it, or press `I`, and it opens into the control centre, which also has the page links.
+  - On phones, in the other looks, and while a drawer or dialog is open, it floats at the bottom centre and has no page links (those layouts keep their own navigation).
+  - Sections: Home (needs you, this week's goal, focus), Needs you (reply / follow up), Focus (a real timer, saved in `localStorage`), Up next (calendar), Actions (includes dark mode and Log out).
+  - It replaced the old toast: every `notify()` message, with Undo, shows in the pill. `Toast.jsx` is gone.
   - Sound effects are synthesised with Web Audio, off by default, toggled inside the island and remembered on the device.
   - The morph uses a small spring in `island.js`, not framer-motion, so it can be interrupted mid-flight. It honours reduced motion.
-  - `Shell.jsx` renders `<span class="isl-slot">` in the top bar; the island measures that slot to know where to sit. Below 1440px wide the slot is narrow and the pill shows only its orb and a count until hovered.
+  - The logo moved to the top of the left rail.
 - **School sports → High school:** if a team has a MaxPreps link saved, its card shows the record, league place, rankings, streak, last game, next 3 games and all results. `netlify/functions/feeds.mjs` (`kind=maxpreps`) reads the `__NEXT_DATA__` JSON on the team's MaxPreps schedule page, cached 30 min. This is fragile: it breaks if MaxPreps changes its site. UI: `MaxPrepsLive` in `src/pages/hobbies/SchoolSports.jsx`.
 - **Sports betting** (`Betting.jsx`): live ESPN lines (moneyline, spread, total) plus a pick tracker. ESPN's scoreboard rejects date ranges, so it fetches one day at a time.
 - **College sports** via ESPN: 13 sports, listed in `src/lib/leagues.js`.
