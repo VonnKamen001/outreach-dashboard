@@ -3,7 +3,7 @@
 // Click the bot (or press I) and it stretches open into a control centre. Everything it shows is real dashboard state:
 // who needs a reply, this week's goal, upcoming events, a focus timer, and whatever just happened
 // (sent, moved, saved, failed), which used to appear as a separate toast.
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import {
   AlertCircle, ArrowUpRight, BarChart3, Building2, CalendarDays, Check, CircleHelp, Columns3, Download, FileText, Home, Inbox, LogOut, MessageCircle, Moon, Music,
@@ -12,7 +12,7 @@ import {
 import { useOutreach } from "../lib/data.jsx";
 import { NAV_GROUPS } from "../lib/nav.js";
 import { useLook } from "../lib/look.js";
-import { fmtDate, timeAgo, todayYMD } from "../lib/stats.js";
+import { fmtDate, gmailThreadUrl, timeAgo, todayYMD } from "../lib/stats.js";
 import { clock, focusTimer, playSound, releaseAudio, setSound, soundSupported, useClickSounds, useFocus, useReducedMotionPref, useSound, useSpringValues } from "../lib/island.js";
 import { music, songTime, useMusic } from "../lib/music.js";
 import { spotify, spotifySeconds, useSpotify } from "../lib/spotify.js";
@@ -387,11 +387,49 @@ function MusicModule({ player, sp }) {
 
 // Talk to Scout. It answers from your dashboard and can open drafts, start the timer or open a page.
 // It never sends email: anything it prepares waits for you.
-const ASK_FIRST = ["Who's waiting on me?", "What should I do first?", "Start a 25-minute focus session"];
-function ScoutModule({ chat, onAsk, mood }) {
+const ASK_FIRST = ["Brief me on today", "Who's waiting on me?", "Draft my follow-ups"];
+// An email Scout wrote. You can change it here; saving puts it in your Gmail drafts, in that conversation. Nothing sends.
+function DraftCard({ d, account, notify }) {
+  const done = d.state === "saved", saving = d.state === "saving";
+  const [copied, setCopied] = useState(false);
+  const rows = Math.min(9, Math.max(5, d.body.split("\n").length + Math.floor(d.body.length / 90)));
+  const save = async () => { if (await scout.saveDraft(d.id)) notify(`Draft saved in Gmail for ${d.name.split(" ")[0]}`); };
+  const copy = async () => { try { await navigator.clipboard.writeText(d.body); setCopied(true); setTimeout(() => setCopied(false), 1600); } catch {} };
+  return (
+    <div className="isl-draft" data-state={d.state}>
+      <div className="isl-draft-head">
+        <span>{d.kind === "reply" ? "Reply" : "Follow-up"} to {d.name}</span>
+        {done && <span className="isl-did"><Check size={11} strokeWidth={2.6} />In your Gmail drafts</span>}
+      </div>
+      <textarea value={d.body} rows={rows} readOnly={done || saving} onChange={(e) => scout.editDraft(d.id, e.target.value)} aria-label={`Email to ${d.name}`} spellCheck="true" />
+      {d.error && <p role="alert" className="isl-draft-error">{d.error}</p>}
+      <div className="isl-draft-foot">
+        {done ? (
+          d.threadId ? <a className="isl-chip" href={gmailThreadUrl(d.threadId, account)} target="_blank" rel="noreferrer">Open in Gmail to send</a> : <span className="isl-sub">Open Gmail to send it.</span>
+        ) : (
+          <>
+            <button type="button" className="isl-chip is-solid" data-snd="success" onClick={save} disabled={saving || !d.body.trim()}>{saving ? "Saving…" : "Save to Gmail drafts"}</button>
+            <button type="button" className="isl-chip" onClick={copy}>{copied ? "Copied" : "Copy"}</button>
+            <button type="button" className="isl-link" onClick={() => scout.dismissDraft(d.id)} disabled={saving}>Dismiss</button>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function ScoutModule({ chat, onAsk, mood, account, notify }) {
   const [text, setText] = useState("");
   const log = useRef(null), field = useRef(null);
-  useEffect(() => { log.current?.scrollTo({ top: log.current.scrollHeight }); }, [chat.messages.length, chat.busy]);
+  useEffect(() => {
+    const box = log.current;
+    if (!box) return;
+    // New emails to review: start at Scout's message so the first one is in view, not the last.
+    const newest = chat.messages[chat.messages.length - 1];
+    const bubbles = box.querySelectorAll(".isl-msg.is-assistant:not(.is-waiting)");
+    const start = !chat.busy && newest?.drafts?.length ? bubbles[bubbles.length - 1] : null;
+    box.scrollTo({ top: start ? start.offsetTop - box.offsetTop : box.scrollHeight });
+  }, [chat.messages.length, chat.busy]);
   const send = (value) => { const q = (value ?? text).trim(); if (!q || chat.busy) return; setText(""); onAsk(q); field.current?.focus(); };
   return (
     <div className="isl-scout">
@@ -400,18 +438,27 @@ function ScoutModule({ chat, onAsk, mood }) {
           <Bot mood={mood} size="lg" />
           <div>
             <p className="isl-song">Ask Scout</p>
-            <p className="isl-sub">It answers from your dashboard and can open a reply draft, start the timer or take you to a page. It never sends an email for you.{SCOUT_DEMO ? " This is the demo, so it knows a short list of things." : ""}</p>
+            <p className="isl-sub">It answers from your dashboard, briefs you on the day, and writes replies and follow-ups for you to review. It never sends an email for you.{SCOUT_DEMO ? " This is the demo, so it knows a short list of things." : ""}</p>
           </div>
         </div>
       ) : (
         <div ref={log} className="isl-chat" role="log" aria-label="Conversation with Scout" aria-live="polite">
           {chat.messages.map((m, i) => (
-            <div key={i} className={`isl-msg is-${m.role} ${m.error ? "is-error" : ""}`}>
-              <p>{m.content}</p>
-              {m.did?.map((line) => <span key={line} className="isl-did"><Check size={11} strokeWidth={2.6} />{line}</span>)}
-            </div>
+            <Fragment key={i}>
+              <div className={`isl-msg is-${m.role} ${m.error ? "is-error" : ""}`}>
+                <p>{m.content}</p>
+                {m.did?.map((line) => <span key={line} className="isl-did"><Check size={11} strokeWidth={2.6} />{line}</span>)}
+              </div>
+              {m.drafts?.filter((d) => d.state !== "dismissed").map((d) => <DraftCard key={d.id} d={d} account={account} notify={notify} />)}
+              {m.drafts?.filter((d) => d.state === "new").length > 1 && (
+                <button type="button" className="isl-chip is-solid isl-save-all" data-snd="success"
+                  onClick={async () => { const n = await scout.saveDrafts(m.drafts.filter((d) => d.state === "new").map((d) => d.id)); if (n) notify(`${n} ${n === 1 ? "draft" : "drafts"} saved in Gmail`); }}>
+                  Save all {m.drafts.filter((d) => d.state === "new").length} to Gmail drafts
+                </button>
+              )}
+            </Fragment>
           ))}
-          {chat.busy && <div className="isl-msg is-assistant is-waiting" aria-label="Scout is thinking"><i /><i /><i /></div>}
+          {chat.busy && <div className="isl-msg is-assistant is-waiting" aria-label={chat.working || "Scout is thinking"}><i /><i /><i />{chat.working && <span>{chat.working}</span>}</div>}
         </div>
       )}
       {chat.messages.length === 0 && (
@@ -762,7 +809,10 @@ export default function Island({ light, toggleTheme, onShortcuts, onLogout }) {
       setTimeout(() => { close(); outreach.openDraft(person.email); }, 900);
       return `Opened a reply draft to ${person.name}`;
     }
-    if (name === "draft_follow_up") { setTimeout(() => go(composeLink(person)), 900); return `Opened a follow-up to ${person.name} in Compose`; }
+    if (name === "write_email") {
+      const text = String(input.body || "").trim();
+      return text ? { draft: { email: person.email, name: person.name, kind: input.kind === "reply" ? "reply" : "follow_up", body: text.slice(0, 2500) } } : "";
+    }
     if (name === "open_contact") { setTimeout(() => { close(); outreach.openContact(person.email); }, 900); return `Opened ${person.name}`; }
     return "";
   };
@@ -825,7 +875,7 @@ export default function Island({ light, toggleTheme, onShortcuts, onLogout }) {
           </div>
           <div key={`${tab}-${opens}`} className="isl-body" data-dir={dir} role="tabpanel" id={`island-${tab}`} aria-labelledby={`island-tab-${tab}`}>
             {tab === "home" && <HomeModule data={data} focus={focus} go={go} setTab={setTab} close={close} />}
-            {tab === "scout" && <ScoutModule chat={chat} onAsk={askScout} mood={mood} />}
+            {tab === "scout" && <ScoutModule chat={chat} onAsk={askScout} mood={mood} account={outreach.gmail?.email} notify={outreach.notify} />}
             {tab === "inbox" && <InboxModule data={data} go={go} close={close} />}
             {tab === "focus" && <FocusModule focus={focus} />}
             {tab === "music" && <MusicModule player={player} sp={sp} />}

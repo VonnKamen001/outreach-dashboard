@@ -228,6 +228,7 @@ export const demoApi = {
     return { messages: msgs };
   },
   scout: async (payload) => { await wait(650); return demoScout(payload); },
+  scoutDraft: async () => { await wait(450); return { ok: true, threadId: null }; },
   explain: async ({ subject = "", body = "" } = {}) => {
     await wait(700);
     const call = /call|chat|minutes/i.test(body);

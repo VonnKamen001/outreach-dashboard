@@ -338,6 +338,32 @@ export async function lastIncoming(threadId, myEmail) {
   };
 }
 
+// A whole conversation as plain text, oldest first, for Scout to read before it writes.
+export async function threadText(threadId, myEmail, max = 3500) {
+  const me = myEmail.toLowerCase();
+  const t = await gmailFetch(`/threads/${threadId}?format=full`);
+  const msgs = (t.messages || []).slice().sort((a, b) => Number(a.internalDate) - Number(b.internalDate));
+  const parts = msgs.filter((m) => !BOUNCE.test(header(m, "From"))).map((m) => {
+    const mine = header(m, "From").toLowerCase().includes(me);
+    const day = new Date(Number(m.internalDate)).toISOString().slice(0, 10);
+    return `${mine ? "YOU" : nameOf(header(m, "From"))} (${day}):\n${trimQuoted(plainText(m.payload)).slice(0, 1400)}`;
+  });
+  // Keep the newest messages when the conversation is long.
+  let out = "";
+  for (const part of parts.reverse()) { if (out.length + part.length > max) break; out = `${part}\n\n${out}`; }
+  return { subject: header(msgs[0], "Subject"), text: out.trim() || parts[0]?.slice(0, max) || "" };
+}
+
+// What a new message needs to land at the end of a conversation.
+export async function threadTail(threadId) {
+  const fields = ["Subject", "Message-ID", "References"].map((h) => `metadataHeaders=${h}`).join("&");
+  const t = await gmailFetch(`/threads/${threadId}?format=metadata&${fields}`);
+  const msgs = (t.messages || []).slice().sort((a, b) => Number(a.internalDate) - Number(b.internalDate));
+  const last = msgs[msgs.length - 1];
+  if (!last) return null;
+  return { subject: header(msgs[0], "Subject") || header(last, "Subject"), messageId: header(last, "Message-ID") || header(last, "Message-Id"), references: header(last, "References") };
+}
+
 export async function createDraft({ threadId, to, subject, text, inReplyTo, references }) {
   const saved = await connection();
   if (!saved) throw new GmailError("Gmail isn't connected yet. Connect it in Settings.", "not_connected", 409);

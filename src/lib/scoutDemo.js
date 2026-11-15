@@ -5,6 +5,10 @@ const find = (text, people) => people.filter((c) => { const first = c.name.split
 const when = (e) => { const [y, m, d] = e.date.split("-").map(Number); const [h, min] = (e.time || "").split(":").map(Number);
   const day = new Date(y, m - 1, d).toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric" });
   return e.time ? `${day} at ${((h + 11) % 12) + 1}:${String(min).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}` : day; };
+const followUp = (c, me) => [`Hi ${c.name.split(" ")[0]},`, "",
+  `I wanted to follow up on my note${c.subject ? ` about "${c.subject}"` : ""} from ${c.daysSinceYourEmail ? `${c.daysSinceYourEmail} days ago` : "earlier"}. I know this is a busy stretch${c.firm ? ` at ${c.firm}` : ""}, so no worries if it slipped by.`, "",
+  `I'm still very interested in hearing how you got started${c.firm ? ` at ${c.firm}` : ""}. If you have 15 minutes in the next couple of weeks, I'd be grateful for a quick call at whatever time suits you.`, "",
+  "Best,", me || "Alex"].join("\n");
 const PAGES = ["overview", "replies", "pipeline", "contacts", "firms", "calendar", "analytics", "automation", "compose", "templates", "settings"];
 
 export function demoScout({ messages = [], snapshot = {} }) {
@@ -25,10 +29,23 @@ export function demoScout({ messages = [], snapshot = {} }) {
     return say(`Who should I draft a reply to? Waiting on you: ${names(needReply, 4)}.`);
   }
   if (/follow/.test(text) && /\b(draft|write|send|do|start)\b/.test(text)) {
-    const who = find(text, followUps);
-    if (who.length === 1) return say(`I've opened a follow-up to ${who[0].name} in Compose. Nothing is sent until you send it.`, [{ name: "draft_follow_up", input: { email: who[0].email } }]);
-    if (!followUps.length) return say("Nobody is due a follow-up right now.");
-    return say(`Who should I follow up with? Due now: ${names(followUps, 4)}.`);
+    const anyone = find(text, contacts).map((c) => followUps.find((f) => f.email === c.email) || c);
+    if (!anyone.length && !followUps.length) return say("Nobody is due a follow-up right now.");
+    const named = anyone;
+    const who = (named.length ? named : followUps).slice(0, 3);
+    const left = (named.length ? named : followUps).length - who.length;
+    return say(`I wrote ${who.length === 1 ? `a follow-up to ${who[0].name}` : `${who.length} follow-ups`}. ${who.length === 1 ? "It's" : "They're"} below: edit anything, then save to your Gmail drafts. Nothing is sent from here.${left > 0 ? ` ${left} more ${left === 1 ? "is" : "are"} due; ask me for the rest when you're ready.` : ""}`,
+      who.map((c) => ({ name: "write_email", input: { email: c.email, kind: "follow_up", body: followUp(c, snapshot.user) } })));
+  }
+
+  if (/brief|summar|catch me up|morning|rundown/.test(text)) {
+    const lines = [];
+    if (needReply.length) lines.push(`${needReply.length} waiting on a reply. ${needReply[0].name} has waited longest, ${needReply[0].days} days.`);
+    if (followUps.length) lines.push(`${followUps.length} due a follow-up, starting with ${names(followUps, 2)}.`);
+    if (upcoming[0]) lines.push(`Next on your calendar: ${upcoming[0].title}, ${when(upcoming[0])}.`);
+    lines.push(`This week: ${week.sent} of ${week.goal} emails sent, ${week.replies} ${week.replies === 1 ? "reply" : "replies"}, ${week.calls} ${week.calls === 1 ? "call" : "calls"} booked.`);
+    lines.push(needReply[0] ? `Do first: answer ${needReply[0].name}.` : followUps[0] ? `Do first: follow up with ${followUps[0].name}.` : "Do first: reach out to someone new.");
+    return say(lines.join("\n"));
   }
 
   if (/first|should i do|plan|priorit|today/.test(text)) {
@@ -44,5 +61,5 @@ export function demoScout({ messages = [], snapshot = {} }) {
   if (/week|sent|many|goal|rate|stats|numbers/.test(text)) return say(`This week you've sent ${week.sent} of ${week.goal} emails, with ${week.replies} ${week.replies === 1 ? "reply" : "replies"} (${week.replyRate}%) and ${week.calls} ${week.calls === 1 ? "call" : "calls"} booked.`);
   const person = find(text, contacts)[0];
   if (person) return say(`${person.name}${person.firm ? ` is at ${person.firm}` : ""} and is in the "${person.stage}" stage.`, [{ name: "open_contact", input: { email: person.email } }]);
-  return say("This is the demo, so I only know a few things: who's waiting on you, follow-ups, this week's numbers, your calendar, and I can start a focus session, open a page or open a reply draft.");
+  return say("This is the demo, so I only know a few things: who's waiting on you, follow-ups, this week's numbers, your calendar, and I can brief you on today, write your follow-ups, start a focus session, open a page or open a reply draft.");
 }
