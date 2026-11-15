@@ -17,7 +17,8 @@ export async function keyInfo(service) {
 }
 export const removeKey = (service) => remove(path(service));
 
-// The AI key can come from Netlify's settings or from setup.
+// The AI key. One pasted into the dashboard's Settings wins, so anyone using the dashboard can replace a key
+// that stopped working without touching the hosting account. The site's own key (ANTHROPIC_API_KEY) is the fallback.
 export async function anthropicKey() {
-  return process.env.ANTHROPIC_API_KEY || (await getKey("anthropic"));
+  return (await getKey("anthropic").catch(() => null)) || process.env.ANTHROPIC_API_KEY || null;
 }

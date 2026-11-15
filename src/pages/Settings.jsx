@@ -222,7 +222,7 @@ function HobbySettings() {
 
 const KEY_SERVICES = [
   { id: "apollo", name: "Apollo", what: "Finds work emails in Compose. Each lookup uses Apollo credits.", href: "https://developer.apollo.io/#/keys", where: "Apollo → Settings → Integrations → API Keys" },
-  { id: "anthropic", name: "AI email breakdowns", what: "Plain-language summary of each email you write.", href: "https://console.anthropic.com/settings/keys", where: "console.anthropic.com → API keys" },
+  { id: "anthropic", name: "AI (Scout and email breakdowns)", what: "Lets Scout answer and write drafts, and adds a plain-language summary of each email you write.", href: "https://console.anthropic.com/settings/keys", where: "console.anthropic.com → API keys" },
 ];
 
 function OtherConnections() {
@@ -248,21 +248,21 @@ function OtherConnections() {
             <div className="flex items-center justify-between gap-3">
               <div className="min-w-0">
                 <p className="text-[13px] font-medium">{svc.name}</p>
-                <p className="muted text-[12px]">{info?.connected ? (info.viaSettings ? "On (set in Netlify)" : `Connected, key ending ${info.last4}`) : svc.what}</p>
+                <p className="muted text-[12px]">{info?.connected ? (info.viaSettings ? "On, using the key built into this site. If it stops working, paste your own below." : `Connected with your key ending ${info.last4}`) : svc.what}</p>
               </div>
               {info?.connected && !info.viaSettings && (
                 <button disabled={busy === svc.id} onClick={() => act(svc.id, () => api.disconnectKey(svc.id))} className="tile rounded-full px-3 py-1 text-[11px]">Disconnect</button>
               )}
             </div>
-            {c && !info?.connected && (
+            {c && (!info?.connected || info.viaSettings) && (
               <p className="faint text-[11px]">Get a key at <a href={svc.href} target="_blank" rel="noreferrer" className="underline">{svc.href.replace(/^https:\/\//, "").replace(/\/$/, "")}</a>{svc.id === "apollo" ? ". Click Create new key and turn on Set as master key." : ""}</p>
             )}
-            {c && !info?.connected && (
+            {c && (!info?.connected || info.viaSettings) && (
               <div className="flex gap-2">
                 <input type="password" autoComplete="off" value={keys[svc.id] || ""} onChange={(e) => setKeys((k) => ({ ...k, [svc.id]: e.target.value }))}
                   placeholder={`Paste key from ${svc.where}`} className="tile min-w-0 flex-1 rounded-xl px-3 py-2 text-[12px] outline-none" />
                 <button disabled={!keys[svc.id]?.trim() || busy === svc.id} onClick={() => act(svc.id, () => api.connectKey(svc.id, keys[svc.id]))}
-                  className="rounded-full bg-accent px-4 py-1.5 text-[12px] font-medium text-white disabled:opacity-40">{busy === svc.id ? "Checking…" : "Connect"}</button>
+                  className="rounded-full bg-accent px-4 py-1.5 text-[12px] font-medium text-white disabled:opacity-40">{busy === svc.id ? "Checking…" : info?.viaSettings ? "Use my key" : "Connect"}</button>
               </div>
             )}
             {err[svc.id] && <p className="text-[12px] text-red-300">{err[svc.id]}</p>}

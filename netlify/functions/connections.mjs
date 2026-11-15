@@ -43,7 +43,8 @@ async function status(req) {
       calendar: hasScope(saved, SCOPE.calendar), drafts: hasScope(saved, SCOPE.drafts),
     },
     apollo, brave,
-    anthropic: process.env.ANTHROPIC_API_KEY ? { connected: true, viaSettings: true } : anthropic,
+    // Your own key, if you pasted one, is the one in use; otherwise the site's built-in key, if it has one.
+    anthropic: anthropic.connected ? { ...anthropic, hasFallback: Boolean(process.env.ANTHROPIC_API_KEY) } : process.env.ANTHROPIC_API_KEY ? { connected: true, viaSettings: true } : anthropic,
   };
 }
 
