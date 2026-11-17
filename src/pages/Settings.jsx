@@ -223,6 +223,7 @@ function HobbySettings() {
 const KEY_SERVICES = [
   { id: "apollo", name: "Apollo", what: "Finds work emails in Compose. Each lookup uses Apollo credits.", href: "https://developer.apollo.io/#/keys", where: "Apollo → Settings → Integrations → API Keys" },
   { id: "anthropic", name: "AI (Scout and email breakdowns)", what: "Lets Scout answer and write drafts, and adds a plain-language summary of each email you write.", href: "https://console.anthropic.com/settings/keys", where: "console.anthropic.com → API keys" },
+  { id: "musixmatch", name: "Lyrics (Musixmatch)", what: "Shows the words to the song playing in the island. The free key shows part of each song; a paid Musixmatch plan shows all of it.", href: "https://developer.musixmatch.com", where: "developer.musixmatch.com → your account → API key" },
 ];
 
 function OtherConnections() {

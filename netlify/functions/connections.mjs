@@ -1,5 +1,5 @@
 // GET  /api/connections → what's connected (Gmail, Apollo, AI).
-// POST /api/connections {service:"apollo"|"anthropic", action:"connect", key} → checks the key, then saves it encrypted.
+// POST /api/connections {service:"apollo"|"anthropic"|"brave"|"musixmatch", action:"connect", key} → checks the key, then saves it encrypted.
 // POST /api/connections {service, action:"disconnect"}
 import { SCOPE, connection, googleCreds, hasScope, redirectUri, removeGoogleCreds, saveGoogleCreds } from "./_lib/gmail.mjs";
 import { keyInfo, removeKey, saveKey } from "./_lib/keys.mjs";
@@ -29,12 +29,23 @@ async function checkBrave(key) {
   return null;
 }
 
-const CHECKS = { apollo: checkApollo, anthropic: checkAnthropic, brave: checkBrave };
+// Musixmatch answers every call with HTTP 200 and puts the real status inside the reply.
+async function checkMusixmatch(key) {
+  const res = await fetch(`https://api.musixmatch.com/ws/1.1/chart.artists.get?page=1&page_size=1&country=us&format=json&apikey=${encodeURIComponent(key)}`).catch(() => null);
+  if (!res) return "Musixmatch couldn't be reached. Try again in a minute.";
+  const code = (await res.json().catch(() => ({})))?.message?.header?.status_code;
+  if (code === 401) return "Musixmatch didn't accept that key. Copy it from your account at developer.musixmatch.com.";
+  if (code === 402) return null; // valid key, today's limit used up
+  if (code !== 200) return `Musixmatch had a problem (code ${code ?? res.status}). Try again in a minute.`;
+  return null;
+}
+
+const CHECKS = { apollo: checkApollo, anthropic: checkAnthropic, brave: checkBrave, musixmatch: checkMusixmatch };
 
 async function status(req) {
   const google = await googleCreds();
   const saved = google ? await connection() : null;
-  const [apollo, anthropic, brave] = await Promise.all([keyInfo("apollo"), keyInfo("anthropic"), keyInfo("brave")]);
+  const [apollo, anthropic, brave, musixmatch] = await Promise.all([keyInfo("apollo"), keyInfo("anthropic"), keyInfo("brave"), keyInfo("musixmatch")]);
   return {
     gmail: {
       configured: Boolean(google), viaSettings: Boolean(google?.viaSettings),
@@ -42,7 +53,7 @@ async function status(req) {
       connected: Boolean(saved), email: saved?.email || null, redirectUri: redirectUri(req),
       calendar: hasScope(saved, SCOPE.calendar), drafts: hasScope(saved, SCOPE.drafts),
     },
-    apollo, brave,
+    apollo, brave, musixmatch,
     // Your own key, if you pasted one, is the one in use; otherwise the site's built-in key, if it has one.
     anthropic: anthropic.connected ? { ...anthropic, hasFallback: Boolean(process.env.ANTHROPIC_API_KEY) } : process.env.ANTHROPIC_API_KEY ? { connected: true, viaSettings: true } : anthropic,
   };

@@ -128,6 +128,7 @@ const connections = () => ({
   gmail: { configured: true, viaSettings: true, clientIdEnd: "demo01", connected: true, email: ME, calendar: true, drafts: true, redirectUri: `${location.origin}/api/gmail/callback` },
   apollo: db.keys.apollo ? { connected: true, connectedAt: iso(ago(20)), last4: "9f2a" } : { connected: false },
   brave: db.keys.brave ? { connected: true, connectedAt: iso(ago(12)), last4: "c41d" } : { connected: false },
+  musixmatch: db.keys.musixmatch ? { connected: true, connectedAt: iso(ago(3)), last4: "a91c" } : { connected: false },
   anthropic: db.keys.anthropic ? { connected: true, connectedAt: iso(ago(20)), last4: "7b0e" } : { connected: false },
 });
 
@@ -249,6 +250,8 @@ export const demoApi = {
   connections: async () => { await wait(100); return connections(); },
   connectGoogle: async () => { await wait(300); return connections(); },
   connectKey: async (service) => { await wait(300); db.keys[service] = true; return connections(); },
+  // The demo has no Musixmatch account, so it never shows real lyrics.
+  lyrics: async () => { await wait(300); throw Object.assign(new Error("The demo can't show lyrics. On your own dashboard, add a Musixmatch key in Settings."), { code: "demo" }); },
   disconnectKey: async (service) => { db.keys[service] = false; return connections(); },
   findEmail: async (p = {}) => {
     await wait(600);

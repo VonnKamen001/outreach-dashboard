@@ -820,6 +820,12 @@ a.isl-chip { text-decoration: none; }
 .isl-bot[data-mood="think"] .isl-bot-eye { translate: 0 -2px; }
 
 /* music */
+.isl-lyrics { display: flex; flex-direction: column; gap: .55rem; max-height: min(240px, 34vh); overflow-y: auto; padding: .75rem .9rem; border-radius: 14px; background: rgb(255 255 255 / 0.06); scrollbar-width: thin; scrollbar-color: rgb(255 255 255 / 0.2) transparent; }
+.isl-lyrics:focus-visible { outline: none; box-shadow: inset 0 0 0 1.5px #a9c4ff; }
+.isl-lyrics-text { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 15px; font-weight: 500; line-height: 1.6; color: #fff; }
+.isl-lyrics-credit { margin: 0; font-size: 11px; color: rgb(255 255 255 / 0.55); }
+.isl-pixel { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.isl-chip[aria-pressed="true"] { background: #5d8dff; color: #fff; }
 .isl-music { display: flex; flex-direction: column; gap: .6rem; }
 .isl-now, .isl-music-empty { display: flex; align-items: center; gap: 1rem; padding: .35rem .3rem; }
 .isl-cover { position: relative; display: grid; place-items: center; width: 124px; height: 124px; flex: none; border-radius: 18px; overflow: hidden; background: rgb(255 255 255 / 0.08); box-shadow: 0 14px 30px -16px rgb(0 0 0 / 0.7); }
@@ -840,6 +846,9 @@ a.isl-chip { text-decoration: none; }
 .isl-seek input::-webkit-slider-thumb { -webkit-appearance: none; width: 12px; height: 12px; margin-top: -4px; border-radius: 999px; background: #fff; box-shadow: 0 0 10px 1px var(--isl-accent); }
 .isl-seek input::-moz-range-thumb { width: 12px; height: 12px; border: 0; border-radius: 999px; background: #fff; }
 .isl-transport { display: flex; align-items: center; gap: .35rem; margin-top: .55rem; }
+/* on a narrow screen the extra buttons drop to their own line instead of pushing the island wider */
+.isl-transport { flex-wrap: wrap; row-gap: .5rem; }
+.isl-transport > span.ml-auto { flex-wrap: wrap; justify-content: flex-end; }
 .isl-round.is-static { position: static; width: 38px; height: 38px; }
 .isl-queue { list-style: none; margin: 0; padding: 0; max-height: 132px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: rgb(255 255 255 / 0.2) transparent; border-radius: 14px; background: rgb(255 255 255 / 0.05); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.06); }
 .isl-queue li { display: flex; align-items: center; gap: .25rem; padding-right: .35rem; }

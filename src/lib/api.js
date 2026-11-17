@@ -38,6 +38,7 @@ const realApi = {
   connections: () => request("/api/connections"),
   connectGoogle: (clientId, clientSecret) => post("/api/connections", { service: "google", clientId, clientSecret }),
   connectKey: (service, key) => post("/api/connections", { service, action: "connect", key }),
+  lyrics: (title, artist) => request(`/api/lyrics?${new URLSearchParams({ title, artist })}`),
   disconnectKey: (service) => post("/api/connections", { service, action: "disconnect" }),
   findEmail: (person) => post("/api/apollo/find", person),
 

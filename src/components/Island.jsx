@@ -16,6 +16,7 @@ import { fmtDate, gmailThreadUrl, timeAgo, todayYMD } from "../lib/stats.js";
 import { clock, focusTimer, playSound, releaseAudio, setSound, soundSupported, useClickSounds, useFocus, useReducedMotionPref, useSound, useSpringValues } from "../lib/island.js";
 import { music, songTime, useMusic } from "../lib/music.js";
 import { spotify, spotifySeconds, useSpotify } from "../lib/spotify.js";
+import { useLyrics } from "../lib/lyrics.js";
 import { scout, SCOUT_DEMO, snapshotOf, useScout } from "../lib/scout.js";
 import { composeLink } from "./ContactDrawer.jsx";
 
@@ -233,7 +234,7 @@ function Cover({ track, playing }) {
 }
 
 // The part both sources share: cover, title, seek bar and transport.
-function NowPlaying({ cover, title, artist, time, duration, playing, onToggle, onPrev, onNext, onSeek, children }) {
+function NowPlaying({ cover, title, artist, time, duration, playing, onToggle, onPrev, onNext, onSeek, lyricsOn, onLyrics, children }) {
   return (
     <div className="isl-now isl-rise" style={{ "--i": 0 }}>
       {cover}
@@ -250,14 +251,43 @@ function NowPlaying({ cover, title, artist, time, duration, playing, onToggle, o
           <button type="button" className="isl-tool is-icon" aria-label="Previous song" onClick={onPrev}><SkipBack size={16} /></button>
           <button type="button" className="isl-round is-static" aria-label={playing ? "Pause" : "Play"} onClick={onToggle}>{playing ? <Pause size={16} /> : <Play size={16} className="translate-x-px" />}</button>
           <button type="button" className="isl-tool is-icon" aria-label="Next song" onClick={onNext}><SkipForward size={16} /></button>
-          <span className="ml-auto flex items-center gap-2">{children}</span>
+          <span className="ml-auto flex items-center gap-2">
+            {children}
+            {onLyrics && <button type="button" className="isl-chip" aria-pressed={lyricsOn} onClick={onLyrics}>Lyrics</button>}
+          </span>
         </div>
       </div>
     </div>
   );
 }
 
-function FilesView({ player }) {
+// The words to the song that's playing, shown in place of the song list. Musixmatch licenses them and asks
+// for its tracking pixel to load whenever they're on screen, so it sits at the foot of the panel.
+const NO_LYRICS = { not_found: "Musixmatch doesn't have lyrics for this song.", instrumental: "This one's instrumental.", restricted: "Musixmatch can't show these lyrics in your region." };
+function LyricsPanel({ song, go }) {
+  const l = useLyrics(song, true);
+  const box = useRef(null);
+  useEffect(() => { box.current?.scrollTo({ top: 0 }); }, [song?.title, song?.artist]);
+  let body;
+  if (!song?.title) body = <p className="isl-sub">Play a song to see its lyrics.</p>;
+  else if (l.status === "loading" || l.status === "idle") body = <p className="isl-sub" role="status">Finding the lyrics…</p>;
+  else if (l.status === "no_key") body = (
+    <p className="isl-sub">Lyrics come from Musixmatch. Add a free Musixmatch key in Settings to see them. <button type="button" className="isl-link underline" onClick={() => go("/settings")}>Open Settings</button></p>
+  );
+  else if (l.status === "error") body = <p className="isl-sub" role="alert">{l.error}</p>;
+  else if (l.status === "none") body = <p className="isl-sub">{NO_LYRICS[l.reason] || NO_LYRICS.not_found}</p>;
+  else body = (
+    <>
+      <p className="isl-lyrics-text">{l.text}</p>
+      {l.partial && <p className="isl-sub">Musixmatch's free key shows part of each song. A paid Musixmatch plan shows all of it.</p>}
+      <p className="isl-lyrics-credit">Lyrics from Musixmatch{l.copyright ? `. ${l.copyright}` : ""}</p>
+      {l.pixel && <img src={l.pixel} alt="" width="1" height="1" className="isl-pixel" referrerPolicy="no-referrer-when-downgrade" />}
+    </>
+  );
+  return <div ref={box} className="isl-lyrics isl-rise" style={{ "--i": 1 }} aria-label={song?.title ? `Lyrics for ${song.title}` : "Lyrics"} tabIndex={l.status === "found" ? 0 : undefined}>{body}</div>;
+}
+
+function FilesView({ player, lyricsOn, onLyrics, go }) {
   const picker = useRef(null);
   const { tracks, index, playing, time, duration, error } = player;
   const track = tracks[index];
@@ -282,9 +312,9 @@ function FilesView({ player }) {
   return (
     <>
       <NowPlaying cover={<Cover track={track} playing={playing} />} title={track?.title} artist={track?.artist || "From your files"} time={time} duration={duration} playing={playing}
-        onToggle={() => { spotify.pause(); music.toggle(); }} onPrev={() => music.prev()} onNext={() => music.next()} onSeek={(v) => music.seek(v)}>{add}</NowPlaying>
+        onToggle={() => { spotify.pause(); music.toggle(); }} onPrev={() => music.prev()} onNext={() => music.next()} onSeek={(v) => music.seek(v)} lyricsOn={lyricsOn} onLyrics={onLyrics}>{add}</NowPlaying>
       {error && <p className="isl-sub px-1" role="alert">{error}</p>}
-      <ul className="isl-queue isl-rise" style={{ "--i": 1 }} aria-label="Your songs">
+      {lyricsOn ? <LyricsPanel song={track ? { title: track.title, artist: track.artist } : null} go={go} /> : <ul className="isl-queue isl-rise" style={{ "--i": 1 }} aria-label="Your songs">
         {tracks.map((t, i) => (
           <li key={t.id} className={i === index ? "is-current" : ""}>
             <button type="button" className="isl-queue-song" aria-current={i === index ? "true" : undefined} onClick={() => { spotify.pause(); music.play(i); }}>
@@ -294,12 +324,12 @@ function FilesView({ player }) {
             <button type="button" className="isl-x" aria-label={`Remove ${t.title}`} onClick={() => music.remove(t.id)}><Trash2 size={13} /></button>
           </li>
         ))}
-      </ul>
+      </ul>}
     </>
   );
 }
 
-function SpotifyView({ sp }) {
+function SpotifyView({ sp, lyricsOn, onLyrics, go }) {
   const [list, setList] = useState("liked");
   // Spotify gives a position and a moment; re-draw each second while a song runs so the bar moves.
   const [, tick] = useState(0);
@@ -328,10 +358,12 @@ function SpotifyView({ sp }) {
     <>
       <NowPlaying cover={t?.cover ? <span className="isl-cover"><img src={t.cover} alt="" /></span> : <Cover />} title={t?.title || "Nothing playing"} artist={t?.artist || where}
         time={t ? spotifySeconds(sp) : 0} duration={sp.duration / 1000} playing={Boolean(t) && !sp.paused}
-        onToggle={() => { music.toggle(false); spotify.toggle(); }} onPrev={() => spotify.prev()} onNext={() => spotify.next()} onSeek={(v) => spotify.seek(v)}>
+        onToggle={() => { music.toggle(false); spotify.toggle(); }} onPrev={() => spotify.prev()} onNext={() => spotify.next()} onSeek={(v) => spotify.seek(v)}
+        lyricsOn={lyricsOn} onLyrics={onLyrics}>
         {sp.status === "ready" && t && !sp.here && <button type="button" className="isl-chip" onClick={() => { music.toggle(false); spotify.playHere(); }}>Play here</button>}
       </NowPlaying>
       <p className="isl-sub px-1">{t ? where : ""}{sp.error ? <span role="alert">{t ? " · " : ""}{sp.error}</span> : null}</p>
+      {lyricsOn ? <LyricsPanel song={t ? { title: t.title, artist: t.artist } : null} go={go} /> : <>
       <div className="isl-source" role="group" aria-label="What to play">
         {[["liked", "Liked songs"], ["playlists", "Playlists"]].map(([id, label]) => <button key={id} type="button" aria-pressed={list === id} onClick={() => setList(id)}>{label}</button>)}
       </div>
@@ -364,12 +396,15 @@ function SpotifyView({ sp }) {
           ))}
         </ul>
       ) : <p className="isl-sub px-1">No playlists found on this account.</p>)}
+      </>}
       <div className="isl-foot"><button type="button" className="isl-link" onClick={() => spotify.disconnect()}>Disconnect Spotify</button></div>
     </>
   );
 }
 
-function MusicModule({ player, sp }) {
+function MusicModule({ player, sp, go }) {
+  const [lyricsOn, setLyricsOn] = useState(() => { try { return localStorage.getItem("island-lyrics") === "on"; } catch { return false; } });
+  const toggleLyrics = () => setLyricsOn((on) => { try { localStorage.setItem("island-lyrics", on ? "off" : "on"); } catch {} return !on; });
   const [source, setSource] = useState(() => {
     try { const s = localStorage.getItem("island-music-source"); if (s === "spotify" || s === "files") return s; } catch {}
     return sp.status !== "off" || !player.tracks.length ? "spotify" : "files";
@@ -380,7 +415,7 @@ function MusicModule({ player, sp }) {
       <div className="isl-source" role="group" aria-label="Music source">
         {[["spotify", "Spotify"], ["files", "Your files"]].map(([id, label]) => <button key={id} type="button" aria-pressed={source === id} onClick={() => pick(id)}>{label}</button>)}
       </div>
-      {source === "spotify" ? <SpotifyView sp={sp} /> : <FilesView player={player} />}
+      {source === "spotify" ? <SpotifyView sp={sp} lyricsOn={lyricsOn} onLyrics={toggleLyrics} go={go} /> : <FilesView player={player} lyricsOn={lyricsOn} onLyrics={toggleLyrics} go={go} />}
     </div>
   );
 }
@@ -878,7 +913,7 @@ export default function Island({ light, toggleTheme, onShortcuts, onLogout }) {
             {tab === "scout" && <ScoutModule chat={chat} onAsk={askScout} mood={mood} account={outreach.gmail?.email} notify={outreach.notify} />}
             {tab === "inbox" && <InboxModule data={data} go={go} close={close} />}
             {tab === "focus" && <FocusModule focus={focus} />}
-            {tab === "music" && <MusicModule player={player} sp={sp} />}
+            {tab === "music" && <MusicModule player={player} sp={sp} go={go} />}
             {tab === "calendar" && <CalendarModule data={data} go={go} close={close} />}
             {tab === "actions" && <ActionsModule data={data} go={go} close={close} pathname={pathname} light={light} toggleTheme={toggleTheme} onShortcuts={onShortcuts} onLogout={onLogout} />}
           </div>
