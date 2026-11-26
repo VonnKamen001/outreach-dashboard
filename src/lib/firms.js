@@ -1,5 +1,5 @@
 // Known finance firms by email domain, with a tier. Shared by the browser and the functions.
-export const TIERS = ["Bulge bracket", "Elite boutique", "Middle market", "Boutique", "Buy side", "Other"];
+export const TIERS = ["Bulge bracket", "Elite boutique", "Middle market", "Boutique", "Commercial bank", "Buy side", "Other"];
 
 const F = (name, tier, ...domains) => domains.map((d) => [d, { name, tier }]);
 

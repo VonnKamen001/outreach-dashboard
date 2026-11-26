@@ -3,6 +3,11 @@
   publish   = "dist"
   functions = "netlify/functions"
 
+# The "sample" branch builds the made-up sample dashboard for showing people (no real data, no Gmail).
+# It stays behind the Netlify team login like every other branch.
+[context.sample.environment]
+  VITE_DEMO = "true"
+
 [functions]
   node_bundler = "esbuild"
 
