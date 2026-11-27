@@ -117,8 +117,7 @@ export default function App() {
   return (
     <Routes>
       <Route element={<SiteLayout />}>
-        {/* The sample build is for showing the dashboard itself, so its front page opens the dashboard. */}
-        <Route index element={DEMO ? <Navigate to="/dashboard" replace /> : gmailCallback ? <Navigate to={{ pathname: "/setup", search }} replace /> : <Homepage />} />
+        <Route index element={gmailCallback ? <Navigate to={{ pathname: "/setup", search }} replace /> : <Homepage />} />
         <Route path="features" element={<Features />} />
         <Route path="pricing" element={<Pricing />} />
       </Route>
