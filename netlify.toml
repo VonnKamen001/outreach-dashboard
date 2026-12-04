@@ -1,7 +1,13 @@
+# PUBLIC DEMO BRANCH: anyone can open this site.
+# It builds the sample dashboard (made-up data that never leaves the browser)
+# and deploys NO server functions, so it can't reach Gmail, AI keys or stored data.
 [build]
   command   = "npm run build"
   publish   = "dist"
-  functions = "netlify/functions"
+  functions = "netlify/none"
+
+[build.environment]
+  VITE_DEMO = "true"
 
 # The "sample" branch builds the made-up sample dashboard for showing people (no real data, no Gmail).
 # It stays behind the Netlify team login like every other branch.
