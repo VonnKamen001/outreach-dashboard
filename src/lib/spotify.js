@@ -132,7 +132,7 @@ function loadSdk() {
 // Turns this tab into a Spotify device. Resolves true once Spotify says it is ready.
 async function startPlayer() {
   await loadSdk();
-  player = new window.Spotify.Player({ name: "Outreach Dashboard", volume: 0.8, enableMediaSession: true, getOAuthToken: (give) => { accessToken().then(give).catch(() => {}); } });
+  player = new window.Spotify.Player({ name: "Callback", volume: 0.8, enableMediaSession: true, getOAuthToken: (give) => { accessToken().then(give).catch(() => {}); } });
   const ready = new Promise((resolve) => {
     player.addListener("ready", ({ device_id }) => { deviceId = device_id; resolve(true); });
     setTimeout(() => resolve(false), 12000); // some development-mode apps never get an answer here

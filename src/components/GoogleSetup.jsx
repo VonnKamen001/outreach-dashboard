@@ -42,7 +42,7 @@ export default function GoogleSetup({ redirectUri, email, onSaved }) {
   const steps = [
     {
       title: "Make a Google Cloud project",
-      body: <>Open <Ext href="https://console.cloud.google.com/projectcreate">Google Cloud → New project</Ext>, name it anything (like "Outreach"), and click <b>Create</b>. Make sure the new project is selected at the top of the page.</>,
+      body: <>Open <Ext href="https://console.cloud.google.com/projectcreate">Google Cloud → New project</Ext>, name it anything (like "Callback"), and click <b>Create</b>. Make sure the new project is selected at the top of the page.</>,
     },
     {
       title: "Turn on Gmail and Calendar",

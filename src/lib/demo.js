@@ -6,7 +6,8 @@ import { demoScout } from "./scoutDemo.js";
 
 const H = 36e5, D = 24 * H;
 const iso = (t) => new Date(t).toISOString();
-const ago = (days, hour = 9) => { const d = new Date(Date.now() - days * D); d.setHours(hour, 12, 0, 0); return +d; };
+// Never later than an hour ago, so "today" items don't land in the future early in the morning.
+const ago = (days, hour = 9) => { const d = new Date(Date.now() - days * D); d.setHours(hour, 12, 0, 0); return Math.min(+d, Date.now() - H); };
 const ymd = (days) => { const d = new Date(Date.now() + days * D); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const uid = () => Math.random().toString(36).slice(2, 10);

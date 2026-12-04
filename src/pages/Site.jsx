@@ -31,7 +31,7 @@ function Brand() {
   return (
     <Link to="/" className="inline-flex w-fit items-center gap-2.5 rounded-md text-sm font-semibold text-[var(--p-deep)]">
       <span className="grid size-8 place-items-center rounded-lg bg-[var(--p-deep)] text-white"><Logo size={18} /></span>
-      Outreach Dashboard
+      Callback
     </Link>
   );
 }

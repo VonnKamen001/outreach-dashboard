@@ -7,7 +7,7 @@ const NODES = [[14, 128], [58, 160], [101, 116], [146, 168], [194, 132], [238, 1
   const a = (deg * Math.PI) / 180;
   return { x: Math.cos(a) * r, y: Math.sin(a) * r, len: r };
 });
-const WORD = "Outreach";
+const WORD = "Callback";
 
 export default function Intro({ children, force = false, skip = false }) {
   // once per browser session, right after setup, and on every load in the demo
