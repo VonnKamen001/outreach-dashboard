@@ -1,9 +1,6 @@
-// Site-level access setting, committed with the code.
-//
-// PRIVATE_SITE = true means the Netlify project's visibility is "Private"
-// (Project configuration → General → Visitor access → Project visibility),
-// so Netlify itself only lets you in and the app skips its own password.
-//
-// If you ever make the project Public, set this to false and add
-// APP_PASSWORD + SESSION_SECRET in Netlify, or anyone with the URL gets in.
-export const PRIVATE_SITE = true;
+// Site-level settings, committed with the code.
+
+// The owner: the one account that keeps the original data, can set the Google app credentials,
+// and is the only one who may use the site's own AI key and sender name from Netlify's settings.
+// Everyone else signs in with Google and gets a separate, empty space of their own.
+export const OWNER_EMAIL = (process.env.OWNER_EMAIL || "vonnjames@gmail.com").trim().toLowerCase();

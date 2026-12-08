@@ -167,7 +167,7 @@ function ConnectionsStep({ gmailResult, onNext, finishing }) {
           <Row icon={<Mail size={18} />} name="Gmail" wide
             detail={gmail.connected ? gmail.email : gmail.configured ? "Keys saved. Sign in with Google to finish." : "Send emails, track replies, save reply drafts"}
             status={gmail.connected ? <Connected /> : gmail.configured ? <SmallButton onClick={connectGmail}>Connect</SmallButton> : open !== "gmail" && <SmallButton onClick={() => setOpen("gmail")}>Set up</SmallButton>}>
-            {!gmail.configured && open === "gmail" && (
+            {!gmail.configured && c.owner && open === "gmail" && (
               <GoogleSetup redirectUri={gmail.redirectUri} onSaved={(next) => { setC(next); setOpen(null); }} />
             )}
           </Row>

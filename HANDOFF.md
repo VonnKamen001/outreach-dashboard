@@ -75,3 +75,14 @@ A private web app for Vonn's internship and networking outreach: write and send 
 ## Ideas not built yet
 - A real shared leaderboard (it uses demo friends only right now).
 - Attaching a pitch deck to outreach emails.
+
+
+## Accounts (Dec 2026)
+
+- Sign-in is "Continue with Google" (`/api/gmail/connect` → `/api/gmail/callback`). Signing in also connects that person's Gmail. No passwords; `auth-login` is gone.
+- Each person's data lives under `u/<hash of email>/` in Blobs. The owner (`OWNER_EMAIL`, default vonnjames@gmail.com, in `_lib/config.mjs`) keeps the original unprefixed keys, so nothing moved.
+- `_lib/store.mjs` throws if data is read with no user set. Requests get a user from `protect()`; scheduled jobs use `forEachUser()`.
+- Shared across the site: `vault/key`, `site/session-secret`, `users/index`, `keys/google`. Only the owner can change the Google app keys.
+- The site's `ANTHROPIC_API_KEY` and `GMAIL_SENDER_NAME` apply to the owner only. Everyone else pastes their own AI key in Settings.
+- New users get neutral starter templates with their own name (`starterTemplates` in `src/lib/templates.js`); the owner keeps the original ones.
+- While the Google app is unverified, only Test users in Google Cloud (max 100) can sign in.

@@ -320,7 +320,7 @@ export const demoApi = {
     await wait(120);
     return structuredClone({
       emails: db.emails, overrides: db.overrides, meta: { lastSync: iso(Date.now() - 4 * 60e3) }, firms: db.firms, events: db.events,
-      templates: db.templates, settings: db.settings, ai: true, scheduled: db.scheduled,
+      templates: db.templates, settings: db.settings, ai: true, owner: true, scheduled: db.scheduled,
       gmail: { connected: true, email: ME, calendar: true, drafts: true },
       demo: true,
     });

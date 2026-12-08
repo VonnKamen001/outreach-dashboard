@@ -2,7 +2,8 @@
 // POST /api/connections {service:"apollo"|"anthropic"|"brave"|"musixmatch", action:"connect", key} → checks the key, then saves it encrypted.
 // POST /api/connections {service, action:"disconnect"}
 import { SCOPE, connection, googleCreds, hasScope, redirectUri, removeGoogleCreds, saveGoogleCreds } from "./_lib/gmail.mjs";
-import { keyInfo, removeKey, saveKey } from "./_lib/keys.mjs";
+import { keyInfo, removeKey, saveKey, siteAIKeyFor } from "./_lib/keys.mjs";
+import { currentUser } from "./_lib/store.mjs";
 import { protect } from "./_lib/http.mjs";
 import { json } from "./_lib/session.mjs";
 
@@ -55,7 +56,9 @@ async function status(req) {
     },
     apollo, brave, musixmatch,
     // Your own key, if you pasted one, is the one in use; otherwise the site's built-in key, if it has one.
-    anthropic: anthropic.connected ? { ...anthropic, hasFallback: Boolean(process.env.ANTHROPIC_API_KEY) } : process.env.ANTHROPIC_API_KEY ? { connected: true, viaSettings: true } : anthropic,
+    anthropic: anthropic.connected ? { ...anthropic, hasFallback: Boolean(siteAIKeyFor()) } : siteAIKeyFor() ? { connected: true, viaSettings: true } : anthropic,
+    // Only the owner sets the site's Google app keys; everyone else just signs in with Google.
+    owner: Boolean(currentUser()?.owner),
   };
 }
 
@@ -63,6 +66,7 @@ export default protect(async (req) => {
   if (req.method === "POST") {
     const { service, action, key = "", clientId = "", clientSecret = "" } = await req.json().catch(() => ({}));
     if (service === "google") {
+      if (!currentUser()?.owner) return json({ error: "Only the site owner can change the Google app keys." }, 403);
       if (action === "disconnect") await removeGoogleCreds();
       else {
         const id = String(clientId).trim(), secret = String(clientSecret).trim();

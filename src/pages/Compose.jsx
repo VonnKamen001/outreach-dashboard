@@ -10,10 +10,12 @@ import { FIELDS, fill, missingFields, previewParts } from "../lib/templates.js";
 import { openSlots, slotsText } from "../lib/slots.js";
 
 const LABELS = { first_name: "First name", firm: "Firm", role: "Role", school: "School" };
-const blank = { to: "", first_name: "", firm: "", role: "", school: "UC San Diego" };
+// The owner's school is filled in for them; everyone else types their own.
+const blankFor = (owner) => ({ to: "", first_name: "", firm: "", role: "", school: owner ? "UC San Diego" : "" });
 
 export default function Compose() {
-  const { emails: log, reload, notify, templates, gmail, ai, scheduled = [] } = useOutreach();
+  const { emails: log, reload, notify, templates, gmail, ai, scheduled = [], owner } = useOutreach();
+  const blank = blankFor(owner);
   const [linkedin, setLinkedin] = useState("");
   const [receipt, setReceipt] = useState(null);
   const inFlight = useRef(false);

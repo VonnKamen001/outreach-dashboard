@@ -1,5 +1,5 @@
 // Stored API keys for services people connect during setup.
-import { getJSON, remove, setJSON } from "./store.mjs";
+import { currentUser, getJSON, remove, setJSON } from "./store.mjs";
 import { sealSecret, unsealSecret } from "./seal.mjs";
 
 const path = (service) => `keys/${service}`;
@@ -17,8 +17,9 @@ export async function keyInfo(service) {
 }
 export const removeKey = (service) => remove(path(service));
 
-// The AI key. One pasted into the dashboard's Settings wins, so anyone using the dashboard can replace a key
-// that stopped working without touching the hosting account. The site's own key (ANTHROPIC_API_KEY) is the fallback.
+// The AI key. One pasted into the dashboard's Settings wins. The site's own key (ANTHROPIC_API_KEY in
+// Netlify) is a fallback for the owner only, so other people's Scout use never runs up the owner's bill.
+export const siteAIKeyFor = () => (currentUser()?.owner ? process.env.ANTHROPIC_API_KEY || null : null);
 export async function anthropicKey() {
-  return (await getKey("anthropic").catch(() => null)) || process.env.ANTHROPIC_API_KEY || null;
+  return (await getKey("anthropic").catch(() => null)) || siteAIKeyFor();
 }

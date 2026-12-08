@@ -21,7 +21,8 @@ const post = (path, body) => request(path, { method: "POST", body: JSON.stringif
 
 const realApi = {
   me: () => request("/api/auth/me"),
-  login: (password) => post("/api/auth/login", { password }),
+  // Signing in and connecting Gmail are the same trip to Google.
+  signIn: () => { window.location.href = "/api/gmail/connect"; },
   logout: () => post("/api/auth/logout", {}),
 
   data: () => request("/api/data"),
@@ -33,7 +34,8 @@ const realApi = {
 
   gmailStatus: () => request("/api/gmail/status"),
   gmailDisconnect: () => post("/api/gmail/status", { action: "disconnect" }),
-  connectGmail: (from = "settings") => { window.location.href = `/api/gmail/connect${from === "setup" ? "?return=setup" : ""}`; },
+  // Reconnect: asks Google for full permissions again (Calendar, drafts), then comes back.
+  connectGmail: (from = "settings") => { window.location.href = `/api/gmail/connect?consent=1${from === "settings" ? "&return=settings" : ""}`; },
 
   connections: () => request("/api/connections"),
   connectGoogle: (clientId, clientSecret) => post("/api/connections", { service: "google", clientId, clientSecret }),

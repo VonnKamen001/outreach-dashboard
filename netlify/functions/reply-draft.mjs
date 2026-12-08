@@ -1,6 +1,6 @@
 // POST /api/reply-draft {threadId, action:"write", times?} → a suggested reply to the latest message
 // POST /api/reply-draft {threadId, action:"save", text}     → saves it as a draft in that Gmail thread
-import { connection, createDraft, lastIncoming } from "./_lib/gmail.mjs";
+import { connection, createDraft, lastIncoming, senderName } from "./_lib/gmail.mjs";
 import { askClaude } from "./_lib/ai.mjs";
 import { anthropicKey } from "./_lib/keys.mjs";
 import { getJSON } from "./_lib/store.mjs";
@@ -44,7 +44,7 @@ export default protect(async (req) => {
   try {
     const their = await lastIncoming(threadId, saved.email);
     if (!their) return json({ error: "That conversation is empty." }, 404);
-    const me = (await getJSON("settings", {})).name || process.env.GMAIL_SENDER_NAME || "";
+    const me = await senderName();
     const slots = str(times, 600);
 
     if (action === "save") {

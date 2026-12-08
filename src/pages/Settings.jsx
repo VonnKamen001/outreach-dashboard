@@ -55,7 +55,7 @@ export default function Settings() {
             <div>
               <h2 className="text-[14px] font-medium">Gmail</h2>
               <p className="muted text-[12px]">
-                {!s ? "Checking…" : s.connected ? <>Connected as <b>{s.email}</b></> : s.configured ? "Keys saved. Connect to finish." : "Needs Google keys first (steps below)"}
+                {!s ? "Checking…" : s.connected ? <>Connected as <b>{s.email}</b></> : s.configured ? "Keys saved. Connect to finish." : s.owner ? "Needs Google keys first (steps below)" : "Sign-in isn't set up on this site yet."}
               </p>
             </div>
           </div>
@@ -85,7 +85,7 @@ export default function Settings() {
           </div>
         )}
 
-        {s && !s.configured && s.redirectUri && (
+        {s && !s.configured && s.owner && s.redirectUri && (
           <GoogleSetup redirectUri={s.redirectUri} onSaved={() => api.gmailStatus().then(setS)} />
         )}
       </section>

@@ -60,10 +60,11 @@ function Gate({ children }) {
 function DashboardApp() {
   // null = checking, false = locked, true = unlocked
   const [authed, setAuthed] = useState(null);
+  // The sample build has nobody to sign out.
   const [noLogin, setNoLogin] = useState(false);
 
   useEffect(() => {
-    api.me().then((r) => { setNoLogin(!!r.loginDisabled); setAuthed(true); }).catch(() => setAuthed(false));
+    api.me().then((r) => { setNoLogin(Boolean(r.demo)); setAuthed(true); }).catch(() => setAuthed(false));
   }, []);
 
   const logout = async () => {
@@ -77,7 +78,7 @@ function DashboardApp() {
       {authed === null ? (
         <Loading />
       ) : !authed ? (
-        <Login onSuccess={() => setAuthed(true)} />
+        <Login />
       ) : (
         <OutreachProvider>
         <Gate>

@@ -1,6 +1,6 @@
 // Gmail API helpers: OAuth connect, token refresh, sending, and reply detection.
 // Uses plain fetch against Google's REST endpoints, so there is no googleapis dependency.
-import { getJSON, remove, setJSON } from "./store.mjs";
+import { currentUser, getJSON, remove, setJSON } from "./store.mjs";
 import { seal, unseal } from "./seal.mjs";
 import { getKey, removeKey, saveKey } from "./keys.mjs";
 
@@ -71,7 +71,7 @@ export function redirectUri(req) {
   return `${base.replace(/\/$/, "")}/api/gmail/callback`;
 }
 
-export async function authUrl(req, state) {
+export async function authUrl(req, state, { consent = true, hint = "" } = {}) {
   const { id } = await creds();
   const p = new URLSearchParams({
     client_id: id,
@@ -79,7 +79,9 @@ export async function authUrl(req, state) {
     response_type: "code",
     scope: SCOPES.join(" "),
     access_type: "offline", // ask for a refresh token
-    prompt: "consent",      // always return one, even on reconnect
+    // "consent" makes Google send a new refresh token. Plain sign-ins skip it; Google still asks the first time.
+    prompt: consent ? "consent" : "select_account",
+    ...(hint ? { login_hint: hint } : {}),
     include_granted_scopes: "true",
     state,
   });
@@ -109,20 +111,30 @@ async function tokenRequest(params) {
   return data;
 }
 
+// Step 1 of signing in: trade Google's code for tokens and find out whose account it is.
+// Nothing is saved yet, because we don't know whose space to save it in until we have the email.
 export async function exchangeCode(req, code) {
   const data = await tokenRequest({ code, grant_type: "authorization_code", redirect_uri: redirectUri(req) });
-  if (!data.refresh_token) {
-    throw new GmailError("Google didn't return a refresh token. Remove the app at myaccount.google.com/permissions and connect again.", "no_refresh_token", 400);
-  }
   const profile = await gmailFetch("/profile", {}, data.access_token);
+  return { data, email: profile.emailAddress };
+}
+
+// Step 2, run as that user: keep the (encrypted) refresh token.
+export async function saveConnection({ data, email }) {
+  if (!data.refresh_token) {
+    // Google only sends a refresh token on the first consent; an existing connection keeps its old one.
+    const saved = await connection();
+    if (saved?.email === email) return email;
+    throw new GmailError("Google didn't return a refresh token. Remove the app at myaccount.google.com/permissions and sign in again.", "no_refresh_token", 400);
+  }
   await setJSON(TOKEN_KEY, {
     refresh: seal(data.refresh_token, (await creds()).secret),
-    email: profile.emailAddress,
+    email,
     scope: data.scope,
     connectedAt: new Date().toISOString(),
   });
-  cached = { token: data.access_token, exp: Date.now() + (data.expires_in - 60) * 1000 };
-  return profile.emailAddress;
+  tokens.set(cacheKey(), { token: data.access_token, exp: Date.now() + (data.expires_in - 60) * 1000 });
+  return email;
 }
 
 export async function connection() {
@@ -138,18 +150,20 @@ export async function disconnect() {
     } catch {}
   }
   await remove(TOKEN_KEY);
-  cached = null;
+  tokens.delete(cacheKey());
 }
 
-// Access tokens last an hour; keep one per warm function instance.
-let cached = null;
+// Access tokens last an hour; keep one per user per warm function instance.
+const tokens = new Map();
+const cacheKey = () => { const u = currentUser(); if (!u) throw new Error("No signed-in user for Gmail"); return u.prefix || "owner"; };
 async function accessToken() {
+  const cached = tokens.get(cacheKey());
   if (cached && cached.exp > Date.now()) return cached.token;
   const saved = await connection();
   if (!saved) throw new GmailError("Gmail isn't connected yet. Connect it in Settings.", "not_connected", 409);
   const data = await tokenRequest({ refresh_token: unseal(saved.refresh, (await creds()).secret), grant_type: "refresh_token" });
-  cached = { token: data.access_token, exp: Date.now() + (data.expires_in - 60) * 1000 };
-  return cached.token;
+  tokens.set(cacheKey(), { token: data.access_token, exp: Date.now() + (data.expires_in - 60) * 1000 });
+  return data.access_token;
 }
 
 export const gmailFetch = (path, options = {}, token) => googleFetch(`${API}${path}`, options, token);
@@ -173,6 +187,12 @@ export async function googleFetch(url, options = {}, token) {
 }
 
 /* ───────────── sending ───────────── */
+
+// The name on outgoing mail: the one saved in Settings, or (for the owner only) the site's GMAIL_SENDER_NAME.
+export async function senderName() {
+  const own = (await getJSON("settings", {})).name || "";
+  return own || (currentUser()?.owner ? process.env.GMAIL_SENDER_NAME || "" : "");
+}
 
 const encodeWord = (s) => (/^[\x20-\x7e]*$/.test(s) ? s : `=?UTF-8?B?${Buffer.from(s).toString("base64")}?=`);
 const formatAddress = (name, email) => (name ? `${encodeWord(name.replace(/"/g, ""))} <${email}>` : email);
@@ -212,7 +232,7 @@ export async function sendEmail({ to, toName, subject, text, pixelUrl }) {
   if (!saved) throw new GmailError("Gmail isn't connected yet. Connect it in Settings.", "not_connected", 409);
   const raw = buildMime({
     from: saved.email,
-    fromName: process.env.GMAIL_SENDER_NAME || (await getJSON("settings", {})).name || "",
+    fromName: await senderName(),
     to, toName, subject, text, pixelUrl,
   });
   const sent = await gmailFetch("/messages/send", { method: "POST", body: JSON.stringify({ raw }) });
@@ -370,7 +390,7 @@ export async function createDraft({ threadId, to, subject, text, inReplyTo, refe
   if (!hasScope(saved, SCOPE.drafts)) throw new GmailError("Reconnect Google in Settings to allow reply drafts.", "needs_scope", 403);
   const subj = /^re:/i.test(subject) ? subject : `Re: ${subject}`;
   const lines = [
-    `From: ${formatAddress(process.env.GMAIL_SENDER_NAME || (await getJSON("settings", {})).name || "", saved.email)}`,
+    `From: ${formatAddress(await senderName(), saved.email)}`,
     `To: ${to}`,
     `Subject: ${encodeWord(subj)}`,
     ...(inReplyTo ? [`In-Reply-To: ${inReplyTo}`, `References: ${[references, inReplyTo].filter(Boolean).join(" ")}`] : []),

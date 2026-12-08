@@ -5,11 +5,11 @@
 //   kind "template": {action:"upsert"|"delete", template:{id, name, subject, body, abTest, b:{subject, body}}}
 //   kind "settings": {settings:{weeklyGoal, followUpDays, name, background, look, hobbies, onboarded}}
 import { randomUUID } from "node:crypto";
-import { getJSON, setJSON } from "./_lib/store.mjs";
+import { currentUser, getJSON, setJSON } from "./_lib/store.mjs";
 import { date, list, str, time } from "./_lib/clean.mjs";
 import { protect } from "./_lib/http.mjs";
 import { json } from "./_lib/session.mjs";
-import { TEMPLATES } from "../../src/lib/templates.js";
+import { TEMPLATES, starterTemplates } from "../../src/lib/templates.js";
 import { BACKGROUNDS } from "../../src/lib/backgrounds.js";
 
 // Hobby ids, kept in sync with src/lib/hobbies.js
@@ -105,7 +105,7 @@ async function saveEvent({ action, event = {} }) {
 }
 
 async function saveTemplate({ action, template = {} }) {
-  const all = await getJSON("templates", null) ?? TEMPLATES;
+  const all = await getJSON("templates", null) ?? (currentUser()?.owner ? TEMPLATES : starterTemplates((await getJSON("settings", {})).name));
   if (action === "delete") {
     await setJSON("templates", all.filter((t) => t.id !== template.id));
     return json({ ok: true });

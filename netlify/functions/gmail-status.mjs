@@ -3,7 +3,7 @@ import { connection, disconnect, isConfigured, redirectUri } from "./_lib/gmail.
 import { protect } from "./_lib/http.mjs";
 import { json } from "./_lib/session.mjs";
 
-export default protect(async (req) => {
+export default protect(async (req, _ctx, user) => {
   if (req.method === "POST") {
     const { action } = await req.json().catch(() => ({}));
     if (action === "disconnect") await disconnect();
@@ -16,6 +16,7 @@ export default protect(async (req) => {
     email: saved?.email || null,
     connectedAt: saved?.connectedAt || null,
     redirectUri: redirectUri(req),
+    owner: user.owner,
   });
 });
 

@@ -1,8 +1,9 @@
-import { json, loginDisabled, readSession } from "./_lib/session.mjs";
+// GET /api/auth/me → who is signed in.
+import { json, readSession } from "./_lib/session.mjs";
 
 export default async (req) => {
-  const s = readSession(req);
-  return s ? json({ authenticated: true, loginDisabled: loginDisabled() }) : json({ authenticated: false }, 401);
+  const u = await readSession(req);
+  return u ? json({ authenticated: true, email: u.email, owner: u.owner }) : json({ authenticated: false }, 401);
 };
 
 export const config = { path: "/api/auth/me" };
