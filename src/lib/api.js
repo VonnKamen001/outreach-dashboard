@@ -76,6 +76,8 @@ const realApi = {
 
   send: (payload) => post("/api/send", payload),
   syncReplies: () => request("/api/emails", { method: "POST" }),
+  // Anything new in Gmail since the last check? Cheap; called every ~20s while the dashboard is open.
+  live: () => request("/api/live"),
 
   importScan: (range, pageToken = "") =>
     request(`/api/import/scan?range=${encodeURIComponent(range)}&pageToken=${encodeURIComponent(pageToken)}`),

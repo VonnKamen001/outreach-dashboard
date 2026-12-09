@@ -432,6 +432,7 @@ export const demoApi = {
     return { ok: true, email: record(payload) };
   },
   syncReplies: async () => { await wait(500); return { ok: true }; },
+  live: async () => ({ changed: false }),
 
   importScan: async () => { await wait(600); return { candidates: [], nextPageToken: null, estimate: 0 }; },
   importSave: async () => ({ imported: 0 }),

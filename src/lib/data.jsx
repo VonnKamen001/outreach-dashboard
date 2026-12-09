@@ -35,6 +35,34 @@ export function OutreachProvider({ children }) {
 
   useEffect(() => { reload(); }, [reload]);
 
+  // Live updates: while this tab is visible, ask Gmail every 20 seconds whether anything changed
+  // (a reply, your follow-up, outreach you sent from Gmail), and right away when you come back to the tab.
+  // Only reloads when something did change. Stops for good if Gmail isn't connected.
+  const connected = Boolean(state.gmail?.connected);
+  useEffect(() => {
+    if (!connected) return;
+    let busy = false, stopped = false;
+    const check = async () => {
+      if (busy || stopped || document.hidden) return;
+      busy = true;
+      try {
+        const r = await api.live();
+        if (r.skipped === "not_connected") stopped = true;
+        if (r.changed) {
+          await reload();
+          if (r.replies) notify(r.replies === 1 ? "New reply" : `${r.replies} new replies`);
+          else if (r.imported) notify(r.imported === 1 ? "Added an email you sent from Gmail" : `Added ${r.imported} emails you sent from Gmail`);
+        }
+      } catch { /* offline or signed out: try again next time */ }
+      busy = false;
+    };
+    check();
+    const id = setInterval(check, 20000);
+    const onShow = () => { if (!document.hidden) check(); };
+    document.addEventListener("visibilitychange", onShow);
+    return () => { stopped = true; clearInterval(id); document.removeEventListener("visibilitychange", onShow); };
+  }, [connected, reload, notify]);
+
   // Save something, refresh, and show a short confirmation (or the error).
   const save = useCallback(async (kind, payload, message) => {
     try {

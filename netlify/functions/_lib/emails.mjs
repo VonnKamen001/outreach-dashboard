@@ -18,7 +18,7 @@ export async function recordSend(entry) {
   await saveEmails(emails);
 }
 
-function applySummary(e, s) {
+export function applySummary(e, s) {
   e.messageCount = s.messageCount;
   e.lastFromMe = s.last.fromMe;
   e.lastAt = s.last.at;
