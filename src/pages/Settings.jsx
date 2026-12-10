@@ -8,6 +8,8 @@ import { api } from "../lib/api.js";
 import { useOutreach } from "../lib/data.jsx";
 import { BACKGROUNDS, applyBackground, thumbOf } from "../lib/backgrounds.js";
 import GoogleSetup from "../components/GoogleSetup.jsx";
+import KeyGuide from "../components/KeyGuide.jsx";
+import { KEY_GUIDES } from "../lib/keyGuides.js";
 import { LOOKS, setLook, useLook } from "../lib/look.js";
 
 const REASONS = {
@@ -220,11 +222,8 @@ function HobbySettings() {
   );
 }
 
-const KEY_SERVICES = [
-  { id: "apollo", name: "Apollo", what: "Finds work emails in Compose. Each lookup uses Apollo credits.", href: "https://developer.apollo.io/#/keys", where: "Apollo → Settings → Integrations → API Keys" },
-  { id: "anthropic", name: "AI (Scout and email breakdowns)", what: "Lets Scout answer and write drafts, and adds a plain-language summary of each email you write.", href: "https://console.anthropic.com/settings/keys", where: "console.anthropic.com → API keys" },
-  { id: "musixmatch", name: "Lyrics (Musixmatch)", what: "Shows the words to the song playing in the island. The free key shows part of each song; a paid Musixmatch plan shows all of it.", href: "https://developer.musixmatch.com", where: "developer.musixmatch.com → your account → API key" },
-];
+// Order: what people need most first. Steps and links live in src/lib/keyGuides.js.
+const KEY_SERVICES = ["anthropic", "brave", "apollo", "musixmatch"].map((id) => ({ id, ...KEY_GUIDES[id] }));
 
 function OtherConnections() {
   const { reload } = useOutreach();
@@ -232,7 +231,11 @@ function OtherConnections() {
   const [keys, setKeys] = useState({});
   const [busy, setBusy] = useState("");
   const [err, setErr] = useState({});
+  const ref = useRef(null);
   useEffect(() => { api.connections().then(setC).catch(() => setC(null)); }, []);
+  // /settings#keys (from Scout or setup) scrolls here, with the AI guide already open.
+  const fromLink = typeof window !== "undefined" && window.location.hash === "#keys";
+  useEffect(() => { if (fromLink && c) ref.current?.scrollIntoView({ behavior: "smooth", block: "start" }); }, [fromLink, c]);
   const act = async (id, fn) => {
     setBusy(id); setErr((e) => ({ ...e, [id]: "" }));
     try { setC(await fn()); setKeys((k) => ({ ...k, [id]: "" })); reload(); }
@@ -240,8 +243,11 @@ function OtherConnections() {
     finally { setBusy(""); }
   };
   return (
-    <section className="tile flex flex-col gap-3 rounded-[20px] p-5">
-      <h2 className="text-[14px] font-medium">Other connections</h2>
+    <section ref={ref} id="keys" className="tile scroll-mt-24 flex flex-col gap-3 rounded-[20px] p-5">
+      <div>
+        <h2 className="text-[14px] font-medium">Other connections</h2>
+        <p className="faint text-[11px]">Each one takes a few minutes. Open "How to get this key" for the steps and a direct link.</p>
+      </div>
       {KEY_SERVICES.map((svc, i) => {
         const info = c?.[svc.id];
         return (
@@ -249,19 +255,17 @@ function OtherConnections() {
             <div className="flex items-center justify-between gap-3">
               <div className="min-w-0">
                 <p className="text-[13px] font-medium">{svc.name}</p>
-                <p className="muted text-[12px]">{info?.connected ? (info.viaSettings ? "On, using the key built into this site. If it stops working, paste your own below." : `Connected with your key ending ${info.last4}`) : svc.what}</p>
+                <p className="muted text-[12px]">{info?.connected ? (info.viaSettings ? "On, using the key built into this site. If it stops working, paste your own below." : `Connected with your key ending ${info.last4}`) : svc.unlocks}</p>
               </div>
               {info?.connected && !info.viaSettings && (
                 <button disabled={busy === svc.id} onClick={() => act(svc.id, () => api.disconnectKey(svc.id))} className="tile rounded-full px-3 py-1 text-[11px]">Disconnect</button>
               )}
             </div>
-            {c && (!info?.connected || info.viaSettings) && (
-              <p className="faint text-[11px]">Get a key at <a href={svc.href} target="_blank" rel="noreferrer" className="underline">{svc.href.replace(/^https:\/\//, "").replace(/\/$/, "")}</a>{svc.id === "apollo" ? ". Click Create new key and turn on Set as master key." : ""}</p>
-            )}
+            {c && (!info?.connected || info.viaSettings) && <KeyGuide id={svc.id} open={fromLink && svc.id === "anthropic"} />}
             {c && (!info?.connected || info.viaSettings) && (
               <div className="flex gap-2">
                 <input type="password" autoComplete="off" value={keys[svc.id] || ""} onChange={(e) => setKeys((k) => ({ ...k, [svc.id]: e.target.value }))}
-                  placeholder={`Paste key from ${svc.where}`} className="tile min-w-0 flex-1 rounded-xl px-3 py-2 text-[12px] outline-none" />
+                  placeholder={svc.placeholder} className="tile min-w-0 flex-1 rounded-xl px-3 py-2 text-[12px] outline-none" />
                 <button disabled={!keys[svc.id]?.trim() || busy === svc.id} onClick={() => act(svc.id, () => api.connectKey(svc.id, keys[svc.id]))}
                   className="rounded-full bg-accent px-4 py-1.5 text-[12px] font-medium text-white disabled:opacity-40">{busy === svc.id ? "Checking…" : info?.viaSettings ? "Use my key" : "Connect"}</button>
               </div>

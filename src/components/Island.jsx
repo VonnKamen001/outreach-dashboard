@@ -482,6 +482,9 @@ function ScoutModule({ chat, onAsk, mood, account, notify }) {
             <Fragment key={i}>
               <div className={`isl-msg is-${m.role} ${m.error ? "is-error" : ""}`}>
                 <p>{m.content}</p>
+                {m.error && /AI key/.test(m.content) && (
+                  <a href="/settings#keys" className="isl-chip is-solid" style={{ alignSelf: "flex-start", marginTop: 6 }}>Set up the AI key</a>
+                )}
                 {m.did?.map((line) => <span key={line} className="isl-did"><Check size={11} strokeWidth={2.6} />{line}</span>)}
               </div>
               {m.drafts?.filter((d) => d.state !== "dismissed").map((d) => <DraftCard key={d.id} d={d} account={account} notify={notify} />)}

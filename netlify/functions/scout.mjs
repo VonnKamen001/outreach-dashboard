@@ -101,7 +101,7 @@ export default protect(async (req) => {
   const snapshot = clip(JSON.stringify(body.snapshot ?? {}), 14000);
 
   const key = await anthropicKey();
-  if (!key) throw fail("Scout needs an AI key. Paste one in Settings, under Other connections.", 503, "no_api_key");
+  if (!key) throw fail("Scout needs an AI key. It takes about 3 minutes: Settings → Other connections has the steps and links.", 503, "no_api_key");
   const canSearch = Boolean(await getKey("brave"));
   const serverTools = [READ, ...(canSearch ? [SEARCH] : [])];
   const rounds = pastRounds(body.steps, new Set([...ACTIONS, ...serverTools].map((t) => t.name)));
@@ -115,7 +115,7 @@ export default protect(async (req) => {
     body: JSON.stringify({ model: MODEL(), max_tokens: 1100, system: SYSTEM(snapshot, canSearch), tools, messages: [...messages, ...rounds] }),
   });
   const data = await res.json().catch(() => ({}));
-  if (res.status === 401) throw fail("The AI key was rejected. Paste a working one in Settings, under Other connections.", 502, "bad_ai_key");
+  if (res.status === 401) throw fail("The AI key was rejected (it may be out of credit). Check it in Settings → Other connections.", 502, "bad_ai_key");
   if (!res.ok) throw fail(data.error?.message || `Anthropic API error ${res.status}`, 502, "ai_error");
 
   const blocks = Array.isArray(data.content) ? data.content : [];

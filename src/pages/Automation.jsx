@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { AlertTriangle, Check, Clock, Loader2, Pause, Play, Plus, Search, Sparkles, X, Zap } from "lucide-react";
 import { api, localZone } from "../lib/api.js";
+import KeyGuide from "../components/KeyGuide.jsx";
 import { useOutreach } from "../lib/data.jsx";
 import { fill } from "../lib/templates.js";
 
@@ -273,7 +274,7 @@ function FindingEmails({ keys, onChange }) {
     <div className="flex flex-col gap-2 rounded-2xl border border-[var(--edge)] p-3">
       <span className="flex items-center gap-1.5 text-[12px] font-medium"><Search size={13} /> How it finds emails</span>
       <p className="text-[12px]">
-        <b>1. Apollo</b> <span className="faint">· {keys.apollo ? "connected, used first. Each email found uses a credit." : <>not connected. Make a master key at <a href="https://developer.apollo.io/#/keys" target="_blank" rel="noreferrer" className="underline">developer.apollo.io/#/keys</a>, then paste it in <Link to="/settings" className="underline">Settings</Link>.</>}</span>
+        <b>1. Apollo</b> <span className="faint">· {keys.apollo ? "connected, used first. Each email found uses a credit." : <>not connected. <Link to="/settings#keys" className="underline">Set it up in Settings</Link> (2-minute guide there).</>}</span>
       </p>
       <p className="text-[12px]">
         <b>2. Web search</b> <span className="faint">· when Apollo is out of credits or not connected. Finds public LinkedIn profiles through Brave Search, then the person's email or their firm's email format.</span>
@@ -287,7 +288,7 @@ function FindingEmails({ keys, onChange }) {
               className="tile min-w-0 flex-1 rounded-xl px-3 py-2 text-[12px] outline-none placeholder:text-[var(--ink-faint)]" />
             <button onClick={connect} disabled={busy || !key.trim()} className="rounded-full bg-accent px-3.5 py-1.5 text-[12px] font-medium text-white disabled:opacity-40">{busy ? "Checking…" : "Save"}</button>
           </div>
-          <p className="faint text-[11px]">Get one at <a href="https://api-dashboard.search.brave.com/" target="_blank" rel="noreferrer" className="underline">api-dashboard.search.brave.com</a> (needs a card on file).</p>
+          <KeyGuide id="brave" />
         </>
       )}
       <p className="faint text-[11px]">Emails guessed from a firm's format can bounce. If more than a quarter of recent automated emails bounce, it pauses itself.</p>

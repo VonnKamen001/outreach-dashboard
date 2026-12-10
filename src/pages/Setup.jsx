@@ -4,6 +4,7 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import { LinkedInMark } from "../components/ContactDrawer.jsx";
 import { HOBBIES } from "../lib/hobbies.js";
 import { api, DEMO } from "../lib/api.js";
+import KeyGuide from "../components/KeyGuide.jsx";
 import GoogleSetup from "../components/GoogleSetup.jsx";
 
 const STEPS = ["name", "connections", "hobbies"];
@@ -107,9 +108,8 @@ function KeyField({ service, placeholder, help, href, onConnected }) {
           {busy ? <Loader2 size={13} className="animate-spin" /> : null} Save
         </button>
       </div>
-      <p className="faint text-[12px]">
-        {help} <a href={href} target="_blank" rel="noreferrer" className="inline-flex items-center gap-0.5 underline underline-offset-2">Get a key <ExternalLink size={11} /></a>
-      </p>
+      {help && <p className="faint text-[12px]">{help}</p>}
+      <KeyGuide id={service} open />
       {error && <p className="text-[12px] text-red-300">{error}</p>}
     </div>
   );
@@ -183,7 +183,7 @@ function ConnectionsStep({ gmailResult, onNext, finishing }) {
           <Row icon={<Search size={18} />} name="Apollo" detail={c.apollo.connected ? `Key ending ${c.apollo.last4}` : "Find work emails for people you want to reach"}
             status={c.apollo.connected ? <Connected /> : open !== "apollo" && <SmallButton onClick={() => setOpen("apollo")}>Connect</SmallButton>}>
             {!c.apollo.connected && open === "apollo" && (
-              <KeyField service="apollo" placeholder="Paste your Apollo API key" href="https://developer.apollo.io/#/keys"
+              <KeyField service="apollo" placeholder="Paste your Apollo API key"
                 help={<>Click <b>Create new key</b> and turn on <b>Set as master key</b> (Automation needs it). Each email lookup uses Apollo credits.</>}
                 onConnected={(next) => { setC(next); setOpen(null); }} />
             )}
@@ -193,8 +193,8 @@ function ConnectionsStep({ gmailResult, onNext, finishing }) {
             detail={c.anthropic.connected ? (c.anthropic.viaSettings ? "Turned on in site settings" : `Key ending ${c.anthropic.last4}`) : "Plain-language summary of each email"}
             status={c.anthropic.connected ? <Connected label="On" /> : open !== "anthropic" && <SmallButton onClick={() => setOpen("anthropic")}>Connect</SmallButton>}>
             {!c.anthropic.connected && open === "anthropic" && (
-              <KeyField service="anthropic" placeholder="Paste your Anthropic API key" href="https://console.anthropic.com/settings/keys"
-                help="Create one at console.anthropic.com. Breakdowns cost a fraction of a cent each."
+              <KeyField service="anthropic" placeholder="Paste your AI key (starts with sk-ant-)"
+                help="Powers Scout and email breakdowns. Breakdowns cost a fraction of a cent each."
                 onConnected={(next) => { setC(next); setOpen(null); }} />
             )}
           </Row>

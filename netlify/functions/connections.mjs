@@ -17,7 +17,7 @@ async function checkApollo(key) {
 
 async function checkAnthropic(key) {
   const res = await fetch("https://api.anthropic.com/v1/models?limit=1", { headers: { "x-api-key": key, "anthropic-version": "2023-06-01" } });
-  if (res.status === 401 || res.status === 403) return "That key wasn't accepted. Create one at console.anthropic.com → API keys.";
+  if (res.status === 401 || res.status === 403) return "That key wasn't accepted. Create a new one at platform.claude.com → API keys and paste the whole thing (it starts with sk-ant-).";
   if (!res.ok) return `Anthropic couldn't be reached (error ${res.status}). Try again in a minute.`;
   return null;
 }
